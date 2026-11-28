@@ -2159,7 +2159,7 @@ function apriRegoleModo(id) {
       "Stelle e scrigni sono separati da quelli della storia normale. Ogni tappa dà <b>frammenti ◈</b>, i boss anche <b>potenziatori universali ✪</b> e, nei capitoli avanti, bustine; gli scrigni danno frammenti, ✪ e Bustine Leggendarie.",
       "Trofei e titoli al primo boss, a metà (capitolo 15) e alla fine, con la cornice delle carte «Leggenda»."],
     computer: [`Scegli un avversario tra 4: ${LIVELLI_SFIDA.map(L => `<b>${esc(L.nome)}</b>`).join(", ")}. Più è difficile, più monete ed esperienza vinci.`, "Giochi con la squadra che hai scelto in cima alla pagina (la cambi in Carte › Squadre).", "<b>Classica</b>: 5 contro 5. <b>Rapida</b>: le prime 3 carte, partite più corte e premi ridotti.", "È il posto per allenarsi e far crescere le carte: non toglie e non dà punti in classifica."],
-    arena: [`Ingresso <b>${Arena.INGRESSO} monete</b>. Scegli 5 carte, ogni volta tra 3 proposte: tutte al <b>livello 20</b>, anche quelle che non hai. La tua collezione qui non conta.`, "Giochi una partita dopo l'altra finché non perdi <b>3 volte</b> o arrivi a <b>7 vittorie</b>.", "Più vittorie fai, più ricco è il premio:", `<span class="csg-premi">${Arena.PREMI.map((p, i) => `<span><b>${i}</b> ${esc(testoPremio(p))}${p.frammenti ? ` + ${p.frammenti} ◈` : ""}</span>`).join("")}</span>`],
+    arena: [`Ingresso <b>${Arena.INGRESSO} monete</b>. Scegli 5 carte, ogni volta tra 3 proposte: tutte al <b>livello 20</b>, anche quelle che non hai. La tua collezione qui non conta.`, "Le carte che <b>hai anche nella tua collezione</b>, se scendono in campo, prendono potenziatori come in ogni battaglia (quelle 30 e lode potenziatori universali ✪).", "Giochi una partita dopo l'altra finché non perdi <b>3 volte</b> o arrivi a <b>7 vittorie</b>.", "Più vittorie fai, più ricco è il premio:", `<span class="csg-premi">${Arena.PREMI.map((p, i) => `<span><b>${i}</b> ${esc(testoPremio(p))}${p.frammenti ? ` + ${p.frammenti} ◈` : ""}</span>`).join("")}</span>`],
     settimana: ["Ogni settimana una serie è in evidenza: <b>3 sfide</b> (Facile, Media, Difficile) contro squadre fatte solo di carte di quella serie, sul campo della settimana.", "La <b>prima vittoria</b> di ogni sfida nella settimana dà un premio; poi puoi rigiocarle quanto vuoi.", "Ci sono anche missioni speciali sulla serie, e la sua bustina in negozio costa meno."],
     boss: ["Un boss gigante che <b>tutto il gruppo</b> colpisce insieme durante la settimana.", "Hai <b>3 attacchi al giorno</b> (in tutto, non per boss); ogni attacco fa al massimo 6.000 danni.",
       `Quando il boss cade, <b>ne arriva subito un altro</b>, un po' più forte (il primo ha 30.000 PV, ogni boss dopo 5.000 in più), fino a domenica: si continua ad attaccare. Ogni boss abbattuto dà a chi l'ha colpito il suo premio e un graffito, e <b>il premio cresce a ogni boss</b>: il 1° ${testoPremio(Boss.premioBoss(1))}, il 2° ${testoPremio(Boss.premioBoss(2))}, il 3° ${testoPremio(Boss.premioBoss(3))}, e così via. A chi ha fatto più danni a quel boss anche ${testoPremio(Boss.PREMIO_MVP)}.`,
@@ -4151,9 +4151,10 @@ function premiaCarte(mult, vinto, potSempre, comeVinta) {
     const pot = potV && x.usata && prima.liv < LIVELLO_MAX ? potV : 0;
     if (pot) S.pot = Object.assign({}, S.pot, { [x.id]: ((S.pot || {})[x.id] || 0) + pot });
     // nov 2026: le carte 30 e lode non guadagnavano più niente; ora, se vinci e sono scese in campo, danno potenziatori jolly
-    // quanti i potenziatori normali (da 1 contro la Recluta fino a 5 nelle sfide più difficili) e 15 monete (non nell'Arena)
-    const jolly = vinto && x.usata && prima.lode && !S.admin && !(livelloAttuale && livelloAttuale.arena) ? potVittoria(mult) : 0;
-    if (jolly) { S.jolly = Math.max(0, Math.floor(S.jolly || 0)) + jolly; S.monete += JOLLY_MONETE; }
+    // quanti i potenziatori normali (da 1 contro la Recluta fino a 5 nelle sfide più difficili) e 15 monete.
+    // Nell'Arena i potenziatori universali sì, le 15 monete no (lì le monete arrivano tutte alla fine).
+    const jolly = vinto && x.usata && prima.lode && !S.admin ? potVittoria(mult) : 0;
+    if (jolly) { S.jolly = Math.max(0, Math.floor(S.jolly || 0)) + jolly; if (!(livelloAttuale && livelloAttuale.arena)) S.monete += JOLLY_MONETE; }
     const dopo = infoCarta(x.id);
     return { id: x.id, xp: verso ? xp : 0, pot, jolly, prontaNuova: !prima.pronta && dopo.pronta, liv: dopo.liv, lode: dopo.lode, lodeNuova: !prima.lode && dopo.lode };
   }).filter(Boolean);
@@ -4165,7 +4166,7 @@ function htmlEspCarte() {
   const lista = livelloAttuale && livelloAttuale.espCarte;
   if (!lista || !lista.length) return Riepilogo.html();
   const totPot = lista.reduce((n, r) => n + (r.pot || 0), 0), totJ = lista.reduce((n, r) => n + (r.jolly || 0), 0), carteJ = lista.filter(r => r.jolly).length;
-  return `${totJ ? `<p class="esp-pot-nota jolly-nota">Le carte 30 e lode hanno guadagnato <b>✪ ${totJ} potenziator${totJ > 1 ? "i" : "e"} universal${totJ > 1 ? "i" : "e"}</b> e <b>${carteJ * JOLLY_MONETE} monete</b>: li usi su qualsiasi carta da Squadre.</p>` : ""}${totPot ? `<p class="esp-pot-nota">Le carte scese in campo hanno guadagnato <b>potenziatori</b> ▲${lista.some(r => r.prontaNuova) ? " — qualcuna ora si può potenziare!" : ""}</p>` : ""}<div class="esp-carte">${lista.map((r, j) => {
+  return `${totJ ? `<p class="esp-pot-nota jolly-nota">Le carte 30 e lode hanno guadagnato <b>✪ ${totJ} potenziator${totJ > 1 ? "i" : "e"} universal${totJ > 1 ? "i" : "e"}</b>${livelloAttuale.arena ? "" : ` e <b>${carteJ * JOLLY_MONETE} monete</b>`}: li usi su qualsiasi carta da Squadre.</p>` : ""}${totPot ? `<p class="esp-pot-nota">Le carte scese in campo hanno guadagnato <b>potenziatori</b> ▲${lista.some(r => r.prontaNuova) ? " — qualcuna ora si può potenziare!" : ""}</p>` : ""}<div class="esp-carte">${lista.map((r, j) => {
     const ora = infoCarta(r.id), pct = ora.lode ? 100 : Math.round(ora.dentro / ora.serve * 100);
     return `<div class="esp-carta ${ora.puoi ? "su" : ""} ${r.lodeNuova ? "lode" : ""}" style="--i:${j}">
     <img src="${imgCarta(r.id)}" alt="${esc(PER_ID[r.id].nome)}">

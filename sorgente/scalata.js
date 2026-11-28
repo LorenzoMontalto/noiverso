@@ -191,6 +191,9 @@ const Scalata = (typeof document === "undefined") ? null : (() => {
   let esito = null;
   function chiudi() {
     const s = st(); if (!s) return; const vinto = B.vincitore === 0;
+    // nov 2026: le tue carte scese in campo prendono potenziatori come in ogni battaglia, di più ai piani alti
+    // (1 al primo piano, 2 dal 2°, 3 dal 12°). Le 30 e lode prendono potenziatori universali ✪.
+    livelloAttuale.espCarte = premiaCarte(Math.min(2.6, 1.3 + .1 * (s.piano || 1)), vinto);
     s.battaglia = null; esito = { vinto, piano: s.piano };
     if (vinto) R.vittoria(rng, s); else R.sconfitta(s);
     if (vinto && !S.admin) {
@@ -206,6 +209,7 @@ const Scalata = (typeof document === "undefined") ? null : (() => {
     const e = esito || { vinto: B.vincitore === 0 }, s = st();
     return `<div class="fine ${e.vinto ? "vinto" : "perso"}"><b>${e.vinto ? `Piano ${e.piano} superato!` : "Sconfitta"}</b>
       <span>${e.vinto ? "La squadra sale di 1 livello: scegli il potenziamento." : s && s.fase === "fine" ? "Hai finito le vite: la scalata finisce qui." : `Perdi una vita (ne restano ${s ? s.vite : 0}). Riprova lo stesso piano.`}</span>
+      ${htmlEspCarte()}
       <div class="azioni centro"><button class="btn primario" data-fx="onda" data-azione="esci-battaglia">Continua</button></div></div>`;
   }
   function scegliPot(i) {
@@ -246,6 +250,7 @@ const Scalata = (typeof document === "undefined") ? null : (() => {
         <li><b>Anche il bot sale.</b> A ogni piano prende un suo potenziamento (lo vedi prima di combattere), cambia due carte e gioca meglio. Dal piano 13 diventa anche più forte del 5% a piano.</li>
         <li><b>Ogni 3 piani</b> puoi cambiare una carta: la nuova tiene il livello di quella che lascia.</li>
         <li><b>Hai 3 vite.</b> Se perdi riprovi lo stesso piano. I piani non finiscono mai: ti fermi alla terza sconfitta, oppure quando vuoi con «Mi fermo qui».</li>
+        <li><b>Potenziatori.</b> Dopo ogni battaglia, le carte della squadra che <b>hai anche nella tua collezione</b> e sono scese in campo prendono potenziatori come in ogni battaglia: di più ai piani alti. Quelle 30 e lode prendono potenziatori universali ✪.</li>
       </ol>
       <h3>I cimeli</h3><div class="regole-cimeli">${Object.entries(CIMELI).filter(([, c]) => c.solo !== "notte").map(([, c]) => `<div><span>${c.ico}</span><b>${esc(c.nome)}</b><small>${esc(c.desc)}</small></div>`).join("")}</div>
       <p class="nota">Quelli leggendari (Insegna, Panino, Canini, Petardo) si sommano se li prendi di nuovo.</p>

@@ -377,6 +377,9 @@ const Notte = (typeof document === "undefined") ? null : (() => {
     const s = st(); if (!s) return;
     const vinto = B.vincitore === 0;
     s.battaglia = null;
+    // nov 2026: le tue carte scese in campo prendono potenziatori come in ogni battaglia (più si va avanti nella notte,
+    // più ne prendono: 1 alla prima fermata, 2 dalla 2ª, 3 dalla 10ª). Le 30 e lode prendono potenziatori universali ✪.
+    livelloAttuale.espCarte = premiaCarte(Math.min(2.6, 1.3 + .12 * (s.fermata || 0)), vinto);
     const scelte = R.dopoBattaglia(s, B, vinto, rng);
     if (vinto) { s.premio = scelte; s.fase = "premio"; }
     ultimoEsito = { vinto, boss: s.tappa && s.tappa.tipo === "boss", fermata: s.fermata };
@@ -386,6 +389,7 @@ const Notte = (typeof document === "undefined") ? null : (() => {
     const e = ultimoEsito || { vinto: B.vincitore === 0 };
     return `<div class="fine ${e.vinto ? "vinto" : "perso"}"><b>${e.vinto ? (e.boss ? "Boss battuto!" : "Vittoria!") : "Sconfitta: la notte finisce"}</b>
       <span>${e.vinto ? "Tutti recuperano un po' di PV e salgono di 1 livello. Chi era KO torna in piedi." : "Torni a casa e incassi in base alle fermate superate."}</span>
+      ${htmlEspCarte()}
       <div class="azioni centro"><button class="btn primario" data-fx="onda" data-azione="esci-battaglia">${e.vinto ? "Scegli il premio" : "Vedi il premio"}</button></div></div>`;
   }
   function scegliPremio(i) {
@@ -457,6 +461,7 @@ const Notte = (typeof document === "undefined") ? null : (() => {
         <li><b>I PV restano.</b> Quello che perdi in una battaglia te lo porti alla successiva. Dopo ogni vittoria tutti recuperano il 20% e salgono di 1 livello; chi era KO torna con il 40%.</li>
         <li><b>Gettoni, carte e cimeli.</b> Vincendo guadagni gettoni (si spendono al mercatino) e scegli un premio: una carta nuova o un cimelio. La squadra ha al massimo 5 carte.</li>
         <li><b>Se perdi, la notte finisce.</b> Puoi anche tornare a casa quando vuoi. Il premio dipende dalle fermate superate.</li>
+        <li><b>Potenziatori.</b> Dopo ogni battaglia, le carte della squadra che <b>hai anche nella tua collezione</b> e sono scese in campo prendono potenziatori come in ogni battaglia: di più man mano che vai avanti nella notte. Quelle 30 e lode prendono potenziatori universali ✪.</li>
       </ol>
       <h3>I cimeli</h3><div class="regole-cimeli">${Object.entries(CIMELI).filter(([, c]) => c.solo !== "scalata").map(([, c]) => `<div><span>${c.ico}</span><b>${esc(c.nome)}</b><small>${esc(c.desc)}</small></div>`).join("")}</div>
       <h3>I premi</h3><p class="nota">Ingresso ${R2.INGRESSO_NOTTE} monete. Più vai lontano più prendi, con un salto dopo il primo boss e all'alba.</p>

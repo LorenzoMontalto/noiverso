@@ -962,9 +962,9 @@ body.in-battaglia { overflow: hidden; }
 .mini-pv { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; background: var(--muro); border-radius: 2px; overflow: hidden; }
 .mini-pv i { display: block; height: 100%; background: var(--ok); }
 .fine { text-align: center; padding: 16px; border-radius: 14px; display: grid; gap: 8px; background: var(--asfalto); border: 1px solid var(--linea); animation: cella-entra .5s var(--molla); }
-.fine b { font-family: var(--display); font-weight: 400; font-size: 2rem; }
-.fine.vinto b { color: var(--oro); text-shadow: 0 0 18px rgba(242, 193, 78, .5); animation: accendi 1.2s both; }
-.fine.perso b { color: var(--neon); }
+.fine > b { font-family: var(--display); font-weight: 400; font-size: 2rem; }
+.fine.vinto > b { color: var(--oro); text-shadow: 0 0 18px rgba(242, 193, 78, .5); animation: accendi 1.2s both; }
+.fine.perso > b { color: var(--neon); }
 .fine span { color: var(--spento); }
 
 @media (min-width: 900px) and (min-height: 520px) {
@@ -2787,10 +2787,10 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 <script src="progressi.45fe1d17.js"></script>
 <script src="extra.97aa8c42.js"></script>
 <script src="avvento.355b1396.js"></script>
-<script src="notte.c6a2a364.js"></script>
-<script src="scalata.0c485016.js"></script>
+<script src="notte.b10a3346.js"></script>
+<script src="scalata.19826e99.js"></script>
 <script src="giorno.0f249344.js"></script>
-<script src="app.82c86c4e.js"></script>
+<script src="app.941820b3.js"></script>
 <script>
   // app installabile: avvio veloce e immagini già in memoria
   if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
