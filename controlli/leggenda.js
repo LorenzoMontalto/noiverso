@@ -6,6 +6,8 @@
 // Squadre di prova, a caso a ogni partita: 3 leggendarie + 2 epiche, oppure 5 carte di una serie (con la sinergia).
 // Uso: node controlli/leggenda.js [partite] [parte] [parti] [solo=k]   → stampa JSON { "c1-0": forza, ... }
 //      MISURA=1 node controlli/leggenda.js 300   → misura le vittorie con la taratura attuale
+// Nota (nov 2026): nel gioco la forza vera è la taratura meno 40 (Leggenda.ALLEGGERITA), quindi una nuova taratura va
+// rifatta con obiettivi pensati per quello.
 const fs = require("fs"), vm = require("vm"), path = require("path"), D = path.join(__dirname, "..", "sorgente");
 const ctx = { console, Math, JSON, Object, Array, Date, require, process }; vm.createContext(ctx);
 for (const f of ["carte", "motore"]) vm.runInContext(fs.readFileSync(`${D}/${f}.js`, "utf8").replace(/^const /gm, "var ").replace(/^class (\w+)/gm, "var $1 = class $1"), ctx);

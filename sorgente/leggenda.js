@@ -127,7 +127,12 @@ const Leggenda = (() => {
   // dove sei nella Leggenda, da 0 (prima tappa) a 1 (boss finale)
   const avanzamento = (k, i) => (k * N_TAPPE + i) / (STORIA.length * N_TAPPE - 1);
   const regola = k => Object.assign({ consiglio: CONSIGLI_LEGGENDA[STORIA[k].id] || "" }, REGOLE_LEGGENDA[STORIA[k].id] || { ico: "", nome: "", desc: "", applica: () => {} });
-  const forza = (k, i) => (TARATURA_LEGGENDA[`${STORIA[k].id}-${i}`] || 0);
+  // nov 2026: la Leggenda era troppo dura (con le carte al massimo le 3 stelle erano quasi impossibili): tutte le tappe
+  // sono più leggere di 40 punti rispetto alla taratura. Esempio: una tappa tarata a +10 (nemici più forti del 10%) ora è a
+  // −30 (nemici al 70% di PV e attacco). Con questo e le stelle nuove (3 stelle con al massimo un KO) una squadra da fine gioco
+  // fa 3 stelle circa una volta su 2 nelle tappe normali, e nei boss finali una volta su 4-5.
+  const ALLEGGERITA = 40;
+  const forza = (k, i) => (TARATURA_LEGGENDA[`${STORIA[k].id}-${i}`] || 0) - ALLEGGERITA;
   // la tappa in versione Leggenda: stessi nemici, tutti al 30 con la lode; olografici dal capitolo 11, anche Ultra dal 21
   function tappa(k, i) {
     const t = STORIA[k].tappe[i], p = avanzamento(k, i), g = k * N_TAPPE + i;

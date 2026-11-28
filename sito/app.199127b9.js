@@ -2156,6 +2156,7 @@ function apriRegoleModo(id) {
     leggenda: ["Si sblocca <b>battendo il boss finale della storia</b>. Stessi capitoli, stesse tappe e stessi nemici, ma tutti al <b>livello 30 con la lode</b>; dal capitolo 11 anche olografici e dal 21 in versione Ultra.",
       "Ogni capitolo ha una <b>regola speciale</b> che cambia il modo di giocare (per esempio nemici che si rigenerano, che parano i colpi o che partono con più energia): la trovi sopra la mappa e nella scheda della tappa. Scegli la squadra pensando a quella.",
       "Il computer gioca molto meglio, e la difficoltà sale fino al boss finale, il più duro di tutto il gioco.",
+      "Stelle più generose che nella storia normale: <b>3 stelle</b> se vinci con al massimo <b>un KO</b>, 2 se ne restano in piedi almeno 2.",
       "Stelle e scrigni sono separati da quelli della storia normale. Ogni tappa dà <b>frammenti ◈</b>, i boss anche <b>potenziatori universali ✪</b> e, nei capitoli avanti, bustine; gli scrigni danno <b>monete</b> (più che nella storia normale), frammenti, ✪ e Bustine Leggendarie.",
       "Trofei e titoli al primo boss, a metà (capitolo 15) e alla fine, con la cornice delle carte «Leggenda»."],
     computer: [`Scegli un avversario tra 4: ${LIVELLI_SFIDA.map(L => `<b>${esc(L.nome)}</b>`).join(", ")}. Più è difficile, più monete ed esperienza vinci.`, "Giochi con la squadra che hai scelto in cima alla pagina (la cambi in Carte › Squadre).", "<b>Classica</b>: 5 contro 5. <b>Rapida</b>: le prime 3 carte, partite più corte e premi ridotti.", "È il posto per allenarsi e far crescere le carte: non toglie e non dà punti in classifica."],
@@ -3429,7 +3430,7 @@ function apriTappa(k, i) {
       <p class="nota">${leg ? `Avversari al livello 30 con la lode${t.nemici[0].olo ? ", olografici" : ""}${t.nemici[0].ultra ? " e in versione Ultra se ce l'hanno" : ""}${t.forza > 0 ? ` · più forti del ${t.forza}%` : ""}` : `Avversari al livello ${t.liv[0] === t.liv[1] ? t.liv[0] : `${t.liv[0]}–${t.liv[1]}`}`} · Difficoltà ${"★".repeat(Math.max(1, Math.round(t.abilita * 5)))}${n === 3 ? " · Modalità rapida: primi 3 avversari" : ""}</p>
       <div class="tappa-nemici">${t.nemici.slice(0, n).map(e => typeof e === "object" ? htmlCarta(PER_ID[e.id], { piccola: true, liv: e.liv, lode: e.lode, olo: e.olo, ultra: e.ultra && !!PER_ID[e.id].ultra }) : htmlCarta(PER_ID[e], { piccola: true, liv: t.liv[1], lode: false })).join("")}</div>
       <p class="tappa-premio">${premio}</p>
-      <p class="nota piccola">★ vinci · ★★ vinci con almeno ${Math.ceil(n * .6)} personaggi in piedi · ★★★ vinci senza KO${st ? ` · Il tuo record: ${htmlStelle(st)}` : ""}</p>
+      <p class="nota piccola">${testoStelle(n, leg)}${st ? ` · Il tuo record: ${htmlStelle(st)}` : ""}</p>
       <div class="tappa-scelta" id="tappa-scelta" data-luogo="${k}:${i}">${htmlSceltaTappa(k, i, -1)}</div>
     </div>`);
   const el = $("#fumetto-testo"), testo = el.dataset.testo;
@@ -3462,6 +3463,11 @@ function avviaStoria(k, i, leg = inLeggenda()) {
     .then(() => { if (B) aggiungiRegistro({ testo: `${PER_ID[t.parla].nome}: «${t.frase}»`, avviso: true }); });
 }
 
+// stelle di una tappa vinta. Storia: 3 senza KO, 2 con almeno il 60% in piedi (3 su 5). Leggenda (nov 2026, più umana):
+// 3 con al massimo un KO, 2 con almeno 2 in piedi. Esempio Leggenda in 5: 4 in piedi → 3 stelle, 2 in piedi → 2, 1 → 1.
+const stelleVittoria = (n, vivi, leg) => leg ? (vivi >= Math.max(1, n - 1) ? 3 : vivi >= 2 ? 2 : 1) : (vivi === n ? 3 : vivi >= Math.ceil(n * .6) ? 2 : 1);
+const testoStelle = (n, leg) => leg ? `★ vinci · ★★ vinci con almeno 2 personaggi in piedi · ★★★ vinci con al massimo un KO`
+  : `★ vinci · ★★ vinci con almeno ${Math.ceil(n * .6)} personaggi in piedi · ★★★ vinci senza KO`;
 function chiudiStoria() {
   const { k, i, leg } = livelloAttuale.storia, t = datiTappa(k, i, leg), key = chiaveTappa(k, i), P = progStoria(leg);
   const prima = !P.stelle[key];
@@ -3469,7 +3475,7 @@ function chiudiStoria() {
   livelloAttuale.espCarte = premiaCarte((1 + (leg ? 179 : t.indice) * .06) * (t.boss ? 1.3 : 1), esito.vinto);
   if (esito.vinto) {
     const n = B.lati[0].squadra.length, vivi = B.vivi(0).length;
-    esito.stelle = vivi === n ? 3 : vivi >= Math.ceil(n * .6) ? 2 : 1;
+    esito.stelle = stelleVittoria(n, vivi, leg);
     if (prima) {
       esito.monete = t.monete; esito.xp = ridXP(Math.round(t.monete * .8));
       if (t.bustina) { S.inventario[t.bustina] = (S.inventario[t.bustina] || 0) + (t.bustine || 1); esito.bustina = `${t.bustine > 1 ? t.bustine + " × " : ""}${TIPI_BUSTINA[t.bustina].nome}`; }
