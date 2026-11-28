@@ -524,7 +524,25 @@ const STORIA = [
       { titolo: "Sopra le nuvole", nemici: ["maurivolo", "lollucido", "ludosveglia", "cuscinrita", "senefebbre"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "maurivolo", frase: "Quassù si vola, è bellissimo. Il problema è scendere." },
       { titolo: "L'incubo delle tre di notte", boss: true, nemici: ["tizincubo", "lollucido", "maurivolo", "pipsonnambulo", "senefebbre"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "tizincubo", frase: "Sono le tre di notte. È la mia ora.", vittoria: "L'incubo si sfalda come fumo e tu ti svegli di colpo, sudato, sotto il noce. È mattina. Ma accanto a te, sull'erba, c'è una cosa che nel sogno non c'era: un mappamondo di vetro che non riflette il cielo… ma mondi diversi." }
+        parla: "tizincubo", frase: "Sono le tre di notte. È la mia ora.", vittoria: "L'incubo si sfalda come fumo e tu ti svegli di colpo. Ma non sei più sotto il noce: fa un freddo cane, nevica, e sopra di te il cielo è attraversato da un'aurora verde. In lontananza un corno da battaglia suona tre volte." }
+    ],
+  },
+  {
+    id: "c34", campo: "pioggia", titolo: "Il Ragnarök", serie: "norrena", colore: "#8fb8d8", simbolo: "🪓",
+    intro: "Sei arrivato nel Nord, nella terra degli dèi. Il corno ha suonato: è cominciato il Ragnarök, la battaglia della fine del mondo. I tuoi amici sono diventati dèi, giganti e mostri, e per uscirne vivo devi salire dall'albero del mondo fino alla sala di Odiego.",
+    tappe: [
+      { titolo: "Il villaggio sul fiordo", nemici: ["lolloberserk", "simunin", "tizirune", "mauridunn", "lokiessia"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "lolloberserk", frase: "Prima la battaglia, poi le domande. Anzi, niente domande." },
+      { titolo: "Le radici di Yggdrasil", nemici: ["vikytosk", "giulinorna", "mauridunn", "tizirune", "simunin"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "vikytosk", frase: "L'aquila dice che sei un tipo a posto. No aspetta, era il drago. Comunque ti mordo." },
+      { titolo: "La terra dei giganti di ghiaccio", nemici: ["samuymir", "aurofenrir", "lokiessia", "giulinorna", "lolloberserk"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "samuymir", frase: "Ho freddo da diecimila anni. Tu, invece, stai per cominciare." },
+      { titolo: "Il regno del fuoco", nemici: ["surtalice", "aurofenrir", "baldovico", "vikytosk", "samuymir"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "surtalice", frase: "Il mondo brucerà comunque. Io comincio da te." },
+      { titolo: "Il ponte arcobaleno", nemici: ["heimpips", "valchirita", "baldovico", "surtalice", "lokiessia"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "heimpips", frase: "Ti vedo da tre giorni. Ti sento respirare da due. Da qui non passi." },
+      { titolo: "La sala di Odiego", boss: true, nemici: ["odiego", "thorsene", "heimpips", "valchirita", "baldovico"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "odiego", frase: "Ho dato un occhio per vedere il futuro. In nessuno dei futuri vinci tu.", vittoria: "Odiego abbassa la lancia e sorride con l'unico occhio: «Allora i futuri erano più d'uno». I suoi corvi volano via e lasciano cadere qualcosa ai tuoi piedi: un mappamondo di vetro che non riflette la neve… ma mondi diversi." }
     ],
   },
   {

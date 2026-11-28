@@ -39,6 +39,7 @@ const MappeStoria = (() => {
     [[230, 1010], [600, 830], [1010, 990], [1450, 860], [1460, 470], [880, 300]],     // i sette mari (Pirati)
     [[220, 1030], [600, 860], [1010, 1010], [1440, 850], [1300, 470], [760, 330]],     // la notte delle leggende (Leggende Italiane)
     [[240, 1020], [620, 850], [1040, 1000], [1460, 840], [1380, 460], [820, 300]],     // il mondo dei sogni (Sogni e Incubi)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // il Ragnarök (Mitologia Norrena)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -127,6 +128,9 @@ const MappeStoria = (() => {
     [[110, 1150, "🛏", "Il Letto"], [420, 700, "☁", "Isola di Nuvole"], [780, 1150, "✎", "Aula dell'Esame"], [1240, 690, "⌛", "Orologi Molli"],
      [1690, 1010, "▤", "Stanze Infinite"], [1680, 560, "↯", "Corridoio"], [1520, 390, "☾", "Luna Gigante"], [980, 560, "∞", "Scale nel Vuoto"],
      [380, 250, "♈", "Recinto delle Pecore"], [1000, 120, "✦", "Le Tre di Notte"]],
+    [[110, 1150, "⛵", "Il Fiordo"], [420, 720, "✶", "Pietre Runiche"], [760, 1150, "⌂", "Villaggio"], [1220, 700, "🔥", "Muspelheim"],
+     [1690, 1000, "❄", "Jotunheim"], [1690, 560, "🌈", "Bifröst"], [1500, 160, "✦", "Aurora"], [980, 560, "🌳", "Yggdrasil"],
+     [380, 350, "🐺", "Tana di Fenrir"], [1250, 130, "⚔", "Valhalla"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1143,6 +1147,51 @@ const MappeStoria = (() => {
     s += `<path d="M700,220 C720,120 780,80 820,90 C870,70 930,120 940,220" fill="#05040e" opacity=".55"/><circle cx="790" cy="160" r="9" fill="#ff3a3a"/><circle cx="850" cy="160" r="9" fill="#ff3a3a"/>`;
     return s;
   }
+  function norrena(r) {
+    // il Nord: cielo notturno con l'aurora, montagne innevate, il fiordo con la nave drago, l'albero del mondo al centro,
+    // il ponte arcobaleno, la terra del fuoco a destra, i giganti di ghiaccio, le pietre runiche e in cima la sala del Valhalla
+    let s = `<defs><linearGradient id="cieloNo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06101e"/><stop offset=".5" stop-color="#0e2236"/><stop offset="1" stop-color="#1a3040"/></linearGradient>
+      <linearGradient id="auroraNo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3fff9a" stop-opacity="0"/><stop offset=".3" stop-color="#3fff9a" stop-opacity=".55"/><stop offset=".7" stop-color="#4ad8ff" stop-opacity=".5"/><stop offset="1" stop-color="#b06aff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="arcoNo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a4a"/><stop offset=".2" stop-color="#ff9a3a"/><stop offset=".4" stop-color="#ffe14a"/><stop offset=".6" stop-color="#4ad86a"/><stop offset=".8" stop-color="#4a8aff"/><stop offset="1" stop-color="#9a4aff"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloNo)"/>`;
+    for (let k = 0; k < 140; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * 500)}" r="${(r() * 1.8 + .4).toFixed(1)}" fill="#fff" opacity="${(.3 + r() * .6).toFixed(2)}"/>`;
+    // l'aurora boreale: tre nastri ondulati
+    for (let k = 0; k < 3; k++) s += `<path d="M0,${140 + k * 60} C400,${60 + k * 70} 800,${240 + k * 40} 1200,${120 + k * 60} S1700,${200 + k * 50} 1800,${110 + k * 60}" stroke="url(#auroraNo)" stroke-width="${70 - k * 15}" fill="none" opacity="${(.7 - k * .15).toFixed(2)}"/>`;
+    // montagne innevate
+    s += `<path d="M0,620 L200,380 L330,500 L520,300 L700,520 L900,360 L1100,540 L1300,330 L1480,500 L1640,360 L1800,480 L1800,700 L0,700Z" fill="#2a3a4a"/>`;
+    for (const [x, y] of [[200, 380], [520, 300], [900, 360], [1300, 330], [1640, 360]]) s += `<path d="M${x},${y} L${x + 50},${y + 60} L${x - 50},${y + 60}Z" fill="#e8f0f8"/>`;
+    // pianura innevata
+    s += `<path d="M0,640 C400,600 800,700 1200,640 S1700,680 1800,640 L1800,${H} L0,${H}Z" fill="#c8d8e4"/><path d="M0,820 C500,780 1000,880 1800,800 L1800,${H} L0,${H}Z" fill="#dce8f0"/>`;
+    // il fiordo con la nave drago (in basso a sinistra)
+    s += `<path d="M0,1080 C120,1040 260,1100 380,1060 L420,${H} L0,${H}Z" fill="#1a3a50"/>`;
+    s += `<g transform="translate(150 1110)"><path d="M-90,0 L90,0 L70,26 L-70,26Z" fill="#6a4a2a" stroke="#2a1a0a" stroke-width="4"/><path d="M90,0 Q115,-10 108,-38 Q100,-48 92,-36" fill="none" stroke="#6a4a2a" stroke-width="8"/><rect x="-4" y="-80" width="8" height="80" fill="#4a3018"/><path d="M-40,-74 L40,-74 L36,-20 L-36,-20Z" fill="#c03a3a" stroke="#f2e8d8" stroke-width="3"/>${[-60, -30, 0, 30, 60].map(x => `<circle cx="${x}" cy="10" r="8" fill="#d8b84a" stroke="#6a4a1a" stroke-width="2"/>`).join("")}</g>`;
+    // il villaggio con le case vichinghe
+    for (const [x, y] of [[700, 1120], [790, 1150], [870, 1110]]) s += `<path d="M${x - 40},${y} L${x},${y - 40} L${x + 40},${y}Z" fill="#5a3a20" stroke="#2a1a0a" stroke-width="3"/><rect x="${x - 34}" y="${y}" width="68" height="34" fill="#7a5030" stroke="#2a1a0a" stroke-width="3"/><path d="M${x - 40},${y} L${x},${y - 40} L${x + 40},${y}" fill="none" stroke="#f4f8fc" stroke-width="5"/>`;
+    // pietre runiche
+    for (const [x, y] of [[380, 740], [430, 760], [470, 730]]) s += `<path d="M${x - 14},${y + 30} L${x - 10},${y - 20} Q${x},${y - 34} ${x + 10},${y - 20} L${x + 14},${y + 30}Z" fill="#7a8a96" stroke="#3a4a56" stroke-width="3"/><path d="M${x - 4},${y - 10} L${x},${y + 14} M${x},${y} L${x + 6},${y - 6}" stroke="#4ad8ff" stroke-width="3"/>`;
+    // Yggdrasil, l'albero del mondo, al centro
+    s += `<path d="M960,640 C950,560 990,520 980,440 M980,560 C930,540 900,500 860,480 M985,520 C1030,500 1070,470 1110,460" stroke="#5a4028" stroke-width="30" fill="none" stroke-linecap="round"/>`;
+    for (let k = 0; k < 16; k++) s += `<circle cx="${f(980 + (r() - .5) * 320)}" cy="${f(420 + (r() - .5) * 140)}" r="${f(40 + r() * 34)}" fill="${r() < .5 ? "#2a5a3a" : "#3a6a44"}" opacity=".95"/>`;
+    for (let k = 0; k < 10; k++) s += `<circle cx="${f(980 + (r() - .5) * 300)}" cy="${f(420 + (r() - .5) * 120)}" r="4" fill="#e8f8ff" opacity=".8"/>`;
+    s += `<path d="M900,650 C930,690 980,700 1040,660 M940,650 C960,700 1010,720 1060,700" stroke="#5a4028" stroke-width="10" fill="none"/>`;
+    // il regno del fuoco (destra in basso al centro) con la lava
+    s += `<path d="${blob(1220, 720, 140, 60, r)}" fill="#3a1a0a"/><path d="${blob(1220, 720, 100, 38, r)}" fill="#ff6a1a" opacity=".85"/>`;
+    for (let k = 0; k < 8; k++) s += `<path d="M${f(1150 + r() * 140)},${f(700)} q-8,-30 4,-50" stroke="#ffb84a" stroke-width="4" fill="none" opacity=".7"/>`;
+    // la terra dei giganti di ghiaccio (destra)
+    for (const [x, y, h] of [[1620, 1000, 120], [1700, 960, 160], [1770, 1010, 110]]) s += `<path d="M${x - 30},${y} L${x},${y - h} L${x + 30},${y}Z" fill="#bfe6f8" stroke="#6aa8d8" stroke-width="3" opacity=".9"/>`;
+    // il ponte arcobaleno che sale verso il Valhalla
+    s += `<path d="M1450,850 C1700,700 1600,500 1360,470" stroke="url(#arcoNo)" stroke-width="22" fill="none" opacity=".75" stroke-linecap="round"/>`;
+    // la sala del Valhalla in cima
+    s += `<g transform="translate(1060 150)"><path d="M-110,40 L-110,-10 L0,-70 L110,-10 L110,40Z" fill="#7a5a2a" stroke="#2a1a0a" stroke-width="4"/>${[-80, -40, 0, 40, 80].map(x => `<ellipse cx="${x}" cy="-20" rx="16" ry="8" fill="#d8b84a" stroke="#6a4a1a" stroke-width="2"/>`).join("")}<rect x="-18" y="6" width="36" height="34" fill="#f2c14e"/></g>`;
+    // il lupo: due occhi gialli nella tana
+    s += `<ellipse cx="380" cy="270" rx="70" ry="40" fill="#0a1018"/><circle cx="362" cy="268" r="7" fill="#ffd84a"/><circle cx="398" cy="268" r="7" fill="#ffd84a"/>`;
+    // il sentiero nella neve
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#8a9aa8" stroke-width="30" fill="none" stroke-linecap="round" opacity=".55"/><path d="${curva(via)}" stroke="#f4f8fc" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="2 18" opacity=".9"/>`;
+    // fiocchi di neve
+    for (let k = 0; k < 90; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * H)}" r="${(r() * 2.5 + 1).toFixed(1)}" fill="#ffffff" opacity="${(.4 + r() * .5).toFixed(2)}"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1309,7 +1358,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1337,7 +1386,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

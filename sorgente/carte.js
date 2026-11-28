@@ -32,6 +32,7 @@ const SERIE = {
   pirati: { nome: "Pirati", colore: "#2f8fa8", simbolo: "⚓", desc: "Bandiere nere, mappe del tesoro e cannoni carichi: i tuoi amici prendono il mare e assaltano tutto quello che galleggia. Rum, pappagalli, gambe di legno e nessuna regola, tranne una: il bottino si divide. Forse." },
   folklore: { nome: "Leggende Italiane", colore: "#6f8f3a", simbolo: "🧹", desc: "Le creature delle storie che raccontavano i nonni: la Befana, le streghe di Benevento, il Monaciello dei vicoli di Napoli, il Babau sotto il letto e il Gatto Mammone. Stanotte sono tornate tutte, e hanno la faccia dei tuoi amici." },
   sogni: { nome: "Sogni e Incubi", colore: "#5c6bc0", simbolo: "💤", desc: "Quando chiudi gli occhi arrivano loro: il sogno di volare, la caduta nel vuoto, l'esame non studiato, la sveglia sul più bello e l'incubo delle tre di notte. Ognuno dei tuoi amici è un sogno che hai fatto almeno una volta." },
+  norrena: { nome: "Mitologia Norrena", colore: "#8fb8d8", simbolo: "🪓", desc: "Neve, rune, fulmini e aurora boreale: gli dèi e i mostri del Nord prendono la faccia dei tuoi amici. Odino, il martello del tuono, le Valchirie, il lupo che nessuno sa legare e i giganti di ghiaccio, tutti pronti per il Ragnarök." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -907,6 +908,37 @@ const CARTE = [
     mosse: [m("Già Visto", 0, 26), m("Specchio Ricorrente", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Déjà Vu", 5, 13, { colpi: 6 })] },
   { id: "simoninna", nome: "Simoninna", serie: "sogni", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "Conta le pecore per farti addormentare e canta la ninna nanna: con lui ogni ferita si chiude in un sogno tranquillo.",
     mosse: [m("Pecora Saltellante", 0, 26), m("Ninna Nanna", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Sonno Profondo", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
+  // ---------------- Mitologia Norrena (nov 2026) ----------------
+  { id: "odiego", nome: "Odiego", serie: "norrena", rarita: "leggendaria", stile: "DIF", ruolo: "stregone", frase: "Il padre di tutti gli dèi: ha dato un occhio in cambio della saggezza, e i suoi due corvi gli raccontano tutto quello che succede nel mondo. Con una runa piega il destino.",
+    mosse: [m("Lancia Gungnir", 0, 32), m("Occhio che Tutto Vede", 2, 26, { eff: { tipo: "indebolisci", val: 35, turni: 2 } }), m("Rune del Destino", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "thorsene", nome: "Thorsenè", serie: "norrena", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "Il martello in una mano, il fulmine nell'altra. Quando si arrabbia il cielo si oscura, e quando colpisce trema tutta la terra.",
+    mosse: [m("Martellata", 0, 34), m("Cintura della Forza", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Mjölnir", 5, 98)] },
+  { id: "heimpips", nome: "Heimpips", serie: "norrena", rarita: "leggendaria", stile: "VEL", ruolo: "tiratore", frase: "Il guardiano del ponte arcobaleno: vede a cento leghe di distanza e sente l'erba crescere. Nessuno passa senza che lui lo sappia, e nessuno sfugge alle sue frecce.",
+    mosse: [m("Freccia dell’Arcobaleno", 0, 32, { penetra: 20 }), m("Ponte di Bifröst", 2, 0, { eff: { tipo: "nebbia" } }), m("Cento Leghe", 5, 96, { penetra: 25 })] },
+  { id: "valchirita", nome: "Valchirita", serie: "norrena", rarita: "epica", stile: "FOR", ruolo: "capo", frase: "La prima delle Valchirie: vola sul campo di battaglia a cavallo e sceglie chi è degno del Valhalla. Quando chiama le sorelle, nessuno torna indietro.",
+    mosse: [m("Lancia Alata", 0, 32), m("Chiamata delle Valchirie", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Cavalcata nel Cielo", 5, 90)] },
+  { id: "baldovico", nome: "Baldovico", serie: "norrena", rarita: "epica", stile: "DIF", ruolo: "difensore", frase: "Il più bello e il più amato degli dèi: niente al mondo può ferirlo, tranne un rametto di vischio. Finché c'è lui, la squadra è al sicuro.",
+    mosse: [m("Luce del Mattino", 0, 30), m("Invulnerabile", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Raggio di Baldr", 5, 88, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "surtalice", nome: "Surtalice", serie: "norrena", rarita: "epica", stile: "VEL", ruolo: "incendiario", frase: "La gigante di fuoco con una spada fiammeggiante più luminosa del sole. Alla fine del mondo darà fuoco a tutto; nel frattempo si allena su di te.",
+    mosse: [m("Scintilla di Muspel", 0, 28, { eff: { tipo: "brucia", val: 3, turni: 2 } }), m("Spada Fiammeggiante", 2, 26, { eff: { tipo: "brucia", val: 4, turni: 2 } }), m("Incendio del Mondo", 5, 82, { eff: { tipo: "brucia", val: 5, turni: 3 } })] },
+  { id: "samuymir", nome: "Samuymir", serie: "norrena", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "Il primo dei giganti di ghiaccio, così enorme che col suo corpo hanno fatto le montagne. Quando si siede, nevica per tre giorni.",
+    mosse: [m("Pugno di Ghiaccio", 0, 30), m("Gelo Eterno", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Valanga", 5, 88)] },
+  { id: "lokiessia", nome: "Lokiessia", serie: "norrena", rarita: "rara", stile: "VEL", ruolo: "ladro", frase: "L'ingannatrice degli dèi: cambia forma quando vuole, ride sempre e ti ruba qualcosa mentre stai ancora ridendo con lei.",
+    mosse: [m("Furto Divino", 0, 28, { eff: { tipo: "ruba", val: 1 } }), m("Mutaforma", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("L’Inganno", 5, 80, { eff: { tipo: "ruba", val: 1 } })] },
+  { id: "vikytosk", nome: "Vikytosk", serie: "norrena", rarita: "rara", stile: "VEL", ruolo: "imprevedibile", frase: "Lo scoiattolo che corre su e giù per l'albero del mondo portando messaggi (quasi sempre sbagliati) tra l'aquila in cima e il drago alle radici. Non sta ferma un secondo.",
+    mosse: [m("Morsetto", 0, 28), m("Pettegolezzo", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Su e Giù per Yggdrasil", 5, 13, { colpi: 6 })] },
+  { id: "aurofenrir", nome: "Aurofenrir", serie: "norrena", rarita: "rara", stile: "FOR", ruolo: "assassino", frase: "La lupa gigante che nemmeno gli dèi sono riusciti a tenere legata. Spezza ogni catena, e alla fine del mondo inghiottirà il sole.",
+    mosse: [m("Zannata", 0, 30), m("Ululato nella Neve", 2, 0, { eff: { tipo: "nebbia" } }), m("Catene Spezzate", 5, 82)] },
+  { id: "giulinorna", nome: "Giulinorna", serie: "norrena", rarita: "rara", stile: "DIF", ruolo: "stratega", frase: "Una delle Norne che tessono il destino ai piedi dell'albero del mondo. Il tuo filo ce l'ha in mano lei, e sa già dove finisce.",
+    mosse: [m("Filo del Destino", 0, 26), m("Telaio delle Norne", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Destino Segnato", 5, 80, { eff: { tipo: "indebolisci", val: 25, turni: 2 } })] },
+  { id: "simunin", nome: "Simunin", serie: "norrena", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "Uno dei due corvi di Odino: vola ogni giorno sopra il mondo e torna a raccontare tutto. Velocissimo, e quasi impossibile da colpire.",
+    mosse: [m("Picchiata", 0, 26), m("Volo sul Mondo", 2, 0, { eff: { tipo: "nebbia" } }), m("Ali Nere", 5, 76)] },
+  { id: "lolloberserk", nome: "Lolloberserk", serie: "norrena", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "Il guerriero berserker: pelle d'orso sulle spalle, scudo morsicato e nessuna paura. Quando gli sale la furia non distingue più amici e nemici.",
+    mosse: [m("Ascia Bipenne", 0, 28), m("Furia Berserker", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Urlo di Guerra", 5, 78)] },
+  { id: "tizirune", nome: "Tizirune", serie: "norrena", rarita: "comune", stile: "FOR", ruolo: "stregone", frase: "Il vecchio maestro delle rune: le incide sulle pietre, le lancia in aria e legge cosa ti succederà. Di solito niente di buono.",
+    mosse: [m("Pietra Runica", 0, 26), m("Runa del Gelo", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Pioggia di Rune", 5, 13, { colpi: 6 })] },
+  { id: "mauridunn", nome: "Mauridunn", serie: "norrena", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "Il custode delle mele d'oro che tengono giovani gli dèi. Un morso e torni come nuovo; se le perde, invecchiano tutti in un giorno.",
+    mosse: [m("Mela Lanciata", 0, 26), m("Mela d’Oro", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Raccolto degli Dèi", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
 ];
 
 
@@ -997,6 +1029,9 @@ const PERSONE = {
   // Sogni e Incubi
   lollucido: "Lorenzo", tizincubo: "Tiziano", maurivolo: "Maurizio", ludosveglia: "Ludovico", cuscinrita: "Rita", senefebbre: "Senè", pipsonnambulo: "Pips",
   dentalice: "Alice", aurassurda: "Aurora", diegombra: "Diego", giulabirinto: "Giulia", vikyvuoto: "Viky", esamuele: "Samuele", dejalessia: "Alessia", simoninna: "Simone",
+  // Mitologia Norrena
+  odiego: "Diego", thorsene: "Senè", heimpips: "Pips", valchirita: "Rita", baldovico: "Ludovico", surtalice: "Alice", samuymir: "Samuele",
+  lokiessia: "Alessia", vikytosk: "Viky", aurofenrir: "Aurora", giulinorna: "Giulia", simunin: "Simone", lolloberserk: "Lorenzo", tizirune: "Tiziano", mauridunn: "Maurizio",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1011,7 +1046,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

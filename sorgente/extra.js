@@ -620,8 +620,9 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
+  const VERSIONE = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
   const NUOVE = [
+    { ico: "🪓", titolo: "Nuova serie: Mitologia Norrena", testo: "15 carte nuove dal Nord: Odiego (anche Ultra), Thorsenè, Heimpips, Valchirita, Lokiessia, Aurofenrir e tutti gli altri. La loro sinergia è il Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico. E c'è un capitolo nuovo della storia, «Il Ragnarök», con la sua regola nella Leggenda." },
     { ico: "💤", titolo: "Nuova serie: Sogni e Incubi", testo: "15 carte nuove: Tizincubo, Lollucido, Maurivolo, Esamuele, Déjàlessia e tutti gli altri sogni che avete fatto almeno una volta. La loro sinergia è il risveglio: quando una loro carta va KO, la squadra guadagna energia. E c'è un capitolo nuovo della storia, «Il mondo dei sogni», con la sua regola nella Leggenda." },
     { ico: "🧹", titolo: "Nuova serie: Leggende Italiane", testo: "15 carte nuove dalle storie dei nonni: Pips Mammone, Janaviky, Befanè, il Monaciellollo, il Mauribau e tutti gli altri. La loro sinergia è il malocchio: quando le colpiscono, a volte il colpo torna indietro. E c'è un capitolo nuovo della storia, «La notte delle leggende», con la sua regola nella Leggenda." },
     { ico: "⚓", titolo: "Nuova serie: i Pirati", testo: "15 carte nuove: Capitan Barbaludo, Giulisirena, Cannonessia, Pipagallo e tutta la ciurma. La loro sinergia è il bottino: quando colpiscono possono rubare energia al nemico. C'è anche un capitolo nuovo della storia, «I sette mari», con la sua regola nella Leggenda." },
@@ -647,7 +648,7 @@ const Novita = (() => {
     if (!$("#modale").hidden || (typeof B !== "undefined" && B)) return;
     if (!(S.stats.vittorie + S.stats.sconfitte)) { S.novita = VERSIONE; return; }   // chi è appena arrivato le scopre col tutorial
     // chi aveva già visto quelle dell'Enigma vede solo il boss; chi non aveva visto le novità di prima le vede dopo queste
-    SCHEDE = S.novita === FOLK ? NUOVE.slice(0, 1) : S.novita === PIRATI ? NUOVE.slice(0, 2) : S.novita === BOSS ? NUOVE.slice(0, 3) : S.novita === ENIGMA ? NUOVE.slice(0, 4) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
+    SCHEDE = S.novita === SOGNI ? NUOVE.slice(0, 1) : S.novita === FOLK ? NUOVE.slice(0, 2) : S.novita === PIRATI ? NUOVE.slice(0, 3) : S.novita === BOSS ? NUOVE.slice(0, 4) : S.novita === ENIGMA ? NUOVE.slice(0, 5) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
     i = 0; mostra();
   }
   function mostra() {

@@ -98,6 +98,8 @@ const SINERGIE_BASE = {
   folklore: { tipo: "malocchio", v2: 12, v3: 18, v5: 28, testo: v => `malocchio: quando le colpiscono, ${_il(v)} delle volte il colpo torna indietro e chi attacca perde metà dei danni che ha fatto` },
   // Sogni e Incubi: risveglio. Quando una loro carta va KO, la squadra guadagna v energia.
   sogni: { tipo: "risveglio", v2: 1, v3: 2, v5: 3, testo: v => `risveglio: quando una loro carta va KO, la squadra guadagna ${v} energia` },
+  // Mitologia Norrena: Valhalla. Quando una loro carta va KO colpisce un'ultima volta il nemico in campo (v% dei suoi PV massimi).
+  norrena: { tipo: "valhalla", v2: 5, v3: 9, v5: 12, testo: v => `Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico in campo togliendogli PV pari al ${v}% dei propri PV massimi` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -244,6 +246,7 @@ class Battaglia {
         else if (s.tipo === "bottino") x.sin.bottino = s.val;
         else if (s.tipo === "malocchio") x.sin.malocchio = s.val;
         else if (s.tipo === "risveglio") x.sin.risveglio = s.val;
+        else if (s.tipo === "valhalla") x.sin.valhalla = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -618,6 +621,18 @@ class Battaglia {
       const L = this.lati[l], prima = L.energia;
       L.energia = Math.min(ENERGIA_MAX, L.energia + x.sin.risveglio);
       if (L.energia > prima) this._log(`Risveglio! ${x.c.nome} cade, e la squadra si sveglia con +${L.energia - prima} energia.`, { lato: l, anim: "energia", su: l });
+    }
+    // Mitologia Norrena (nov 2026): Valhalla, chi cade combattendo colpisce un'ultima volta il nemico in campo
+    // (v% dei PV massimi di chi cade). Esempio: carta da 160 PV con v = 12 → il nemico perde 19 PV.
+    if (x.sin.valhalla && !x.valhalla) {
+      x.valhalla = true;
+      const o = this.attivo(1 - l);
+      if (o && o.pv > 0) {
+        const d = Math.max(1, Math.round(x.pvMax * x.sin.valhalla / 100));
+        o.pv = Math.max(0, o.pv - d);
+        this._log(`Valhalla! ${x.c.nome} cade combattendo: ${o.c.nome} perde ${d} PV.`, { lato: l, colpo: 1 - l, danno: d });
+        if (o.pv <= 0) this._rialza(1 - l, o);
+      }
     }
   }
   _cura(l, x, n) {

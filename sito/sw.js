@@ -1,9 +1,9 @@
 // Service worker di Noiverso: fa partire il gioco in fretta e tiene in memoria codice e immagini.
 // La pagina principale arriva sempre dalla rete (così gli aggiornamenti arrivano subito);
 // i file con il codice hanno nel nome un'impronta, quindi una volta scaricati non cambiano più.
-const VERSIONE = "f543cbef";
+const VERSIONE = "7d0a7959";
 const CACHE = "noiverso-" + VERSIONE;
-const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.2f5afa53.js", "motore.d55047eb.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.3a343a1b.js", "mappe.3f91bf83.js", "storia.56ed9815.js", "leggenda.ca45873b.js", "tutorial.b7098382.js", "missioni.6364ec7a.js", "sociale.e8b55d70.js", "collezione.44df9ea0.js", "graffiti.e550f7a5.js", "zaino.ba1e8b12.js", "online.d6b0d3ac.js", "reazioni.4a0e6db8.js", "eventi.22b7c9a6.js", "progressi.45fe1d17.js", "extra.4eef8679.js", "avvento.355b1396.js", "notte.b10a3346.js", "scalata.19826e99.js", "giorno.0f249344.js", "app.0fb8e511.js", "supabase-ponte.7c0d3cac.js", "immagini.1e35aa5a.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
+const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.615b8c79.js", "motore.210147de.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.c8fea48e.js", "mappe.2cf63ff1.js", "storia.aebe499f.js", "leggenda.de0f5777.js", "tutorial.b7098382.js", "missioni.6364ec7a.js", "sociale.e8b55d70.js", "collezione.c800e9d0.js", "graffiti.e550f7a5.js", "zaino.ba1e8b12.js", "online.d6b0d3ac.js", "reazioni.4a0e6db8.js", "eventi.3037bdc0.js", "progressi.45fe1d17.js", "extra.4eb1a7c7.js", "avvento.355b1396.js", "notte.b10a3346.js", "scalata.19826e99.js", "giorno.0f249344.js", "app.a1b720b7.js", "supabase-ponte.7c0d3cac.js", "immagini.1e35aa5a.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
