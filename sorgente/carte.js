@@ -31,6 +31,7 @@ const SERIE = {
   ospiti: { nome: "Jolly", colore: "#ffffff", simbolo: "🃏", jolly: true, desc: "Le carte matte del mazzo: non appartengono a nessuna serie, e proprio per questo stanno bene in tutte. Un Jolly diventa quello che ti serve: rinforza una sinergia, cambia tipo per sorprendere l'avversario o si imbuca a metà battaglia per rovinargli i piani. Rarissimi, e al massimo uno per squadra." },
   pirati: { nome: "Pirati", colore: "#2f8fa8", simbolo: "⚓", desc: "Bandiere nere, mappe del tesoro e cannoni carichi: i tuoi amici prendono il mare e assaltano tutto quello che galleggia. Rum, pappagalli, gambe di legno e nessuna regola, tranne una: il bottino si divide. Forse." },
   folklore: { nome: "Leggende Italiane", colore: "#6f8f3a", simbolo: "🧹", desc: "Le creature delle storie che raccontavano i nonni: la Befana, le streghe di Benevento, il Monaciello dei vicoli di Napoli, il Babau sotto il letto e il Gatto Mammone. Stanotte sono tornate tutte, e hanno la faccia dei tuoi amici." },
+  sogni: { nome: "Sogni e Incubi", colore: "#5c6bc0", simbolo: "💤", desc: "Quando chiudi gli occhi arrivano loro: il sogno di volare, la caduta nel vuoto, l'esame non studiato, la sveglia sul più bello e l'incubo delle tre di notte. Ognuno dei tuoi amici è un sogno che hai fatto almeno una volta." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -875,6 +876,37 @@ const CARTE = [
     mosse: [m("Specchio d’Acqua", 0, 26), m("Miraggio", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Città nel Cielo", 5, 13, { colpi: 6 })] },
   { id: "simanguana", nome: "Simanguana", serie: "folklore", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "Lo spirito delle sorgenti di montagna: ha i piedi di capra, lava i panni nel torrente cantando e la sua acqua guarisce qualsiasi ferita. Basta non farlo arrabbiare.",
     mosse: [m("Spruzzo di Fonte", 0, 26), m("Acqua della Sorgente", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Cascata Alpina", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
+  // ---------------- Sogni e Incubi (nov 2026) ----------------
+  { id: "lollucido", nome: "Lollucido", serie: "sogni", rarita: "leggendaria", stile: "DIF", ruolo: "stregone", frase: "Sa sempre di stare sognando, e quindi nel sogno comanda lui: piega le strade, cambia il cielo, fa sparire i mostri con uno schiocco di dita.",
+    mosse: [m("Schiocco di Dita", 0, 32), m("Il Sogno si Piega", 2, 26, { eff: { tipo: "indebolisci", val: 35, turni: 2 } }), m("Sogno Lucido", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "tizincubo", nome: "Tizincubo", serie: "sogni", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "L'incubo in persona: enorme, fatto d'ombra, con gli occhi rossi. Quando arriva lui ti svegli di colpo alle tre di notte, sudato.",
+    mosse: [m("Artiglio d’Ombra", 0, 34), m("Le Tre di Notte", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Incubo", 5, 98)] },
+  { id: "maurivolo", nome: "Maurivolo", serie: "sogni", rarita: "leggendaria", stile: "VEL", ruolo: "tiratore", frase: "Il sogno più bello di tutti: volare. Sfreccia sopra la città di notte e colpisce dall'alto prima che tu possa alzare la testa.",
+    mosse: [m("Stella Cadente", 0, 32, { penetra: 20 }), m("Sopra le Nuvole", 2, 0, { eff: { tipo: "nebbia" } }), m("Pioggia di Comete", 5, 96, { penetra: 25 })] },
+  { id: "ludosveglia", nome: "Ludosveglia", serie: "sogni", rarita: "epica", stile: "FOR", ruolo: "capo", frase: "La sveglia che suona nel momento più bello del sogno. Comanda tutti col suo DRIIIN, e nessuno riesce a ignorarla.",
+    mosse: [m("Campanellata", 0, 32), m("DRIIIN!", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Sono le Sette!", 5, 90)] },
+  { id: "cuscinrita", nome: "Cuscinrita", serie: "sogni", rarita: "epica", stile: "DIF", ruolo: "difensore", frase: "La fortezza di cuscini e coperte dove da bambini ci si nascondeva dai mostri. Lì dentro non entra nessuno.",
+    mosse: [m("Cuscinata", 0, 30), m("Fortezza di Coperte", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Battaglia di Cuscini", 5, 88, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "senefebbre", nome: "Senèfebbre", serie: "sogni", rarita: "epica", stile: "VEL", ruolo: "incendiario", frase: "Il sogno con la febbre a 39: tutto gira, tutto brucia, i muri respirano. Ti lascia addosso un calore che non passa.",
+    mosse: [m("Vampata", 0, 28, { eff: { tipo: "brucia", val: 3, turni: 2 } }), m("Delirio", 2, 26, { eff: { tipo: "brucia", val: 4, turni: 2 } }), m("Febbre a 40", 5, 82, { eff: { tipo: "brucia", val: 5, turni: 3 } })] },
+  { id: "pipsonnambulo", nome: "Pipsonnambulo", serie: "sogni", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "Cammina a occhi chiusi con le braccia avanti e non si ferma davanti a niente: porte, muri, mostri. Svegliarlo è impossibile, fermarlo pure.",
+    mosse: [m("Passo Pesante", 0, 30), m("Braccia Avanti", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Non Si Sveglia", 5, 88)] },
+  { id: "dentalice", nome: "Dentalice", serie: "sogni", rarita: "rara", stile: "VEL", ruolo: "ladro", frase: "Il sogno dei denti che cadono, e lei li raccoglie tutti. Passa di notte e ti porta via qualcosa: un dente, una moneta, un po' di energia.",
+    mosse: [m("Sotto il Cuscino", 0, 28, { eff: { tipo: "ruba", val: 1 } }), m("Polvere di Fata", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Dentino Caduto", 5, 80, { eff: { tipo: "ruba", val: 1 } })] },
+  { id: "aurassurda", nome: "Aurassurda", serie: "sogni", rarita: "rara", stile: "VEL", ruolo: "imprevedibile", frase: "Il sogno che non ha senso: pesci che volano, scale che portano al soffitto, tua nonna che guida un treno. Non sai mai cosa farà dopo.",
+    mosse: [m("Pesce Volante", 0, 28), m("Senza Senso", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Tutto al Contrario", 5, 13, { colpi: 6 })] },
+  { id: "diegombra", nome: "Diegombra", serie: "sogni", rarita: "rara", stile: "FOR", ruolo: "assassino", frase: "Quello che ti insegue nei sogni: più corri, più sei lento. Non vedi mai la sua faccia, finché non è troppo tardi.",
+    mosse: [m("Alle Spalle", 0, 30), m("Corridoio Infinito", 2, 0, { eff: { tipo: "nebbia" } }), m("Ti Ha Preso", 5, 82)] },
+  { id: "giulabirinto", nome: "Giulabirinto", serie: "sogni", rarita: "rara", stile: "DIF", ruolo: "stratega", frase: "La casa con le stanze infinite: apri una porta e ce n'è un'altra, poi un'altra. Lei conosce la strada, tu no.",
+    mosse: [m("Porta Sbagliata", 0, 26), m("La Stanza Segreta", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Senza Uscita", 5, 80, { eff: { tipo: "indebolisci", val: 25, turni: 2 } })] },
+  { id: "vikyvuoto", nome: "Vikyvuoto", serie: "sogni", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La sensazione di cadere nel vuoto appena ti addormenti. Lei ci vive dentro: cade, cade, e non la prendi mai.",
+    mosse: [m("Sobbalzo", 0, 26), m("Caduta Libera", 2, 0, { eff: { tipo: "nebbia" } }), m("Atterraggio", 5, 76)] },
+  { id: "esamuele", nome: "Esamuele", serie: "sogni", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "L'esame del sogno: è domani, la materia non l'hai mai sentita e sei in pigiama. Colpisce dove fa più male.",
+    mosse: [m("Domanda a Sorpresa", 0, 28), m("Interrogazione", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Bocciato!", 5, 78)] },
+  { id: "dejalessia", nome: "Déjàlessia", serie: "sogni", rarita: "comune", stile: "FOR", ruolo: "stregone", frase: "«Questa scena l'ho già vista.» Il déjà vu fatto persona: ripete lo stesso colpo ancora e ancora, finché non sai più qual è quello vero.",
+    mosse: [m("Già Visto", 0, 26), m("Specchio Ricorrente", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Déjà Vu", 5, 13, { colpi: 6 })] },
+  { id: "simoninna", nome: "Simoninna", serie: "sogni", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "Conta le pecore per farti addormentare e canta la ninna nanna: con lui ogni ferita si chiude in un sogno tranquillo.",
+    mosse: [m("Pecora Saltellante", 0, 26), m("Ninna Nanna", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Sonno Profondo", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
 ];
 
 
@@ -962,6 +994,9 @@ const PERSONE = {
   // Leggende Italiane
   pipsmammone: "Pips", janaviky: "Viky", befane: "Senè", ludorco: "Ludovico", bellambrita: "Rita", aurofatua: "Aurora", colalice: "Alice",
   monaciellollo: "Lorenzo", tizzamurello: "Tiziano", samannaro: "Samuele", giulibilla: "Giulia", scazzadiego: "Diego", mauribau: "Maurizio", morgalessia: "Alessia", simanguana: "Simone",
+  // Sogni e Incubi
+  lollucido: "Lorenzo", tizincubo: "Tiziano", maurivolo: "Maurizio", ludosveglia: "Ludovico", cuscinrita: "Rita", senefebbre: "Senè", pipsonnambulo: "Pips",
+  dentalice: "Alice", aurassurda: "Aurora", diegombra: "Diego", giulabirinto: "Giulia", vikyvuoto: "Viky", esamuele: "Samuele", dejalessia: "Alessia", simoninna: "Simone",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -976,7 +1011,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

@@ -506,7 +506,25 @@ const STORIA = [
       { titolo: "Il noce di Benevento", nemici: ["janaviky", "befane", "ludorco", "aurofatua", "colalice"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "janaviky", frase: "Stanotte c'è il sabba e tu non sei invitato. Ma visto che sei arrivato fin qui…" },
       { titolo: "La notte del Gatto Mammone", boss: true, nemici: ["pipsmammone", "janaviky", "befane", "ludorco", "bellambrita"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "pipsmammone", frase: "Non hai fatto i compiti, vero? Lo sapevo. Lo so sempre.", vittoria: "Il Gatto Mammone si accuccia e comincia a fare le fusa come un vecchio gatto di casa. Sorge il sole, e tra le sue zampe brilla qualcosa: un mappamondo di vetro che non riflette il paese… ma mondi diversi." }
+        parla: "pipsmammone", frase: "Non hai fatto i compiti, vero? Lo sapevo. Lo so sempre.", vittoria: "Il Gatto Mammone si accuccia e comincia a fare le fusa come un vecchio gatto di casa. È caldo, il rumore è dolcissimo: ti sdrai accanto a lui sotto il noce, chiudi gli occhi… e cominci a sognare." }
+    ],
+  },
+  {
+    id: "c33", campo: "notte", titolo: "Il mondo dei sogni", serie: "sogni", colore: "#5c6bc0", simbolo: "💤",
+    intro: "Ti sei addormentato, e il sogno è di quelli strani: il pavimento diventa nuvola, le scale salgono nel vuoto e gli orologi si sciolgono. Ci sono tutti i tuoi amici, trasformati nei sogni che hai fatto almeno una volta. Per svegliarti devi arrivare in fondo… prima delle tre di notte.",
+    tappe: [
+      { titolo: "La caduta", nemici: ["vikyvuoto", "esamuele", "dejalessia", "simoninna", "dentalice"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "vikyvuoto", frase: "Hai presente quando stai per addormentarti e ti sembra di cadere? Ecco: sono io." },
+      { titolo: "L'aula dell'esame", nemici: ["esamuele", "aurassurda", "simoninna", "giulabirinto", "vikyvuoto"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "esamuele", frase: "Prendi un foglio: l'esame è adesso. Ah, e sei in pigiama." },
+      { titolo: "La casa dalle stanze infinite", nemici: ["giulabirinto", "diegombra", "cuscinrita", "dejalessia", "aurassurda"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "giulabirinto", frase: "Questa porta? Sbagliata. Anche quella. Anche tutte le altre." },
+      { titolo: "Il corridoio dell'inseguimento", nemici: ["diegombra", "senefebbre", "pipsonnambulo", "dentalice", "ludosveglia"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "diegombra", frase: "Corri pure. Tanto nei sogni i piedi non si muovono." },
+      { titolo: "Sopra le nuvole", nemici: ["maurivolo", "lollucido", "ludosveglia", "cuscinrita", "senefebbre"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "maurivolo", frase: "Quassù si vola, è bellissimo. Il problema è scendere." },
+      { titolo: "L'incubo delle tre di notte", boss: true, nemici: ["tizincubo", "lollucido", "maurivolo", "pipsonnambulo", "senefebbre"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "tizincubo", frase: "Sono le tre di notte. È la mia ora.", vittoria: "L'incubo si sfalda come fumo e tu ti svegli di colpo, sudato, sotto il noce. È mattina. Ma accanto a te, sull'erba, c'è una cosa che nel sogno non c'era: un mappamondo di vetro che non riflette il cielo… ma mondi diversi." }
     ],
   },
   {

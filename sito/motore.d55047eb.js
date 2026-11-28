@@ -96,6 +96,8 @@ const SINERGIE_BASE = {
   pirati: { tipo: "bottino", v2: 18, v3: 27, v5: 40, testo: v => `bottino: quando un loro attacco va a segno hanno ${_il(v)} di probabilità di rubare 1 energia al nemico` },
   // Leggende Italiane: malocchio. Quando le colpiscono, v% delle volte chi attacca perde metà dei danni che ha fatto.
   folklore: { tipo: "malocchio", v2: 12, v3: 18, v5: 28, testo: v => `malocchio: quando le colpiscono, ${_il(v)} delle volte il colpo torna indietro e chi attacca perde metà dei danni che ha fatto` },
+  // Sogni e Incubi: risveglio. Quando una loro carta va KO, la squadra guadagna v energia.
+  sogni: { tipo: "risveglio", v2: 1, v3: 2, v5: 3, testo: v => `risveglio: quando una loro carta va KO, la squadra guadagna ${v} energia` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -241,6 +243,7 @@ class Battaglia {
         else if (s.tipo === "incanto") x.sin.incanto = s.val;
         else if (s.tipo === "bottino") x.sin.bottino = s.val;
         else if (s.tipo === "malocchio") x.sin.malocchio = s.val;
+        else if (s.tipo === "risveglio") x.sin.risveglio = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -600,12 +603,22 @@ class Battaglia {
       this._log(`Per pura fortuna ${x.c.nome} resta in piedi con 1 PV!`, { lato: l, cura: l, quanto: 1 });
       return;
     }
-    if (!x.sin.rinascita || x.rialzato) return;
-    x.rialzato = true;
-    if (this.rng() >= x.sin.rinascita / 100) return;
-    x.pv = Math.max(1, Math.round(x.pvMax * .2));
-    x.stati = {}; x.stordito = false;
-    this._log(`${x.c.nome} non muore così facilmente: si rialza con ${x.pv} PV!`, { lato: l, cura: l, quanto: x.pv });
+    if (x.sin.rinascita && !x.rialzato) {
+      x.rialzato = true;
+      if (this.rng() < x.sin.rinascita / 100) {
+        x.pv = Math.max(1, Math.round(x.pvMax * .2));
+        x.stati = {}; x.stordito = false;
+        this._log(`${x.c.nome} non muore così facilmente: si rialza con ${x.pv} PV!`, { lato: l, cura: l, quanto: x.pv });
+        return;
+      }
+    }
+    // Sogni e Incubi (nov 2026): risveglio, quando una loro carta va KO la squadra si sveglia di colpo e guadagna energia
+    if (x.sin.risveglio && !x.risvegliato) {
+      x.risvegliato = true;
+      const L = this.lati[l], prima = L.energia;
+      L.energia = Math.min(ENERGIA_MAX, L.energia + x.sin.risveglio);
+      if (L.energia > prima) this._log(`Risveglio! ${x.c.nome} cade, e la squadra si sveglia con +${L.energia - prima} energia.`, { lato: l, anim: "energia", su: l });
+    }
   }
   _cura(l, x, n) {
     if (this.campo === "tempio") n *= 2;

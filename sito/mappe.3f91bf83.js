@@ -38,6 +38,7 @@ const MappeStoria = (() => {
     [[220, 1040], [580, 860], [1020, 1010], [1460, 840], [1340, 460], [780, 340]],     // il museo dei capolavori (Opere d'Arte)
     [[230, 1010], [600, 830], [1010, 990], [1450, 860], [1460, 470], [880, 300]],     // i sette mari (Pirati)
     [[220, 1030], [600, 860], [1010, 1010], [1440, 850], [1300, 470], [760, 330]],     // la notte delle leggende (Leggende Italiane)
+    [[240, 1020], [620, 850], [1040, 1000], [1460, 840], [1380, 460], [820, 300]],     // il mondo dei sogni (Sogni e Incubi)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -123,6 +124,9 @@ const MappeStoria = (() => {
     [[110, 1150, "⌂", "Vicoli di Napoli"], [400, 700, "☘", "Uliveto"], [770, 1150, "⌂", "Masseria"], [1230, 700, "≋", "Palude dei Fuochi"],
      [1690, 1000, "≈", "Stretto di Messina"], [1660, 560, "♜", "Città nel Cielo"], [1500, 190, "▲", "Monti Sibillini"], [980, 560, "♣", "Noce di Benevento"],
      [400, 260, "✝", "Cimitero"], [900, 110, "☾", "Casa del Babau"]],
+    [[110, 1150, "🛏", "Il Letto"], [420, 700, "☁", "Isola di Nuvole"], [780, 1150, "✎", "Aula dell'Esame"], [1240, 690, "⌛", "Orologi Molli"],
+     [1690, 1010, "▤", "Stanze Infinite"], [1680, 560, "↯", "Corridoio"], [1520, 390, "☾", "Luna Gigante"], [980, 560, "∞", "Scale nel Vuoto"],
+     [380, 250, "♈", "Recinto delle Pecore"], [1000, 120, "✦", "Le Tre di Notte"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1103,6 +1107,42 @@ const MappeStoria = (() => {
     for (let k = 0; k < 40; k++) s += `<circle cx="${f(r() * W)}" cy="${f(500 + r() * 700)}" r="2.5" fill="#e8ff9a" opacity="${(.4 + r() * .5).toFixed(2)}"/>`;
     return s;
   }
+  function sogni(r) {
+    // un sogno visto dall'alto: cielo viola senza fondo, isole di nuvole che galleggiano, la luna gigante, gli orologi che
+    // si sciolgono, porte sospese nel nulla, scale che non portano da nessuna parte, il letto che vola e le pecore da contare
+    let s = `<defs><radialGradient id="cieloSo" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#3a2a7a"/><stop offset=".55" stop-color="#1c1648"/><stop offset="1" stop-color="#0a0820"/></radialGradient>
+      <radialGradient id="lunaSo"><stop offset="0" stop-color="#fff6d8"/><stop offset=".7" stop-color="#f2dca0"/><stop offset="1" stop-color="#f2dca0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="nuvSo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eeff"/><stop offset="1" stop-color="#b8a8e8"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloSo)"/>`;
+    for (let k = 0; k < 160; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * H)}" r="${(r() * 2 + .4).toFixed(1)}" fill="#fff" opacity="${(.25 + r() * .6).toFixed(2)}"/>`;
+    // la luna gigante con la faccia addormentata
+    s += `<circle cx="1520" cy="240" r="170" fill="url(#lunaSo)" opacity=".35"/><circle cx="1520" cy="240" r="110" fill="#f6e6b4"/><circle cx="1490" cy="210" r="16" fill="#e2cc8a"/><circle cx="1560" cy="280" r="22" fill="#e2cc8a"/>
+      <path d="M1475,250 q14,10 28,0 M1530,250 q14,10 28,0" stroke="#8a7440" stroke-width="5" fill="none" stroke-linecap="round"/><text x="1640" y="140" font-size="44" fill="#d8d0ff" opacity=".8">z</text><text x="1675" y="100" font-size="34" fill="#d8d0ff" opacity=".6">z</text>`;
+    // isole di nuvole (una per tappa, più qualche altra)
+    const nuvola = (x, y, w, h) => { let t = ""; for (let k = 0; k < 7; k++) t += `<ellipse cx="${f(x + (k - 3) * w * .14)}" cy="${f(y - Math.sin(k / 6 * Math.PI) * h * .35)}" rx="${f(w * .2)}" ry="${f(h * .45)}" fill="url(#nuvSo)"/>`; return `<g opacity=".95">${t}<ellipse cx="${x}" cy="${y + h * .2}" rx="${w * .55}" ry="${h * .3}" fill="#a898d8" opacity=".6"/></g>`; };
+    for (const [x, y, w, h] of [[240, 1040, 300, 110], [620, 870, 260, 100], [1040, 1020, 280, 100], [1460, 860, 280, 100], [1380, 480, 260, 100], [820, 320, 320, 120], [420, 700, 220, 80], [1700, 700, 200, 70], [150, 420, 200, 70]]) s += nuvola(x, y, w, h);
+    // il percorso: una scia di stelline tra le nuvole
+    const via = [[110, 1160], [240, 1020], [620, 850], [1040, 1000], [1460, 840], [1380, 460], [820, 300]];
+    s += `<path d="${curva(via)}" stroke="#ffe8a8" stroke-width="6" stroke-dasharray="4 18" stroke-linecap="round" fill="none" opacity=".85"/>`;
+    // il letto che vola, in basso a sinistra
+    s += `<g transform="translate(110 1150) rotate(-6)"><rect x="-80" y="-20" width="160" height="40" rx="8" fill="#6a4aa8" stroke="#2a1a4a" stroke-width="4"/><rect x="-80" y="-34" width="56" height="22" rx="8" fill="#f4eeff"/><rect x="-88" y="-56" width="14" height="80" rx="4" fill="#4a3478"/><rect x="74" y="-36" width="14" height="60" rx="4" fill="#4a3478"/></g>`;
+    // orologi che si sciolgono
+    for (const [x, y, sc] of [[1240, 690, 1], [560, 560, .7], [1650, 1120, .8]]) s += `<g transform="translate(${x} ${y}) scale(${sc})"><path d="M-50,-40 Q0,-60 50,-40 Q60,10 40,30 Q20,70 0,90 Q-10,40 -40,30 Q-60,0 -50,-40Z" fill="#f2c14e" stroke="#8a6a1a" stroke-width="4"/><path d="M0,-10 L0,-34 M0,-10 L18,4" stroke="#3a2a10" stroke-width="5" stroke-linecap="round"/></g>`;
+    // porte sospese (le stanze infinite) e scale che salgono nel vuoto
+    for (let k = 0; k < 5; k++) { const x = 1600 + k * 34, y = 960 - k * 26; s += `<rect x="${x}" y="${y}" width="44" height="76" rx="4" fill="${k % 2 ? "#8a4a2a" : "#a85a34"}" stroke="#2a140a" stroke-width="3" opacity="${(1 - k * .15).toFixed(2)}"/><circle cx="${x + 34}" cy="${y + 40}" r="3" fill="#f2c14e"/>`; }
+    for (let k = 0; k < 9; k++) s += `<rect x="${900 + k * 22}" y="${600 - k * 22}" width="40" height="12" fill="#cfc4f0" stroke="#5a4a9a" stroke-width="2" opacity="${(1 - k * .08).toFixed(2)}"/>`;
+    for (let k = 0; k < 7; k++) s += `<rect x="${1000 - k * 20}" y="${520 + k * 18}" width="36" height="10" fill="#cfc4f0" stroke="#5a4a9a" stroke-width="2" opacity=".6"/>`;
+    // il corridoio che non finisce (prospettiva)
+    s += `<g transform="translate(1680 560)">${[0, 1, 2, 3, 4].map(k => `<rect x="${-60 + k * 10}" y="${-50 + k * 9}" width="${120 - k * 20}" height="${100 - k * 18}" fill="none" stroke="#9a8ae8" stroke-width="3" opacity="${(.9 - k * .15).toFixed(2)}"/>`).join("")}</g>`;
+    // il recinto con le pecore che saltano
+    s += `<path d="M300,290 L470,290 M300,270 L470,270" stroke="#e8dcc0" stroke-width="5"/>${[310, 360, 410, 460].map(x => `<rect x="${x}" y="255" width="6" height="45" fill="#e8dcc0"/>`).join("")}`;
+    for (const [x, y] of [[300, 230], [385, 200], [470, 235]]) s += `<g transform="translate(${x} ${y})"><ellipse rx="26" ry="18" fill="#ffffff"/><circle cx="24" cy="-6" r="10" fill="#3a3a3a"/><rect x="-14" y="12" width="5" height="14" fill="#3a3a3a"/><rect x="10" y="12" width="5" height="14" fill="#3a3a3a"/></g>`;
+    // l'aula dell'esame: un banco e un foglio con il 2 rosso
+    s += `<g transform="translate(780 1130)"><rect x="-60" y="-10" width="120" height="14" fill="#8a6a4a"/><rect x="-54" y="4" width="8" height="40" fill="#5a4030"/><rect x="46" y="4" width="8" height="40" fill="#5a4030"/><rect x="-30" y="-40" width="50" height="34" fill="#f4f0e4" transform="rotate(-8)"/><text x="-12" y="-14" font-size="26" fill="#d02a2a" font-weight="700">2</text></g>`;
+    // l'ombra dell'incubo dietro la nuvola del boss
+    s += `<path d="M700,220 C720,120 780,80 820,90 C870,70 930,120 940,220" fill="#05040e" opacity=".55"/><circle cx="790" cy="160" r="9" fill="#ff3a3a"/><circle cx="850" cy="160" r="9" fill="#ff3a3a"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1269,7 +1309,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1297,7 +1337,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);
