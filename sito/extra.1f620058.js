@@ -579,7 +579,7 @@ const Extra = {
     if (S.lv && Array.isArray(S.lv.riscossi)) for (const L of S.lv.riscossi) { const x = Livello.premiExtra[L]; if (x && x.id && !Cosmetici.ha(x.id)) Cosmetici.sblocca(x.id, false); }
     Gradi.controlla();
     Jolly.sistema();
-    if (!Extra.nv) { Extra.nv = true; setTimeout(Novita.controlla, 2500); }
+    if (!Extra.nv) { Extra.nv = true; setTimeout(Novita.controlla, 2500); setTimeout(() => { try { Leggenda.moneteArretrate(); } catch (e) { console.error(e); } }, 4000); }
   },
 };
 

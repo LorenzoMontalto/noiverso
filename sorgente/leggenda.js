@@ -149,13 +149,25 @@ const Leggenda = (() => {
     regola(k).applica(B);
   }
   // scrigni del capitolo (si aprono con le stelle, come nella storia normale)
+  // nov 2026: anche monete, più del doppio della storia normale e in crescita coi capitoli.
+  // Esempio: capitolo 1 → 300 e 600 monete; capitolo 20 (k = 19) → 1.440 e 1.740.
+  const moneteScrigno = (k, grande) => piuMonete((grande ? 400 : 200) + 40 * k);
   function scrigni(k) {
-    const cap = STORIA[k];
+    const cap = STORIA[k], m9 = moneteScrigno(k, false), m18 = moneteScrigno(k, true);
     return [
-      { id: `L${cap.id}-9`, stelle: 9, frammenti: 80 + 5 * k, testo: `${80 + 5 * k} frammenti ◈` },
-      { id: `L${cap.id}-18`, stelle: 18, potU: 8 + Math.floor(k / 3), bustina: k >= 15 ? "leggendaria" : "", testo: `${8 + Math.floor(k / 3)} potenziatori universali ✪${k >= 15 ? " e una Bustina Leggendaria" : ""}` },
+      { id: `L${cap.id}-9`, stelle: 9, frammenti: 80 + 5 * k, monete: m9, testo: `${m9.toLocaleString("it-IT")} monete e ${80 + 5 * k} frammenti ◈` },
+      { id: `L${cap.id}-18`, stelle: 18, potU: 8 + Math.floor(k / 3), monete: m18, bustina: k >= 15 ? "leggendaria" : "", testo: `${m18.toLocaleString("it-IT")} monete, ${8 + Math.floor(k / 3)} potenziatori universali ✪${k >= 15 ? " e una Bustina Leggendaria" : ""}` },
     ];
   }
-  return { tappa, prepara, regola, scrigni, avanzamento };
+  // chi aveva già aperto degli scrigni prima che dessero monete le riceve adesso, una volta sola
+  function moneteArretrate() {
+    if (S.admin || !S.leggenda || !Array.isArray(S.leggenda.scrigni) || S.leggenda.moneteScrigni) return;
+    let tot = 0;
+    STORIA.forEach((cap, k) => { for (const sc of scrigni(k)) if (S.leggenda.scrigni.includes(sc.id)) tot += sc.monete; });
+    S.leggenda.moneteScrigni = true;
+    if (tot) { S.monete += tot; mostraAvviso(`Leggenda: gli scrigni ora danno anche monete. Per quelli che avevi già aperto: +${tot.toLocaleString("it-IT")} monete`); }
+    salva(); aggiornaTesta();
+  }
+  return { tappa, prepara, regola, scrigni, avanzamento, moneteArretrate };
 })();
 if (typeof module !== "undefined") module.exports = { REGOLE_LEGGENDA, TARATURA_LEGGENDA };
