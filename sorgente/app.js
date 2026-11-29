@@ -495,14 +495,25 @@ function htmlTipo(c) {
   const t = STILI[c.stile], debole = Object.entries(STILI).find(([, x]) => x.batte === c.stile);
   return `<p class="passiva tipo-riga"><b class="s-${c.stile}">${t.icona} Tipo ${esc(t.nome)}</b>: ${esc(t.bonus)}. Batte ${esc(STILI[t.batte].nome)}, soffre ${esc(debole[1].nome)}.</p>`;
 }
-function apriDettaglio(id) {
+// 29 nov 2026: dall'album si scorre tra le carte della stessa serie con le frecce ai lati (o ← →, o strisciando),
+// nello stesso ordine dell'album e solo tra quelle che vedi (le carte trovate, con i filtri se ne hai messi).
+// Esempio: 12 carte trovate della serie, sei sulla terza → «3/12», ‹ porta alla seconda, › alla quarta; dall'ultima si torna alla prima.
+function vicineAlbum(id) {
+  const c = PER_ID[id]; if (!c || vista !== "album" || B || !S.carte[id]) return null;
+  const fa = filtri.album, filtrando = !!(fa.tipo || fa.ruolo || fa.cerca), rarOra = x => S.carte[x.id] ? rarCarta(x.id) : x.rarita;
+  const cs = statSerie(c.serie).carte.filter(x => S.carte[x.id] && (!filtrando || passaFiltri(x, fa)))
+    .sort((a, b) => (!!b.ultra - !!a.ultra) || rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome));
+  const i = cs.findIndex(x => x.id === id), n = cs.length;
+  return n > 1 && i >= 0 ? { prec: cs[(i - 1 + n) % n].id, succ: cs[(i + 1) % n].id, i, n } : null;
+}
+function apriDettaglio(id, verso) {
   const c = PER_ID[id], inf = infoCarta(id), liv = inf.liv || 1, lode = inf.lode, rar = rarCarta(id), s = statistiche(c, liv, lode, rar), r = RUOLI[c.ruolo];
-  const copie = S.carte[id] || 0;
+  const copie = S.carte[id] || 0, vic = vicineAlbum(id);
   apriModale(`
-    <div class="dettaglio">
+    <div class="dettaglio${verso ? ` scorre-${verso}` : ""}">
       <div class="dettaglio-carta" data-inclina>${htmlCarta(c, { liv, olo: haOlo(id), ultra: haUltra(id), rar, piena: true, stelle: S.admin || !S.carte[id] ? 0 : Maestria.stelle(id) })}</div>
       <div class="dettaglio-testo">
-        <p class="serie-nome">${esc(SERIE[c.serie].nome)}</p>
+        <p class="serie-nome">${esc(SERIE[c.serie].nome)}${vic ? ` · <b>${vic.i + 1}/${vic.n}</b>` : ""}</p>
         <h2>${esc(c.nome)}</h2>
         <p class="frase">${esc(c.frase)}</p>
         ${copie && vista === "album" && !B ? `<button class="btn piccolo dett-confronta" data-azione="album-confronta" data-id="${id}">⚖ Confronta con un'altra carta</button>` : ""}
@@ -533,8 +544,29 @@ function apriDettaglio(id) {
         </div>
         ${Maestria.htmlDettaglio(id)}${Cosmetici.htmlSceltaCarta(id)}
       </div>
-    </div>`);
+    </div>`, { senzaEntrata: !!verso });
+  // le frecce stanno fuori dalla scatola (che scorre), ferme ai lati dello schermo
+  if (vic) {
+    const m = $("#modale");
+    m.insertAdjacentHTML("beforeend", `<button type="button" class="dett-freccia sx" data-dett-vai="${vic.prec}" data-verso="sx" aria-label="Carta precedente: ${esc(PER_ID[vic.prec].nome)}">‹</button>
+      <button type="button" class="dett-freccia dx" data-dett-vai="${vic.succ}" data-verso="dx" aria-label="Carta successiva: ${esc(PER_ID[vic.succ].nome)}">›</button>`);
+  }
 }
+// tastiera (← →) e strisciata a destra/sinistra sul dettaglio
+addEventListener("keydown", e => {
+  if ($("#modale").hidden || document.querySelector(".scheda-veloce") || /input|textarea|select/i.test((e.target && e.target.tagName) || "")) return;
+  const b = e.key === "ArrowLeft" ? $("#modale > .dett-freccia.sx") : e.key === "ArrowRight" ? $("#modale > .dett-freccia.dx") : null;
+  if (b) { e.preventDefault(); b.click(); }
+});
+(() => {
+  let x0 = null, y0 = 0;
+  addEventListener("touchstart", e => { const t = e.touches[0]; x0 = $("#modale").hidden || !e.target.closest("#modale .dettaglio") ? null : t.clientX; y0 = t.clientY; }, { passive: true });
+  addEventListener("touchend", e => {
+    if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;   // strisciata soprattutto orizzontale
+    const b = $(`#modale > .dett-freccia.${dx > 0 ? "sx" : "dx"}`); if (b) b.click();
+  }, { passive: true });
+})();
 
 // nov 2026: fin dove può salire una carta adesso, livello dopo livello, con i potenziatori e le monete che hai.
 // Esempio: livello 5, 40 potenziatori e 600 monete → sale finché il livello dopo costa più di quello che resta.
@@ -728,7 +760,8 @@ function apriModale(html, opz = {}) {
   m.dataset.bloccata = opz.bloccata ? "1" : "";
   m.dataset.tipo = opz.tipo || "";   // es. "bustina": il riepilogo a schermo intero sullo sfondo dell'apertura
   $("#modale-chiudi").hidden = !!opz.bloccata;
-  FX.riavvia($(".modale-scatola"), "entra");
+  m.querySelectorAll(":scope > .dett-freccia").forEach(x => x.remove());   // le frecce del dettaglio carta le rimette solo lui
+  if (opz.senzaEntrata) $(".modale-scatola").scrollTop = 0; else FX.riavvia($(".modale-scatola"), "entra");
 }
 function chiudiModale() {
   const eraApertura = !!$("#modale-corpo .apertura2d"), eraOrdine = !!$("#modale-corpo .ordine-entrata");
@@ -4348,7 +4381,7 @@ document.addEventListener("click", e => {
   if (Trascina.appena()) { e.preventDefault(); e.stopPropagation(); return; }
   if (e.target.closest && e.target.closest('#mondo[data-trascinato]')) return;
   if (e.target.id === "avviso") { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
-  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
+  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
   if (!t) {
     if (e.target.id === "modale" && !$("#modale").dataset.bloccata) chiudiModale();
     return;
@@ -4497,6 +4530,7 @@ document.addEventListener("click", e => {
   }
   if (t.matches(".carta[role=button]")) { apriDettaglio(t.dataset.id); return; }
   if (t.dataset.dettaglio) { apriDettaglio(t.dataset.dettaglio); return; }
+  if (t.dataset.dettVai) { apriDettaglio(t.dataset.dettVai, t.dataset.verso); return; }
   switch (t.dataset.azione) {
     case "entra": entra("partita"); break;
     case "entra-admin": chiudiModale(); if (Archivio.proprietario) entra("admin"); break;

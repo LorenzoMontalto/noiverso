@@ -1486,6 +1486,17 @@ body.in-accesso { overflow: hidden; }
 .modale-scatola.entra { animation: modale-entra .4s var(--molla); }
 #modale-chiudi { position: absolute; top: 10px; right: 10px; background: var(--muro); border: 1px solid var(--linea); border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 1.2rem; z-index: 2; }
 .dettaglio { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+/* 29 nov 2026: frecce per scorrere tra le carte della stessa serie, ferme ai lati dello schermo, centrate in altezza */
+.dett-freccia { position: fixed; top: 50%; z-index: 3; transform: translateY(-50%); width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--linea);
+  background: color-mix(in srgb, var(--asfalto) 85%, transparent); color: #fff; font-size: 2.2rem; line-height: 1; display: grid; place-items: center; padding: 0 0 4px;
+  cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .5); transition: transform .15s, background .15s; }
+.dett-freccia:hover { background: var(--neon); transform: translateY(-50%) scale(1.08); }
+.dett-freccia.sx { left: max(10px, calc(50% - 430px - 72px)); }
+.dett-freccia.dx { right: max(10px, calc(50% - 430px - 72px)); }
+.dettaglio.scorre-dx { animation: dett-da-dx .28s ease-out; } .dettaglio.scorre-sx { animation: dett-da-sx .28s ease-out; }
+@keyframes dett-da-dx { from { opacity: 0; transform: translateX(40px); } } @keyframes dett-da-sx { from { opacity: 0; transform: translateX(-40px); } }
+@media (max-width: 1000px) { .dett-freccia { width: 44px; height: 44px; font-size: 1.8rem; top: auto; bottom: 14px; transform: none; } .dett-freccia:hover { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .dettaglio.scorre-dx, .dettaglio.scorre-sx { animation: none; } }
 .dettaglio-carta { --rx: 0deg; --ry: 0deg; perspective: 800px; }
 .dettaglio-carta .carta { transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .15s; animation: gira-y .7s var(--molla); }
 .dettaglio h2 { font-size: 1.8rem; }
@@ -2846,7 +2857,7 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 <script src="notte.d017acb8.js"></script>
 <script src="scalata.19826e99.js"></script>
 <script src="giorno.0f249344.js"></script>
-<script src="app.ea53e8e0.js"></script>
+<script src="app.00b9960a.js"></script>
 <script>
   // app installabile: avvio veloce e immagini già in memoria
   if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
