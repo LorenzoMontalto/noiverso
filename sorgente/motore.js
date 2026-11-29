@@ -185,11 +185,13 @@ const ORDINE_CAMPI = Object.keys(CAMPI);
 // ---------------- Graffiti ----------------
 // Ogni lato può spruzzare un graffito sul campo: vale per tutta la battaglia (nomi e disegni in graffiti.js).
 // Sono a coppie opposte: se i due lati usano i due graffiti della stessa coppia, si annullano.
-const GRAFFITI_COPPIE = { fiamma: "muro", muro: "fiamma", fulmine: "blackout", blackout: "fulmine", cuore: "spina", spina: "cuore", fortuna: "specchio", specchio: "fortuna" };
+const GRAFFITI_COPPIE = { fiamma: "muro", muro: "fiamma", fulmine: "blackout", blackout: "fulmine", cuore: "spina", spina: "cuore", fortuna: "specchio", specchio: "fortuna",
+  vampiro: "aglio", aglio: "vampiro", motorino: "mirino", mirino: "motorino" };   // 29 nov 2026: Vampiro/Aglio e Motorino/Mirino
 // quanto vale l'effetto al livello 1..5
 function valoreGraffito(id, liv = 1) {
   const l = Math.max(1, Math.min(5, liv || 1)) - 1;
-  return { fiamma: 3 + 1.5 * l, muro: 3.5 + 1.25 * l, fulmine: l >= 2 ? 2 : 1, blackout: l >= 2 ? 2 : 1, cuore: 1.5 + .4 * l, spina: 2.5 + 1.25 * l, fortuna: 8 + 3 * l, specchio: l >= 3 ? 2 : 1 }[id] || 0;
+  return { fiamma: 3 + 1.5 * l, muro: 3.5 + 1.25 * l, fulmine: l >= 2 ? 2 : 1, blackout: l >= 2 ? 2 : 1, cuore: 1.5 + .4 * l, spina: 2.5 + 1.25 * l, fortuna: 8 + 3 * l, specchio: l >= 3 ? 2 : 1,
+    vampiro: 5 + 1.5 * l, aglio: 40 + 10 * l, motorino: 3 + .9 * l, mirino: 40 + 10 * l }[id] || 0;
 }
 
 // ---------------- Zaino ----------------
@@ -388,7 +390,7 @@ class Battaglia {
     const parato = crit && this.gv(1 - l, "specchio") > 0;   // lo specchio trasforma i critici in colpi normali
     if (parato) crit = false;
     let dmg = m.pot * rapporto * stile * varia * (crit ? ((a.sin && a.sin.critX) || 1.5) : 1) * K_DANNO * (a.f || 1);
-    dmg *= (1 + this.gv(l, "fiamma") / 100) * (1 - this.gv(1 - l, "muro") / 100);
+    dmg *= (1 + this.gv(l, "fiamma") / 100) * (1 - this.gv(1 - l, "muro") / 100) * (1 + this.gv(l, "mirino") / 2000);   // Mirino: colpi precisi, +2% (liv 1) … +4% (liv 5)
     if (a.c.ruolo === "tiratore" && m.costo >= 2) dmg *= 1.1;
     if (a.sin && a.sin.finale && m.costo >= 5) dmg *= 1 + a.sin.finale / 100;   // sinergia Circo Intergalattico
     if (stile > 1 && a.sin && a.sin.contrasto) dmg *= 1 + a.sin.contrasto / 100;   // sinergia Colori
@@ -505,9 +507,12 @@ class Battaglia {
     const mira = m.pot > 0 || SUL_BERSAGLIO.includes(e.tipo);
     let colpito = false, totale = 0, koFatto = false;
     if (mira) {
+      // graffito Mirino: le schivate e le parate del nemico riescono meno spesso (Esempio: livello 1, −40% → lo schivatore schiva il 9% invece del 15%)
+      const mir = 1 - this.gv(l, "mirino") / 100, moto = this.gv(1 - l, "motorino");
       if (d.nebbia) { d.nebbia = false; this._log(`${d.c.nome} sparisce: il colpo va a vuoto.`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
-      else if (d.c.ruolo === "schivatore" && this.rng() < 0.15) { this._log(`${d.c.nome} schiva!`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
-      else if (d.sin && d.sin.para && this.rng() < d.sin.para / 100) { this._log(`${d.c.nome} para il colpo con la Forza!`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
+      else if (d.c.ruolo === "schivatore" && this.rng() < 0.15 * mir) { this._log(`${d.c.nome} schiva!`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
+      else if (d.sin && d.sin.para && this.rng() < d.sin.para / 100 * mir) { this._log(`${d.c.nome} para il colpo con la Forza!`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
+      else if (moto && this.rng() < moto / 100 * mir) { this._log(`Graffito Motorino: ${d.c.nome} sgomma via e il colpo va a vuoto!`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l, graffito: "motorino" }); }
       else colpito = true;
     }
     // Far West: la prima mossa d'attacco dopo l'ingresso è un'estrazione rapida (anche a vuoto, la pistola è scarica)
@@ -540,6 +545,9 @@ class Battaglia {
         this._log(`Scopa! ${a.c.nome} rilancia: ${d.c.nome} perde altri ${dmg} PV.`, { lato: l, colpo: 1 - l, danno: dmg, stile: a.c.stile, efficace: r.stile });
         if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
       }
+      // graffito Vampiro: chi colpisce recupera una parte dei danni fatti (una volta per mossa, anche con più colpi)
+      const vamp = this.gv(l, "vampiro");
+      if (vamp && totale > 0 && a.pv > 0 && a.pv < a.pvMax) { this._log(`Graffito Vampiro: ${a.c.nome} succhia un po' di energia vitale.`, { lato: l, graffito: "vampiro" }); this._cura(l, a, Math.max(1, Math.round(totale * vamp / 100))); }
       st.d += totale; if (d.pv <= 0) st.o++;
       // mossa che drena e sinergia Demoni non si sommano: vale la più alta (prima si arrivava al 60% dei danni)
       a.pronta = false;
@@ -665,6 +673,8 @@ class Battaglia {
   }
   _cura(l, x, n) {
     if (this.campo === "tempio") n *= 2;
+    const aglio = this.gv(1 - l, "aglio");   // graffito Aglio del nemico: le cure valgono meno
+    if (aglio) n = Math.max(1, Math.round(n * (1 - aglio / 100)));
     if (this.turno >= TURNO_SIRENE) n = Math.round(n / 2);
     if (x.stati && x.stati.brucia) n = Math.max(1, Math.round(n / 2));   // nov 2026: chi brucia guarisce la metà
     const prima = x.pv;

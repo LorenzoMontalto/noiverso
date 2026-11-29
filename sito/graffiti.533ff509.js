@@ -17,8 +17,13 @@ const Graffiti = (() => {
     fortuna:  { rarita: "rara",   nome: "Colpo di fortuna", scritta: "JACKPOT",      colore: "#f2c14e", simbolo: "🍀" },
     blackout: { rarita: "epica",  nome: "Blackout",         scritta: "LUCI SPENTE",  colore: "#8c6bff", simbolo: "🌑" },
     specchio: { rarita: "epica",  nome: "Specchio",         scritta: "RIMBALZA",     colore: "#6ccaff", simbolo: "🪞" },
+    // 29 nov 2026
+    motorino: { rarita: "comune", nome: "Motorino",         scritta: "SGOMMA!",      colore: "#2ec4b6", simbolo: "🛵" },
+    mirino:   { rarita: "comune", nome: "Mirino",           scritta: "TI VEDO",      colore: "#ff3b3b", simbolo: "🎯" },
+    vampiro:  { rarita: "rara",   nome: "Vampiro",          scritta: "SLURP!",       colore: "#b3122e", simbolo: "🧛" },
+    aglio:    { rarita: "rara",   nome: "Aglio",            scritta: "STAI LONTANO", colore: "#e8e0c8", simbolo: "🧄" },
   };
-  const ORDINE = Object.keys(BASE);
+  const ORDINE = Object.keys(BASE).sort((a, b) => ["comune", "rara", "epica"].indexOf(BASE[a].rarita) - ["comune", "rara", "epica"].indexOf(BASE[b].rarita));   // comuni, rare, epiche
   const PESI = { comune: 70, rara: 25, epica: 5 };
   let personali = {};   // modifiche dell'admin: { id: { nome, scritta, colore, simbolo } }
 
@@ -43,6 +48,10 @@ const Graffiti = (() => {
       fortuna: `+${n(v)}% di probabilità di colpo critico.`,
       blackout: `Il nemico parte con ${v} energia in meno e ne riceve 1 in meno a inizio turno 4.`,
       specchio: `I critici del nemico diventano colpi normali e ti danno +${v} energia.`,
+      motorino: `La tua carta in campo schiva il ${n(v)}% dei colpi (sgomma via in motorino).`,
+      mirino: `Le schivate e le parate del nemico riescono il ${n(v)}% delle volte in meno, e i tuoi colpi fanno il ${n(v / 20)}% di danni in più.`,
+      vampiro: `Quando la tua carta colpisce recupera il ${n(v)}% dei danni che fa.`,
+      aglio: `Le cure del nemico (mosse, graffiti, sinergie, oggetti) valgono il ${n(v)}% in meno.`,
     }[id];
   }
   const nomeOpposto = id => info(GRAFFITI_COPPIE[id]).nome;
@@ -58,6 +67,10 @@ const Graffiti = (() => {
       fortuna: `ha il ${n(v)}% di probabilità in più di fare un critico.`,
       blackout: `parti con ${v} energia in meno e ne ricevi 1 in meno a inizio turno 4.`,
       specchio: `i tuoi critici diventano colpi normali e gli danno +${v} energia.`,
+      motorino: `la sua carta in campo schiva il ${n(v)}% dei tuoi colpi.`,
+      mirino: `le tue schivate e parate riescono il ${n(v)}% delle volte in meno, e i suoi colpi fanno il ${n(v / 20)}% di danni in più.`,
+      vampiro: `quando la sua carta colpisce recupera il ${n(v)}% dei danni che fa.`,
+      aglio: `le tue cure valgono il ${n(v)}% in meno.`,
     }[id];
   }
 
