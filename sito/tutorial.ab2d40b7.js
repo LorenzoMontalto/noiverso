@@ -7,7 +7,7 @@
 //  diventa solo una spiegazione.
 // ============================================================
 const Tutorial = (() => {
-  const PREMIO = 150;
+  const PREMIO = 225;   // nov 2026 (29): era 150, +50%
   const VERSIONE = 18;   // quando il tutorial cambia molto, chi l'aveva già fatto riceve un avviso (una volta)
   let passi = [], i = 0, attivo = false, timer = null, radice = null, entrato = 0;
 

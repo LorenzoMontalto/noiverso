@@ -529,7 +529,7 @@ function apriDettaglio(id) {
           ${htmlAscesa(id)}
           ${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia. Ne esce una ogni 50 carte circa.</p>` : ""}
           ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro e +10% di PV e di danni in battaglia.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare (+10% in battaglia): esce raramente quando la trovi in una bustina, sempre nella Bustina Ultra.</p>`) : ""}
-          <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui scende in campo dà da 1 a 5 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e 15 monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui scende in campo da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
+          <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui scende in campo dà da 1 a 5 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e ${JOLLY_MONETE} monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui scende in campo da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
         </div>
         ${Maestria.htmlDettaglio(id)}${Cosmetici.htmlSceltaCarta(id)}
       </div>
@@ -2166,7 +2166,7 @@ function apriRegoleModo(id) {
       `Quando il boss cade, <b>ne arriva subito un altro</b>, un po' più forte (il primo ha 30.000 PV, ogni boss dopo 5.000 in più), fino a domenica: si continua ad attaccare. Ogni boss abbattuto dà a chi l'ha colpito il suo premio e un graffito, e <b>il premio cresce a ogni boss</b>: il 1° ${testoPremio(Boss.premioBoss(1))}, il 2° ${testoPremio(Boss.premioBoss(2))}, il 3° ${testoPremio(Boss.premioBoss(3))}, e così via. A chi ha fatto più danni a quel boss anche ${testoPremio(Boss.PREMIO_MVP)}.`,
       `Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un <b>premio di consolazione</b>: più l'avete distrutto, più è ricco (per esempio, 1° boss distrutto al 60%: ${testoPremio(Boss.premioConsolazione(1, .6))}).`,
       `<b>Record del gruppo</b>: il massimo di boss abbattuti in una settimana. Ogni boss che batte il record dà in più ${testoPremio(Boss.PREMIO_RECORD)} a tutti quelli che l'hanno colpito.`, "La classifica della settimana somma i danni a tutti i boss. Lunedì si ricomincia dal primo."],
-    bossgiorno: ["Si sblocca <b>finendo la storia</b> (battendo il boss dell'ultimo capitolo).", "Ogni giorno un boss diverso, al livello 30 con la lode, con delle guardie. Ha una <b>corazza</b> e un <b>punto debole</b> che cambiano ogni giorno: leggili prima di scegliere la squadra.", "La prima vittoria del giorno dà 600 monete, una Bustina Leggendaria e 5 potenziatori a ogni carta che scende in campo."],
+    bossgiorno: ["Si sblocca <b>finendo la storia</b> (battendo il boss dell'ultimo capitolo).", "Ogni giorno un boss diverso, al livello 30 con la lode, con delle guardie. Ha una <b>corazza</b> e un <b>punto debole</b> che cambiano ogni giorno: leggili prima di scegliere la squadra.", `La prima vittoria del giorno dà ${piuMonete(600)} monete, una Bustina Leggendaria e 5 potenziatori a ogni carta che scende in campo.`],
     vivo: ["Sfidi un amico <b>connesso adesso</b>: si gioca insieme, turno per turno.", "È l'unica modalità che dà punti in classifica: <b>+3</b> per ogni vittoria, 0 per le sconfitte. I punti del mese danno il grado, da Bronzo a Leggenda.", "Durante la partita puoi mandare reazioni; gli altri amici possono guardarla."],
     enigma: ["Ogni giorno una battaglia <b>uguale per tutti</b>: la tua squadra (5 carte al livello 22) e l'avversario sono già decisi, anche il campo. La tua collezione qui non conta.",
       "Vinci nel <b>minor numero di turni</b>: puoi riprovare quante volte vuoi, conta il tuo risultato migliore del giorno.",
@@ -2442,7 +2442,7 @@ let classificaDati = null, classificaErrore = false, nomiCache = {};
 const _n = x => Number(x) || 0;
 const ordinaClassifica = righe => righe.slice().sort((a, b) => _n(b.punti) - _n(a.punti) || _n(b.livello) - _n(a.livello) || _n(b.pass) - _n(a.pass) || _n(b.carte) - _n(a.carte) || _n(b.giocate_vivo) - _n(a.giocate_vivo));
 // Premi di fine mese per i primi 3 (li assegna il server quando l'admin azzera la classifica)
-const PREMI_CLASSIFICA = ["1000 monete + Bustina Leggendaria", "600 monete + Bustina Epica", "300 monete + 2 Bustine"];
+const PREMI_CLASSIFICA = ["1500 monete + Bustina Leggendaria", "900 monete + Bustina Epica", "450 monete + 2 Bustine"];
 async function ritiraPremiClassifica() {
   if (!socialeAttivo() || S.admin) return;
   let lista = [];
@@ -2755,7 +2755,7 @@ async function vaiAccesso() {
 // ---------- Da sistemare (solo admin): database da aggiornare e carte senza immagine ----------
 // La versione del database è un'impronta di supabase/schema.sql scritta da costruisci.py sia qui sia nel server:
 // se il server ne restituisce un'altra (o non ha ancora la funzione), schema.sql va eseguito di nuovo.
-const VERSIONE_SCHEMA = "a860e0f48d";
+const VERSIONE_SCHEMA = "96a9fa50ae";
 const StatoServer = (() => {
   let schema = null, mancano = null, quando = 0, inCorso = false;
   async function controlla(forza) {
@@ -3829,7 +3829,7 @@ function htmlAzioni() {
     const vinto = B.vincitore === 0;
     return `<div class="fine ${vinto ? "vinto" : "perso"}">
       <b>${vinto ? "Vittoria!" : "Sconfitta"}</b>
-      <span>${(() => { const pr = premiSfida(livelloAttuale); return livelloAttuale.arena ? (vinto ? `+${pr.xp} XP · le monete arrivano tutte insieme alla fine dell'Arena` : `+10 monete · +${XP_SCONFITTA} XP`) : vinto ? `+${pr.monete} monete · +${pr.xp} XP` : `+10 monete · +${XP_SCONFITTA} XP`; })()}</span>
+      <span>${(() => { const pr = premiSfida(livelloAttuale); return livelloAttuale.arena ? (vinto ? `+${pr.xp} XP · le monete arrivano tutte insieme alla fine dell'Arena` : `+${piuMonete(10)} monete · +${XP_SCONFITTA} XP`) : vinto ? `+${pr.monete} monete · +${pr.xp} XP` : `+${piuMonete(10)} monete · +${XP_SCONFITTA} XP`; })()}</span>
       ${(vinto || livelloAttuale.arena) && livelloAttuale.extraFine ? `<span class="punti-amico">${livelloAttuale.extraFine}</span>` : ""}
       ${htmlEspCarte()}
       <div class="azioni centro">${livelloAttuale.arena && (!Arena.stato() || Arena.stato().finita) ? "" : `<button class="btn primario" data-fx="onda" data-azione="rivincita">${livelloAttuale.arena ? "Prossima partita" : "Rivincita"}</button>`}<button class="btn" data-fx="salto" data-azione="esci-battaglia">${livelloAttuale.arena && Arena.stato() && Arena.stato().finita ? "Riscuoti il premio" : livelloAttuale.bossGiorno ? "Torna al boss del giorno" : livelloAttuale.da === "strada" ? "Torna in strada" : "Torna alle sfide"}</button></div>
@@ -4136,7 +4136,7 @@ async function sostituisciGiocatore(i) {
 // Dopo ogni battaglia: le carte al 30 prendono punti lode; se hai VINTO, le carte che sono scese in campo
 // prendono anche potenziatori (1 contro la Recluta, fino a 5 nelle sfide e nelle tappe più difficili).
 // I doppioni restano il modo principale per averne tanti.
-const JOLLY_MONETE = 15;   // monete per ogni carta 30 e lode che vince
+const JOLLY_MONETE = 23;   // nov 2026 (29): era 15, +50%   // monete per ogni carta 30 e lode che vince
 const potVittoria = mult => Math.max(1, Math.min(5, Math.round(mult)));
 // potSempre: le carte scese in campo prendono potenziatori anche se si perde.
 // comeVinta (boss della settimana, nov 2026): le carte vengono premiate come in una vittoria (potenziatori, XP verso la

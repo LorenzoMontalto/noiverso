@@ -419,8 +419,9 @@ const Arena = (() => {
   const INGRESSO = 300, MAX_VINTE = 7, MAX_PERSE = 3;
   const GIRI = ["leggendaria", "epica", "epica", "rara", "comune"];   // la rarità delle 3 carte proposte a ogni scelta
   // nov 2026 (27): premi alzati, circa il doppio al minuto (prima 100 · 150 · 250 · 350+N · 450+E · 600+E · 800+L · 1000+L)
-  const PREMI = [{ monete: 220 }, { monete: 330 }, { monete: 480 }, { monete: 620, bustine: { normale: 1 } }, { monete: 780, bustine: { epica: 1 } },
-    { monete: 1000, bustine: { epica: 1 }, frammenti: 40 }, { monete: 1300, bustine: { leggendaria: 1 }, frammenti: 80 }, { monete: 1700, bustine: { leggendaria: 1 }, frammenti: 160 }];
+  // nov 2026 (29): monete +50%
+  const PREMI = [{ monete: 330 }, { monete: 500 }, { monete: 720 }, { monete: 930, bustine: { normale: 1 } }, { monete: 1170, bustine: { epica: 1 } },
+    { monete: 1500, bustine: { epica: 1 }, frammenti: 40 }, { monete: 1950, bustine: { leggendaria: 1 }, frammenti: 80 }, { monete: 2550, bustine: { leggendaria: 1 }, frammenti: 160 }];
   const ABILITA = [.6, .68, .75, .82, .88, .93, .96];
   const stato = () => S.arena && typeof S.arena === "object" ? S.arena : null;
   const casuali = (rar, n, escludi = []) => { const pool = CARTE.filter(c => c.rarita === rar && !escludi.includes(c.id)); const out = []; while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id); return out; };
@@ -620,8 +621,10 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
+  const VERSIONE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
   const NUOVE = [
+    { ico: "👾", titolo: "Nuova serie: Arcade 8-bit", testo: "15 carte pixelate da sala giochi: Giuliboss (il boss finale, anche Ultra), Ritaknight, Aurocket, Pipsfighter, Simonstro, Aliglitch e tutti gli altri. La loro sinergia è il Level up: ogni volta che una loro carta manda KO un nemico sale di livello e picchia più forte. E c'è un capitolo nuovo, «Game Over», con la sua regola nella Leggenda." },
+    { ico: "🪙", titolo: "Monete +50%", testo: "Con tante serie nuove servono più monete, quindi tutti i premi in monete sono aumentati del 50%: battaglie, storia e Leggenda, missioni, accessi, pass, eventi, boss, sfide con gli amici, Arena, Lunga Notte e Scalata. Per esempio una tappa della storia che dava 225 monete ora ne dà 340." },
     { ico: "🪓", titolo: "Nuova serie: Mitologia Norrena", testo: "15 carte nuove dal Nord: Odiego (anche Ultra), Thorsenè, Heimpips, Valchirita, Lokiessia, Aurofenrir e tutti gli altri. La loro sinergia è il Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico. E c'è un capitolo nuovo della storia, «Il Ragnarök», con la sua regola nella Leggenda." },
     { ico: "💤", titolo: "Nuova serie: Sogni e Incubi", testo: "15 carte nuove: Tizincubo, Lollucido, Maurivolo, Esamuele, Déjàlessia e tutti gli altri sogni che avete fatto almeno una volta. La loro sinergia è il risveglio: quando una loro carta va KO, la squadra guadagna energia. E c'è un capitolo nuovo della storia, «Il mondo dei sogni», con la sua regola nella Leggenda." },
     { ico: "🧹", titolo: "Nuova serie: Leggende Italiane", testo: "15 carte nuove dalle storie dei nonni: Pips Mammone, Janaviky, Befanè, il Monaciellollo, il Mauribau e tutti gli altri. La loro sinergia è il malocchio: quando le colpiscono, a volte il colpo torna indietro. E c'è un capitolo nuovo della storia, «La notte delle leggende», con la sua regola nella Leggenda." },
@@ -648,7 +651,7 @@ const Novita = (() => {
     if (!$("#modale").hidden || (typeof B !== "undefined" && B)) return;
     if (!(S.stats.vittorie + S.stats.sconfitte)) { S.novita = VERSIONE; return; }   // chi è appena arrivato le scopre col tutorial
     // chi aveva già visto quelle dell'Enigma vede solo il boss; chi non aveva visto le novità di prima le vede dopo queste
-    SCHEDE = S.novita === SOGNI ? NUOVE.slice(0, 1) : S.novita === FOLK ? NUOVE.slice(0, 2) : S.novita === PIRATI ? NUOVE.slice(0, 3) : S.novita === BOSS ? NUOVE.slice(0, 4) : S.novita === ENIGMA ? NUOVE.slice(0, 5) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
+    SCHEDE = S.novita === NORRENA ? NUOVE.slice(0, 2) : S.novita === SOGNI ? NUOVE.slice(0, 3) : S.novita === FOLK ? NUOVE.slice(0, 4) : S.novita === PIRATI ? NUOVE.slice(0, 5) : S.novita === BOSS ? NUOVE.slice(0, 6) : S.novita === ENIGMA ? NUOVE.slice(0, 7) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
     i = 0; mostra();
   }
   function mostra() {
@@ -811,7 +814,7 @@ const Jolly = (() => {
     };
     apriModale(`<div class="jolly-fin"><h2>✪ Potenziatori universali</h2>
       <p class="jolly-conto">Ne hai <b>${j}</b></p>
-      <p class="nota">Arrivano dalle carte che hanno raggiunto il livello 30 (i potenziatori che avanzavano non servivano più) e dalle carte <b>30 e lode</b>: ognuna che scende in campo in una battaglia vinta dà da 1 a 5 universali (quanti i potenziatori normali di quella battaglia) e 15 monete (non nell'Arena). Scegli tu su quale carta metterli e quanti: poi la potenzi come sempre, con le monete. <b>+N</b> mette quelli che mancano per il prossimo livello.</p>
+      <p class="nota">Arrivano dalle carte che hanno raggiunto il livello 30 (i potenziatori che avanzavano non servivano più) e dalle carte <b>30 e lode</b>: ognuna che scende in campo in una battaglia vinta dà da 1 a 5 universali (quanti i potenziatori normali di quella battaglia) e ${JOLLY_MONETE} monete (non nell'Arena). Scegli tu su quale carta metterli e quanti: poi la potenzi come sempre, con le monete. <b>+N</b> mette quelli che mancano per il prossimo livello.</p>
       ${mie.length ? `<div class="jolly-lista">${mie.map(riga).join("")}</div>` : `<p class="nota">Tutte le tue carte sono già al livello 30!</p>`}</div>`);
   }
 

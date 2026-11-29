@@ -100,6 +100,8 @@ const SINERGIE_BASE = {
   sogni: { tipo: "risveglio", v2: 1, v3: 2, v5: 3, testo: v => `risveglio: quando una loro carta va KO, la squadra guadagna ${v} energia` },
   // Mitologia Norrena: Valhalla. Quando una loro carta va KO colpisce un'ultima volta il nemico in campo (v% dei suoi PV massimi).
   norrena: { tipo: "valhalla", v2: 5, v3: 9, v5: 12, testo: v => `Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico in campo togliendogli PV pari al ${v}% dei propri PV massimi` },
+  // Arcade 8-bit: level up. Quando una loro carta manda KO un nemico sale di livello: +v% attacco, fino a 3 livelli (resta finché è in battaglia).
+  arcade: { tipo: "livello", v2: 14, v3: 22, v5: 34, testo: v => `level up: quando una loro carta manda KO un nemico sale di livello e fa +${v}% di danni in più per ogni livello, fino a 3 livelli` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -247,6 +249,7 @@ class Battaglia {
         else if (s.tipo === "malocchio") x.sin.malocchio = s.val;
         else if (s.tipo === "risveglio") x.sin.risveglio = s.val;
         else if (s.tipo === "valhalla") x.sin.valhalla = s.val;
+        else if (s.tipo === "livello") x.sin.livello = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -345,6 +348,7 @@ class Battaglia {
     let bonus = x.sinAtt || 1;
     if (x.buff.att) bonus *= 1 + x.buff.att.val / 100;
     if (x.carica_el && x.sin && x.sin.accumulo) bonus *= 1 + x.carica_el * x.sin.accumulo / 100;
+    if (x.livelli && x.sin && x.sin.livello) bonus *= 1 + x.livelli * x.sin.livello / 100;   // Arcade: level up
     if (this.lati[l].squadra.some(y => y.pv > 0 && y.c.ruolo === "capo")) bonus *= 1.1;
     let a = x.att / (x.sinAtt || 1) * Math.min(TETTO_ATTACCO, bonus);
     if (x.buff.debole) a *= 1 - x.buff.debole.val / 100;
@@ -484,7 +488,7 @@ class Battaglia {
     const e = m.eff || {};
     const SUL_BERSAGLIO = ["brucia", "stordisci", "indebolisci", "ruba"];
     const mira = m.pot > 0 || SUL_BERSAGLIO.includes(e.tipo);
-    let colpito = false, totale = 0;
+    let colpito = false, totale = 0, koFatto = false;
     if (mira) {
       if (d.nebbia) { d.nebbia = false; this._log(`${d.c.nome} sparisce: il colpo va a vuoto.`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
       else if (d.c.ruolo === "schivatore" && this.rng() < 0.15) { this._log(`${d.c.nome} schiva!`, { lato: 1 - l, anim: "schiva", bersaglio: 1 - l }); }
@@ -503,6 +507,7 @@ class Battaglia {
         if (d.scudo) { dmg = Math.max(1, Math.round(dmg * (1 - d.scudo / 100))); d.scudo = 0; }
         d.pv = Math.max(0, d.pv - dmg);
         const cade = d.pv <= 0;
+        if (cade) koFatto = true;
         totale += dmg;
         const nota = r.stile > 1 ? " Super efficace!" : r.stile < 1 ? " Poco efficace." : "";
         this._log(`${r.crit ? "Critico! " : ""}${d.c.nome} perde ${dmg} PV.${nota}`, { lato: l, colpo: 1 - l, danno: dmg, crit: r.crit, stile: a.c.stile, efficace: r.stile });
@@ -516,7 +521,7 @@ class Battaglia {
         const r = this.calcolaDanno(l, a, d, m, true), dmg = Math.max(1, Math.round(r.danno / 2));
         d.pv = Math.max(0, d.pv - dmg); totale += dmg;
         this._log(`Scopa! ${a.c.nome} rilancia: ${d.c.nome} perde altri ${dmg} PV.`, { lato: l, colpo: 1 - l, danno: dmg, stile: a.c.stile, efficace: r.stile });
-        if (d.pv <= 0) this._rialza(1 - l, d);
+        if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
       }
       st.d += totale; if (d.pv <= 0) st.o++;
       // mossa che drena e sinergia Demoni non si sommano: vale la più alta (prima si arrivava al 60% dei danni)
@@ -540,6 +545,12 @@ class Battaglia {
         O.energia--; L.energia = Math.min(ENERGIA_MAX, L.energia + 1);
         this._log(`Bottino! ${a.c.nome} ruba 1 energia.`, { lato: l, anim: "energia", su: l });
       }
+    }
+    // Arcade 8-bit (sinergia e regola della Leggenda): level up, chi manda KO un nemico sale di livello (al massimo 3).
+    // Esempio: v = 10, dopo due KO la carta fa +20% di danni.
+    if (koFatto && a.sin && a.sin.livello && a.pv > 0 && (a.livelli || 0) < 3) {
+      a.livelli = (a.livelli || 0) + 1;
+      this._log(`Level up! ${a.c.nome} sale al livello ${a.livelli + 1}: +${a.livelli * a.sin.livello}% di danni.`, { lato: l, anim: "potenzia", su: l });
     }
     if (!e.tipo) return;
     if (SUL_BERSAGLIO.includes(e.tipo)) { if (colpito && d.pv > 0) this._effettoBersaglio(l, a, d, e); }

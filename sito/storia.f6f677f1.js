@@ -542,7 +542,25 @@ const STORIA = [
       { titolo: "Il ponte arcobaleno", nemici: ["heimpips", "valchirita", "baldovico", "surtalice", "lokiessia"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "heimpips", frase: "Ti vedo da tre giorni. Ti sento respirare da due. Da qui non passi." },
       { titolo: "La sala di Odiego", boss: true, nemici: ["odiego", "thorsene", "heimpips", "valchirita", "baldovico"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "odiego", frase: "Ho dato un occhio per vedere il futuro. In nessuno dei futuri vinci tu.", vittoria: "Odiego abbassa la lancia e sorride con l'unico occhio: «Allora i futuri erano più d'uno». I suoi corvi volano via e lasciano cadere qualcosa ai tuoi piedi: un mappamondo di vetro che non riflette la neve… ma mondi diversi." }
+        parla: "odiego", frase: "Ho dato un occhio per vedere il futuro. In nessuno dei futuri vinci tu.", vittoria: "Odiego abbassa la lancia e sorride con l'unico occhio: «Allora i futuri erano più d'uno». I suoi corvi volano via e lasciano cadere ai tuoi piedi una strana moneta di plastica, con sopra scritto «1 credito». La raccogli, e il mondo intorno a te si scompone in quadratini colorati." }
+    ],
+  },
+  {
+    id: "c35", campo: "notte", titolo: "Game Over", serie: "arcade", colore: "#ff3fa4", simbolo: "👾",
+    intro: "Ti ritrovi dentro un vecchio cabinato da sala giochi: tutto è fatto di pixel, la musica fa bip-bip e in alto lampeggia la scritta INSERT COIN. I tuoi amici sono diventati personaggi dei videogiochi, e per uscire devi finire il gioco con tre sole vite, fino al boss dell'ultimo livello.",
+    tappe: [
+      { titolo: "Insert Coin", nemici: ["diegoblin", "samucartuccia", "lollover", "pausalessia", "mauricoin"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "diegoblin", frase: "Primo livello, primo nemico. Saltami pure in testa, tanto torno." },
+      { titolo: "Il livello dei blocchi", nemici: ["vikyblock", "ludocontinue", "pausalessia", "diegoblin", "lollover"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "vikyblock", frase: "Ogni cosa al suo posto. Tu, per esempio, vai lì in fondo, schiacciato." },
+      { titolo: "I tetti di notte", nemici: ["tizinja", "aliglitch", "mauricoin", "vikyblock", "samucartuccia"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "tizinja", frase: "Mi hai visto? No. Appunto." },
+      { titolo: "La città del mostro", nemici: ["simonstro", "seneturbo", "tizinja", "ludocontinue", "aliglitch"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "simonstro", frase: "GRAAAH! Scusa, è che questo palazzo mi stava antipatico." },
+      { titolo: "Il castello sopra la lava", nemici: ["ritaknight", "aurocket", "pipsfighter", "aliglitch", "simonstro"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "ritaknight", frase: "La principessa è in un altro castello. Ah no, sono io. E non ho bisogno di essere salvata." },
+      { titolo: "L'ultimo livello", boss: true, nemici: ["giuliboss", "ritaknight", "aurocket", "pipsfighter", "seneturbo"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "giuliboss", frase: "Sei arrivato fin qui con una vita sola? Che tenerezza. Io ne ho tre forme.", vittoria: "Giuliboss esplode in mille pixel e sullo schermo compare la scritta che nessuno vede mai: CONGRATULATIONS. Il cabinato si spegne e ti ritrovi fuori, al buio. Dalla fessura delle monete rotola fuori una cosa che nel gioco non c'era: un mappamondo di vetro che non riflette lo schermo… ma mondi diversi." }
     ],
   },
   {

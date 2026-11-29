@@ -40,6 +40,7 @@ const MappeStoria = (() => {
     [[220, 1030], [600, 860], [1010, 1010], [1440, 850], [1300, 470], [760, 330]],     // la notte delle leggende (Leggende Italiane)
     [[240, 1020], [620, 850], [1040, 1000], [1460, 840], [1380, 460], [820, 300]],     // il mondo dei sogni (Sogni e Incubi)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // il Ragnarök (Mitologia Norrena)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Game Over (Arcade 8-bit)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -131,6 +132,9 @@ const MappeStoria = (() => {
     [[110, 1150, "⛵", "Il Fiordo"], [420, 720, "✶", "Pietre Runiche"], [760, 1150, "⌂", "Villaggio"], [1220, 700, "🔥", "Muspelheim"],
      [1690, 1000, "❄", "Jotunheim"], [1690, 560, "🌈", "Bifröst"], [1500, 160, "✦", "Aurora"], [980, 560, "🌳", "Yggdrasil"],
      [380, 350, "🐺", "Tana di Fenrir"], [1250, 130, "⚔", "Valhalla"]],
+    [[110, 1150, "🕹", "Il Cabinato"], [420, 720, "▦", "Muro di Blocchi"], [760, 1150, "◉", "Sala Gettoni"], [1220, 700, "🏙", "Città Pixel"],
+     [1690, 1000, "🏁", "Pista delle Corse"], [1690, 680, "🔥", "Castello sulla Lava"], [1500, 160, "★", "Spazio"], [980, 560, "☾", "Tetti di Notte"],
+     [380, 350, "?", "Livello Segreto"], [1250, 130, "♛", "Torre del Boss"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1192,6 +1196,55 @@ const MappeStoria = (() => {
     for (let k = 0; k < 90; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * H)}" r="${(r() * 2.5 + 1).toFixed(1)}" fill="#ffffff" opacity="${(.4 + r() * .5).toFixed(2)}"/>`;
     return s;
   }
+  function arcade(r) {
+    // dentro il cabinato: cielo viola a pixel con la griglia al neon, il cabinato di partenza, il muro di blocchi,
+    // le monete, i tetti di notte, la città del mostro, la pista delle corse, il castello sulla lava, lo spazio e la torre del boss
+    let s = `<defs><linearGradient id="cieloAr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0420"/><stop offset=".55" stop-color="#2a0a4a"/><stop offset="1" stop-color="#5a1060"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloAr)"/>`;
+    // stelle quadrate
+    for (let k = 0; k < 130; k++) { const d = r() < .8 ? 4 : 8; s += `<rect x="${f(r() * W)}" y="${f(r() * 620)}" width="${d}" height="${d}" fill="${r() < .2 ? "#ff3fa4" : "#ffffff"}" opacity="${(.4 + r() * .6).toFixed(2)}"/>`; }
+    // il sole a righe sull'orizzonte
+    s += `<g transform="translate(560 640)"><circle r="190" fill="#ff7a3a"/>${[0, 1, 2, 3, 4].map(k => `<rect x="-200" y="${30 + k * 32}" width="400" height="${6 + k * 3}" fill="#2a0a4a"/>`).join("")}</g>`;
+    // pavimento con la griglia al neon in prospettiva
+    s += `<rect x="0" y="640" width="${W}" height="${H - 640}" fill="#12052a"/>`;
+    for (let k = 0; k <= 24; k++) { const x = -1800 + k * 225; s += `<line x1="${900 + (x - 900) * .08}" y1="640" x2="${x}" y2="${H}" stroke="#ff3fa4" stroke-width="3" opacity=".45"/>`; }
+    for (let k = 0; k < 12; k++) { const y = 640 + Math.pow(k / 11, 1.8) * 560; s += `<line x1="0" y1="${f(y)}" x2="${W}" y2="${f(y)}" stroke="#4ad8ff" stroke-width="3" opacity=".4"/>`; }
+    // pixel: un quadrato con il bordo scuro
+    const px = (x, y, c, d = 40) => `<rect x="${f(x)}" y="${f(y)}" width="${d}" height="${d}" fill="${c}" stroke="#0a0420" stroke-width="4"/>`;
+    // il cabinato di partenza (in basso a sinistra)
+    s += `<g transform="translate(150 1060)"><path d="M-60,110 L-60,-70 L-40,-110 L60,-110 L60,110Z" fill="#3a1a6a" stroke="#0a0420" stroke-width="5"/><rect x="-44" y="-92" width="88" height="28" fill="#ff3fa4"/><rect x="-44" y="-56" width="88" height="70" fill="#0a2a3a" stroke="#4ad8ff" stroke-width="4"/>${px(-12, -36, "#ffe14a", 16)}<rect x="-50" y="22" width="100" height="22" fill="#2a1050"/><circle cx="-24" cy="22" r="9" fill="#ff4a4a"/><circle cx="12" cy="30" r="7" fill="#4ad86a"/><circle cx="30" cy="30" r="7" fill="#4a8aff"/><rect x="-10" y="70" width="20" height="10" fill="#ffe14a"/></g>`;
+    // il muro di blocchi colorati
+    const colB = ["#ff4a4a", "#ffe14a", "#4ad86a", "#4a8aff", "#b06aff", "#ff9a3a", "#4ad8ff"];
+    for (let riga = 0; riga < 4; riga++) for (let col = 0; col < 6; col++) if (r() < .85 || riga === 0) s += px(320 + col * 40, 800 - riga * 40, colB[Math.floor(r() * colB.length)]);
+    s += px(400, 640, "#b06aff"); s += px(440, 640, "#b06aff"); s += px(440, 600, "#b06aff");
+    // le monete della sala gettoni
+    for (const [x, y] of [[700, 1080], [760, 1060], [820, 1080], [730, 1130], [800, 1130]]) s += `<g transform="translate(${x} ${y})"><rect x="-14" y="-18" width="28" height="36" fill="#ffd04a" stroke="#8a5a0a" stroke-width="4"/><rect x="-4" y="-10" width="8" height="20" fill="#fff2a8"/></g>`;
+    // il blocco segreto con il punto interrogativo
+    s += `<g transform="translate(380 260)"><rect x="-40" y="-40" width="80" height="80" fill="#f2a83a" stroke="#0a0420" stroke-width="6"/><text y="24" text-anchor="middle" font-size="66" font-weight="bold" fill="#fff8d8" font-family="monospace">?</text></g>`;
+    // i tetti di notte con la luna (al centro)
+    s += `<circle cx="1035" cy="450" r="38" fill="#f8f0c8"/><circle cx="1055" cy="438" r="34" fill="#25093f"/>`;
+    for (const [x, w, h] of [[860, 90, 110], [950, 80, 150], [1030, 110, 90], [1140, 70, 130]]) { s += `<rect x="${x}" y="${640 - h}" width="${w}" height="${h}" fill="#1a0a34" stroke="#0a0420" stroke-width="4"/>`; for (let k = 0; k < 4; k++) if (r() < .6) s += `<rect x="${x + 12 + (k % 2) * 34}" y="${650 - h + 16 + Math.floor(k / 2) * 34}" width="14" height="14" fill="#ffe14a"/>`; }
+    // la città pixel con il mostro gigante
+    for (let k = 0; k < 7; k++) { const x = 1100 + k * 52, h = 70 + f(r() * 110); s += `<rect x="${x}" y="${790 - h}" width="46" height="${h}" fill="${k % 2 ? "#3a2a6a" : "#2a1a5a"}" stroke="#0a0420" stroke-width="4"/>`; for (let y = 790 - h + 12; y < 770; y += 26) s += `<rect x="${x + 10}" y="${y}" width="10" height="10" fill="#4ad8ff" opacity=".8"/><rect x="${x + 26}" y="${y}" width="10" height="10" fill="#4ad8ff" opacity="${r() < .5 ? .8 : .2}"/>`; }
+    s += `<g transform="translate(1300 640)">${px(-30, -40, "#5a8a3a", 30)}${px(0, -40, "#5a8a3a", 30)}${px(-30, -10, "#5a8a3a", 30)}${px(0, -10, "#5a8a3a", 30)}${px(-60, -10, "#5a8a3a", 30)}<rect x="-24" y="-30" width="8" height="8" fill="#ff3a3a"/><rect x="8" y="-30" width="8" height="8" fill="#ff3a3a"/></g>`;
+    // la pista delle corse (destra in basso) con la bandiera a scacchi
+    s += `<path d="M1500,1200 L1620,880 L1760,880 L1800,1200Z" fill="#2a2a3a"/>`;
+    for (let k = 0; k < 6; k++) s += `<rect x="${1672 + k * 2}" y="${900 + k * 50}" width="10" height="26" fill="#ffffff" opacity=".85"/>`;
+    s += `<g transform="translate(1600 900)"><rect x="-3" y="-90" width="6" height="90" fill="#cccccc"/>${[0, 1, 2, 3].map(i => [0, 1, 2].map(j => `<rect x="${3 + i * 14}" y="${-90 + j * 14}" width="14" height="14" fill="${(i + j) % 2 ? "#000" : "#fff"}"/>`).join("")).join("")}</g>`;
+    // il castello sopra la lava (destra al centro)
+    s += `<rect x="1500" y="600" width="300" height="60" fill="#ff5a1a"/>`;
+    for (let k = 0; k < 10; k++) s += `<rect x="${1500 + k * 30}" y="${592 + (k % 2) * 6}" width="30" height="10" fill="#ffb84a"/>`;
+    s += `<g transform="translate(1640 590)"><rect x="-70" y="-110" width="140" height="110" fill="#8a8aa8" stroke="#0a0420" stroke-width="5"/>${[-70, -40, -10, 20, 50].map(x => `<rect x="${x}" y="-130" width="20" height="20" fill="#8a8aa8" stroke="#0a0420" stroke-width="4"/>`).join("")}<rect x="-18" y="-50" width="36" height="50" fill="#2a1a3a"/><rect x="-50" y="-90" width="16" height="16" fill="#ffe14a"/><rect x="34" y="-90" width="16" height="16" fill="#ffe14a"/></g>`;
+    // lo spazio (in alto a destra): un'astronave e le navicelle nemiche
+    s += `<g transform="translate(1520 260)">${px(-20, 0, "#d8e0f8", 20)}${px(0, 0, "#d8e0f8", 20)}${px(-10, -20, "#4ad8ff", 20)}<rect x="-6" y="-60" width="4" height="30" fill="#ff3fa4"/></g>`;
+    for (const [x, y] of [[1440, 120], [1500, 110], [1560, 120], [1620, 110]]) s += `<g transform="translate(${x} ${y})">${px(-12, -8, "#4ad86a", 16)}${px(4, -8, "#4ad86a", 16)}<rect x="-14" y="8" width="8" height="8" fill="#4ad86a"/><rect x="14" y="8" width="8" height="8" fill="#4ad86a"/></g>`;
+    // la torre del boss in cima, con il teschio pixel
+    s += `<g transform="translate(1020 210)"><rect x="-80" y="-60" width="160" height="150" fill="#2a1030" stroke="#0a0420" stroke-width="6"/>${[-80, -40, 0, 40].map(x => `<rect x="${x}" y="-84" width="40" height="24" fill="${x % 80 ? "#2a1030" : "#3a1840"}" stroke="#0a0420" stroke-width="4"/>`).join("")}<rect x="-30" y="-36" width="60" height="50" fill="#f8f0d8"/><rect x="-20" y="-24" width="14" height="14" fill="#ff3a3a"/><rect x="6" y="-24" width="14" height="14" fill="#ff3a3a"/><rect x="-12" y="0" width="24" height="8" fill="#2a1030"/></g>`;
+    // il sentiero di pixel
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#0a0420" stroke-width="34" fill="none" stroke-linecap="square" opacity=".6"/><path d="${curva(via)}" stroke="#ffe14a" stroke-width="14" fill="none" stroke-linecap="square" stroke-dasharray="14 14" opacity=".95"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1358,7 +1411,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1386,7 +1439,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

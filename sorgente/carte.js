@@ -33,6 +33,7 @@ const SERIE = {
   folklore: { nome: "Leggende Italiane", colore: "#6f8f3a", simbolo: "🧹", desc: "Le creature delle storie che raccontavano i nonni: la Befana, le streghe di Benevento, il Monaciello dei vicoli di Napoli, il Babau sotto il letto e il Gatto Mammone. Stanotte sono tornate tutte, e hanno la faccia dei tuoi amici." },
   sogni: { nome: "Sogni e Incubi", colore: "#5c6bc0", simbolo: "💤", desc: "Quando chiudi gli occhi arrivano loro: il sogno di volare, la caduta nel vuoto, l'esame non studiato, la sveglia sul più bello e l'incubo delle tre di notte. Ognuno dei tuoi amici è un sogno che hai fatto almeno una volta." },
   norrena: { nome: "Mitologia Norrena", colore: "#8fb8d8", simbolo: "🪓", desc: "Neve, rune, fulmini e aurora boreale: gli dèi e i mostri del Nord prendono la faccia dei tuoi amici. Odino, il martello del tuono, le Valchirie, il lupo che nessuno sa legare e i giganti di ghiaccio, tutti pronti per il Ragnarök." },
+  arcade: { nome: "Arcade 8-bit", colore: "#ff3fa4", simbolo: "👾", desc: "Inserisci un gettone e premi Start: i tuoi amici sono diventati personaggi pixelati di una sala giochi anni '80. Cavalieri dei platform, piloti di astronavi, lottatori, mostri giganti e il boss finale dell'ultimo livello. Hai solo tre vite." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -939,6 +940,37 @@ const CARTE = [
     mosse: [m("Pietra Runica", 0, 26), m("Runa del Gelo", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Pioggia di Rune", 5, 13, { colpi: 6 })] },
   { id: "mauridunn", nome: "Mauridunn", serie: "norrena", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "Il custode delle mele d'oro che tengono giovani gli dèi. Un morso e torni come nuovo; se le perde, invecchiano tutti in un giorno.",
     mosse: [m("Mela Lanciata", 0, 26), m("Mela d’Oro", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Raccolto degli Dèi", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
+  // ---------------- Arcade 8-bit (nov 2026) ----------------
+  { id: "giuliboss", nome: "Giuliboss", serie: "arcade", rarita: "leggendaria", stile: "DIF", ruolo: "tank", frase: "Il boss finale dell'ultimo livello: enorme, la sua barra della vita non finisce mai, e quando pensi di averla battuta si trasforma nella seconda forma.",
+    mosse: [m("Raggio del Trono", 0, 32), m("Seconda Forma", 2, 26, { eff: { tipo: "indebolisci", val: 35, turni: 2 } }), m("Forma Finale", 5, 96, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "ritaknight", nome: "Ritaknight", serie: "arcade", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "La cavaliera del platform: salta piattaforme impossibili con spada a 8 bit e scudo. È venuta a salvare la principessa, solo che la principessa è lei.",
+    mosse: [m("Spada a 8 Bit", 0, 34), m("Salto Perfetto", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Colpo del Castello", 5, 98)] },
+  { id: "aurocket", nome: "Aurocket", serie: "arcade", rarita: "leggendaria", stile: "VEL", ruolo: "tiratore", frase: "La pilota dello sparatutto spaziale: da sola contro ondate infinite di astronavi nemiche, sempre con il dito sul grilletto.",
+    mosse: [m("Laser", 0, 32, { penetra: 20 }), m("Scudo Deflettore", 2, 0, { eff: { tipo: "nebbia" } }), m("Ondata di Laser", 5, 96, { penetra: 25 })] },
+  { id: "pipsfighter", nome: "Pipsfighter", serie: "arcade", rarita: "epica", stile: "FOR", ruolo: "capo", frase: "Il lottatore del picchiaduro: fascia in testa, guanti e combo da dieci colpi che nessun altro riesce a fare.",
+    mosse: [m("Pugno Rapido", 0, 32), m("Grido di Battaglia", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Onda di Energia", 5, 90)] },
+  { id: "simonstro", nome: "Simonstro", serie: "arcade", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "Il mostro gigante che distrugge la città pixel un grattacielo alla volta, ruggendo a ogni pugno.",
+    mosse: [m("Pugno al Palazzo", 0, 30), m("Ruggito", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Distruggi la Città", 5, 88)] },
+  { id: "seneturbo", nome: "Senèturbo", serie: "arcade", rarita: "epica", stile: "VEL", ruolo: "schivatore", frase: "Il pilota delle corse arcade: curve prese di traverso e turbo sempre acceso. L'ultimo checkpoint lo passa sempre all'ultimo secondo.",
+    mosse: [m("Sorpasso", 0, 30), m("Turbo", 2, 0, { eff: { tipo: "nebbia" } }), m("Giro Record", 5, 86)] },
+  { id: "aliglitch", nome: "Aliglitch", serie: "arcade", rarita: "epica", stile: "VEL", ruolo: "imprevedibile", frase: "Il bug del gioco: appare dove non dovrebbe, passa attraverso i muri e salta da un pezzo di schermo all'altro.",
+    mosse: [m("Pixel Sbagliato", 0, 28), m("Teletrasporto Glitch", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Schermata Blu", 5, 14, { colpi: 6 })] },
+  { id: "tizinja", nome: "Tizinja", serie: "arcade", rarita: "rara", stile: "VEL", ruolo: "assassino", frase: "Il ninja del livello notturno: corre sui tetti, lancia stelle e sparisce in uno sbuffo di fumo pixel.",
+    mosse: [m("Stella Ninja", 0, 30), m("Bomba Fumogena", 2, 0, { eff: { tipo: "nebbia" } }), m("Taglio nella Notte", 5, 82)] },
+  { id: "mauricoin", nome: "Mauricoin", serie: "arcade", rarita: "rara", stile: "DIF", ruolo: "guaritore", frase: "Il gettone vivente: senza di lui non si gioca. Ogni volta che entra nella fessura regala una vita in più.",
+    mosse: [m("Lancio del Gettone", 0, 26), m("Vita Extra", 2, 0, { eff: { tipo: "cura", val: 32 } }), m("Jackpot", 5, 80, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "ludocontinue", nome: "Ludocontinue", serie: "arcade", rarita: "rara", stile: "DIF", ruolo: "stratega", frase: "Il guardiano del «continua?»: quando hai perso parte il conto alla rovescia, e decide lui se ti dà un'altra possibilità.",
+    mosse: [m("Conto alla Rovescia", 0, 26), m("Continua?", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Tempo Scaduto", 5, 80, { eff: { tipo: "indebolisci", val: 25, turni: 2 } })] },
+  { id: "vikyblock", nome: "Vikyblock", serie: "arcade", rarita: "rara", stile: "FOR", ruolo: "stregone", frase: "La regina dei blocchi che cadono: incastra tutto alla perfezione, e quando completa una riga la fa esplodere.",
+    mosse: [m("Blocco Cadente", 0, 28), m("Incastro Perfetto", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Quattro Righe", 5, 13, { colpi: 6 })] },
+  { id: "diegoblin", nome: "Diegoblin", serie: "arcade", rarita: "comune", stile: "FOR", ruolo: "ladro", frase: "Il mostriciattolo del primo livello: basta saltargli in testa per batterlo, ma ritorna sempre. E ogni volta ti frega una moneta.",
+    mosse: [m("Ruba Moneta", 0, 26, { eff: { tipo: "ruba", val: 1 } }), m("Testata", 2, 22, { eff: { tipo: "stordisci", val: 25 } }), m("Orda di Goblin", 5, 13, { colpi: 6 })] },
+  { id: "samucartuccia", nome: "Samucartuccia", serie: "arcade", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "La cartuccia che non parte mai: bisogna soffiarci dentro tre volte. Quando finalmente funziona, però, è una bomba.",
+    mosse: [m("Soffio", 0, 26), m("Reset", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Si Accende!", 5, 78)] },
+  { id: "lollover", nome: "Lollover", serie: "arcade", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "Il Game Over in persona: compare quando finiscono le vite, e nessuno è mai contento di vederlo.",
+    mosse: [m("Cuore Spezzato", 0, 28), m("Ultima Vita", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Game Over", 5, 78)] },
+  { id: "pausalessia", nome: "Pausalessia", serie: "arcade", rarita: "comune", stile: "VEL", ruolo: "imprevedibile", frase: "Il tasto pausa vivente: ferma tutto con uno schiocco di dita, e lei è l'unica che può ancora muoversi.",
+    mosse: [m("Schiocco", 0, 26), m("Pausa", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Fermo Immagine", 5, 76, { eff: { tipo: "stordisci", val: 35 } })] },
 ];
 
 
@@ -1032,6 +1064,9 @@ const PERSONE = {
   // Mitologia Norrena
   odiego: "Diego", thorsene: "Senè", heimpips: "Pips", valchirita: "Rita", baldovico: "Ludovico", surtalice: "Alice", samuymir: "Samuele",
   lokiessia: "Alessia", vikytosk: "Viky", aurofenrir: "Aurora", giulinorna: "Giulia", simunin: "Simone", lolloberserk: "Lorenzo", tizirune: "Tiziano", mauridunn: "Maurizio",
+  // Arcade 8-bit
+  giuliboss: "Giulia", ritaknight: "Rita", aurocket: "Aurora", pipsfighter: "Pips", simonstro: "Simone", seneturbo: "Senè", aliglitch: "Alice",
+  tizinja: "Tiziano", mauricoin: "Maurizio", ludocontinue: "Ludovico", vikyblock: "Viky", diegoblin: "Diego", samucartuccia: "Samuele", lollover: "Lorenzo", pausalessia: "Alessia",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1046,7 +1081,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {
@@ -1110,7 +1145,10 @@ const potPerLivello = L => 3 + Math.floor(L / 2);
 // boss, amici, dal vivo, maestria, gradi, trofei), perché portare le carte al 30 costava troppo. Non tocca: Arena, Notte e
 // Scalata (già raddoppiate), i doppioni al 30 (legati al prezzo delle bustine), i codici e i rimborsi.
 // Esempio: vittoria contro il Boss 120 → 180 monete; tappa della storia da 150 → 225.
-const PIU_MONETE = 1.5;
+// nov 2026 (29): ancora +50% (1,5 × 1,5 = 2,25) perché con tante serie nuove servono molte più monete. Questa volta anche
+// Arena, Notte, Scalata, carte 30 e lode, tutorial e premi della classifica (+50% ciascuno, dove sono definiti).
+// Esempio: tappa della storia da 150 → 340 (prima 225).
+const PIU_MONETE = 2.25;
 const piuMonete = n => Math.round((+n || 0) * PIU_MONETE / 5) * 5;
 
 // ---------------- Ascesa ----------------

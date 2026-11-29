@@ -196,15 +196,17 @@ const PremiModalita = {
   INGRESSO_NOTTE: 300,
   // f = fermate superate (0-10); 10 = alba
   // nov 2026 (27): premi alzati (circa il doppio al minuto, come Arena e Scalata) perché le modalità a corsa invoglino di più
-  NOTTE: [{ monete: 220 }, { monete: 270 }, { monete: 330 }, { monete: 380 }, { monete: 330, bustine: { normale: 1 } },
-    { monete: 300, bustine: { epica: 1 } }, { monete: 360, bustine: { epica: 1 } }, { monete: 440, bustine: { epica: 1 } }, { monete: 500, bustine: { epica: 1 } },
-    { monete: 560, bustine: { epica: 1 } }, { monete: 400, bustine: { leggendaria: 1 }, frammenti: 60 }],
+  // nov 2026 (29): monete +50%
+  NOTTE: [{ monete: 330 }, { monete: 400 }, { monete: 500 }, { monete: 570 }, { monete: 500, bustine: { normale: 1 } },
+    { monete: 450, bustine: { epica: 1 } }, { monete: 540, bustine: { epica: 1 } }, { monete: 660, bustine: { epica: 1 } }, { monete: 750, bustine: { epica: 1 } },
+    { monete: 840, bustine: { epica: 1 } }, { monete: 600, bustine: { leggendaria: 1 }, frammenti: 60 }],
   notte(f) { const p = this.NOTTE[Math.max(0, Math.min(10, f))]; return { monete: p.monete, bustine: Object.assign({}, p.bustine || {}), ...(p.frammenti ? { frammenti: p.frammenti } : {}) }; },
   INGRESSO_SCALATA: 300,
   // p = piani superati: cresce con il tempo che serve ad arrivarci (circa 2,8 minuti a piano, di più in alto)
   scalata(p) {
     // nov 2026 (27): circa il doppio al minuto rispetto a prima, e dal piano 20 anche frammenti
-    const r = { monete: Math.round((240 + 170 * p + 3 * p * p - (p >= 10 ? 200 : 0) - (p >= 15 ? 700 : 0)) / 10) * 10, bustine: {} };
+    // nov 2026 (29): monete +50% (× 1,5)
+    const r = { monete: Math.round((240 + 170 * p + 3 * p * p - (p >= 10 ? 200 : 0) - (p >= 15 ? 700 : 0)) * 1.5 / 10) * 10, bustine: {} };
     if (p >= 5) r.bustine.normale = 1;
     if (p >= 10) r.bustine.epica = 1;
     if (p >= 15) r.bustine.leggendaria = 1;
