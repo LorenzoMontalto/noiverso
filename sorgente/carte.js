@@ -34,6 +34,7 @@ const SERIE = {
   sogni: { nome: "Sogni e Incubi", colore: "#5c6bc0", simbolo: "💤", desc: "Quando chiudi gli occhi arrivano loro: il sogno di volare, la caduta nel vuoto, l'esame non studiato, la sveglia sul più bello e l'incubo delle tre di notte. Ognuno dei tuoi amici è un sogno che hai fatto almeno una volta." },
   norrena: { nome: "Mitologia Norrena", colore: "#8fb8d8", simbolo: "🪓", desc: "Neve, rune, fulmini e aurora boreale: gli dèi e i mostri del Nord prendono la faccia dei tuoi amici. Odino, il martello del tuono, le Valchirie, il lupo che nessuno sa legare e i giganti di ghiaccio, tutti pronti per il Ragnarök." },
   arcade: { nome: "Arcade 8-bit", colore: "#ff3fa4", simbolo: "👾", desc: "Inserisci un gettone e premi Start: i tuoi amici sono diventati personaggi pixelati di una sala giochi anni '80. Cavalieri dei platform, piloti di astronavi, lottatori, mostri giganti e il boss finale dell'ultimo livello. Hai solo tre vite." },
+  commedia: { nome: "Commedia dell'Arte", colore: "#e8b04a", simbolo: "🎭", desc: "Si apre il sipario: i tuoi amici sono diventati le maschere del teatro italiano. Arlecchino, Pulcinella, Colombina, Pantalone, Balanzone e tutta la compagnia, tra bastonate, inganni, serenate e innamorati. E quando la scena riesce bene, il pubblico chiede il bis." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -971,6 +972,37 @@ const CARTE = [
     mosse: [m("Cuore Spezzato", 0, 28), m("Ultima Vita", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Game Over", 5, 78)] },
   { id: "pausalessia", nome: "Pausalessia", serie: "arcade", rarita: "comune", stile: "VEL", ruolo: "imprevedibile", frase: "Il tasto pausa vivente: ferma tutto con uno schiocco di dita, e lei è l'unica che può ancora muoversi.",
     mosse: [m("Schiocco", 0, 26), m("Pausa", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Fermo Immagine", 5, 76, { eff: { tipo: "stordisci", val: 35 } })] },
+  // ---------------- Commedia dell'Arte (nov 2026) ----------------
+  { id: "colombalice", nome: "Colombalice", serie: "commedia", rarita: "leggendaria", stile: "VEL", ruolo: "stratega", frase: "La servetta più furba del teatro: sa tutti i segreti, manda avanti la casa, prende in giro i padroni e alla fine della commedia ha sempre ragione lei.",
+    mosse: [m("Vassoio Volante", 0, 32), m("Il Piano di Colombina", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Gran Finale", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "ludecchino", nome: "Ludecchino", serie: "commedia", rarita: "leggendaria", stile: "VEL", ruolo: "schivatore", frase: "Il servo acrobata col vestito a rombi colorati: salta, fa capriole, combina guai e risolve tutto a colpi di batocchio.",
+    mosse: [m("Batocchio", 0, 32), m("Capriola", 2, 0, { eff: { tipo: "nebbia" } }), m("Mille Toppe", 5, 16, { colpi: 6 })] },
+  { id: "pulcinziano", nome: "Pulcinziano", serie: "commedia", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "Il napoletano vestito di bianco: sempre affamato, sempre allegro, con la battuta pronta e un bastone che non sbaglia mai un colpo.",
+    mosse: [m("Bastonata", 0, 34), m("Risata Napoletana", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Il Gran Bastone", 5, 98)] },
+  { id: "alessabella", nome: "Alessabella", serie: "commedia", rarita: "epica", stile: "DIF", ruolo: "guaritore", frase: "La dama innamorata della commedia: lettere d'amore, sospiri al balcone e uno sguardo che fa perdere la testa a tutti.",
+    mosse: [m("Sguardo Languido", 0, 28), m("Lettera d'Amore", 2, 0, { eff: { tipo: "cura", val: 32 } }), m("Cuore Infranto", 5, 84, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "giulanzona", nome: "Giulanzona", serie: "commedia", rarita: "epica", stile: "DIF", ruolo: "stregone", frase: "La dottoressa di Bologna: sa tutto di tutto, cita il latino a ogni frase e ti fa una diagnosi prima ancora che tu apra bocca.",
+    mosse: [m("Citazione in Latino", 0, 30), m("Diagnosi", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Lectio Magistralis", 5, 88)] },
+  { id: "spaventaurora", nome: "Spaventaurora", serie: "commedia", rarita: "epica", stile: "FOR", ruolo: "capo", frase: "La capitana spaccona: racconta di mille battaglie vinte contro eserciti interi. Nessuno ci crede, ma con lo spadone fa paura davvero.",
+    mosse: [m("Spadone", 0, 32), m("Vanteria", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Mille Battaglie", 5, 90)] },
+  { id: "simontalone", nome: "Simontalone", serie: "commedia", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "Il vecchio mercante veneziano ricchissimo e tirchio: conta i ducati di notte e non presta un soldo a nessuno.",
+    mosse: [m("Borsata", 0, 30), m("Il Forziere", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Pioggia di Ducati", 5, 88)] },
+  { id: "maurighella", nome: "Maurighella", serie: "commedia", rarita: "rara", stile: "FOR", ruolo: "ladro", frase: "Il servo imbroglione di Bergamo: organizza truffe, inganni e scherzi, e se c'è da intascare qualcosa c'è sempre lui in mezzo.",
+    mosse: [m("Imbroglio", 0, 26, { eff: { tipo: "ruba", val: 1 } }), m("Sgambetto", 2, 24, { eff: { tipo: "stordisci", val: 25 } }), m("La Grande Truffa", 5, 82)] },
+  { id: "seneghino", nome: "Senèghino", serie: "commedia", rarita: "rara", stile: "DIF", ruolo: "difensore", frase: "Il servo milanese onesto e testardo: lavora sodo, dice sempre quello che pensa e difende i suoi padroni a colpi di scopa.",
+    mosse: [m("Ramazzata", 0, 26), m("Fedeltà", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Sberla Milanese", 5, 80)] },
+  { id: "smeraldita", nome: "Smeraldita", serie: "commedia", rarita: "rara", stile: "VEL", ruolo: "imprevedibile", frase: "La servetta sfacciata: non sta mai zitta, sparge pettegolezzi in tutta la città e risponde a tutti con una linguaccia.",
+    mosse: [m("Linguaccia", 0, 28), m("Pettegolezzo", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Ventagliate", 5, 13, { colpi: 6 })] },
+  { id: "samugantino", nome: "Samugantino", serie: "commedia", rarita: "rara", stile: "FOR", ruolo: "assassino", frase: "Lo spaccone di Roma: fa il gradasso con tutti, sfida chiunque a duello sul ponte, e ogni tanto le prende ma non lo ammette mai.",
+    mosse: [m("Sfida sul Ponte", 0, 30), m("Spacconata", 2, 0, { eff: { tipo: "nebbia" } }), m("Rugantinata", 5, 82)] },
+  { id: "pipsterello", nome: "Pipsterello", serie: "commedia", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "Il fiorentino magro come un chiodo e sempre affamato: scappa dall'oste senza pagare ed è velocissimo a dileguarsi.",
+    mosse: [m("Morso di Fame", 0, 26), m("Magro come un Chiodo", 2, 0, { eff: { tipo: "nebbia" } }), m("Fuga dall'Oste", 5, 76)] },
+  { id: "tartadiego", nome: "Tartadiego", serie: "commedia", rarita: "comune", stile: "DIF", ruolo: "imprevedibile", frase: "Il notaio balbuziente con gli occhialoni: si inceppa su ogni parola, e chi aspetta la fine della frase resta paralizzato.",
+    mosse: [m("B-b-botta", 0, 26), m("Parola Inceppata", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("T-t-tempesta", 5, 13, { colpi: 6 })] },
+  { id: "pedroviky", nome: "Pedroviky", serie: "commedia", rarita: "comune", stile: "VEL", ruolo: "tiratore", frase: "La malinconica vestita di bianco come la luna: sospira, piange una lacrima, e la sua tristezza toglie la forza a chiunque la guardi.",
+    mosse: [m("Raggio di Luna", 0, 26, { penetra: 15 }), m("Lacrima", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Luna Piena", 5, 76, { penetra: 20 })] },
+  { id: "scaramollo", nome: "Scaramollo", serie: "commedia", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "Il cavaliere napoletano vestito di nero: duella con la spada, suona serenate sotto i balconi e si vanta di avventure mai successe.",
+    mosse: [m("Stoccata", 0, 28), m("Serenata", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Duello", 5, 78)] },
 ];
 
 
@@ -1067,6 +1099,9 @@ const PERSONE = {
   // Arcade 8-bit
   giuliboss: "Giulia", ritaknight: "Rita", aurocket: "Aurora", pipsfighter: "Pips", simonstro: "Simone", seneturbo: "Senè", aliglitch: "Alice",
   tizinja: "Tiziano", mauricoin: "Maurizio", ludocontinue: "Ludovico", vikyblock: "Viky", diegoblin: "Diego", samucartuccia: "Samuele", lollover: "Lorenzo", pausalessia: "Alessia",
+  // Commedia dell'Arte
+  colombalice: "Alice", ludecchino: "Ludovico", pulcinziano: "Tiziano", alessabella: "Alessia", giulanzona: "Giulia", spaventaurora: "Aurora", simontalone: "Simone",
+  maurighella: "Maurizio", seneghino: "Senè", smeraldita: "Rita", samugantino: "Samuele", pipsterello: "Pips", tartadiego: "Diego", pedroviky: "Viky", scaramollo: "Lorenzo",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1081,7 +1116,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

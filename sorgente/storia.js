@@ -560,7 +560,25 @@ const STORIA = [
       { titolo: "Il castello sopra la lava", nemici: ["ritaknight", "aurocket", "pipsfighter", "aliglitch", "simonstro"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "ritaknight", frase: "La principessa è in un altro castello. Ah no, sono io. E non ho bisogno di essere salvata." },
       { titolo: "L'ultimo livello", boss: true, nemici: ["giuliboss", "ritaknight", "aurocket", "pipsfighter", "seneturbo"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "giuliboss", frase: "Sei arrivato fin qui con una vita sola? Che tenerezza. Io ne ho tre forme.", vittoria: "Giuliboss esplode in mille pixel e sullo schermo compare la scritta che nessuno vede mai: CONGRATULATIONS. Il cabinato si spegne e ti ritrovi fuori, al buio. Dalla fessura delle monete rotola fuori una cosa che nel gioco non c'era: un mappamondo di vetro che non riflette lo schermo… ma mondi diversi." }
+        parla: "giuliboss", frase: "Sei arrivato fin qui con una vita sola? Che tenerezza. Io ne ho tre forme.", vittoria: "Giuliboss esplode in mille pixel e sullo schermo compare la scritta che nessuno vede mai: CONGRATULATIONS. Il cabinato si spegne e ti ritrovi fuori, al buio. Dalla fessura delle monete rotola fuori un biglietto dorato: «Ingresso al Gran Teatro, posto in prima fila». Appena lo stringi senti un applauso lontano, e il buio si apre come un sipario." }
+    ],
+  },
+  {
+    id: "c36", campo: "stadio", titolo: "Il Gran Teatro", serie: "commedia", colore: "#e8b04a", simbolo: "🎭",
+    intro: "Ti ritrovi su un carro di comici girovaghi che attraversa l'Italia del Settecento. In ogni città c'è una piazza, un palco di legno e una maschera che ti sfida, e la tournée finisce al Gran Teatro, dove la prima attrice ti aspetta per l'ultimo atto. Il pubblico è esigente: se la scena riesce bene chiede il bis.",
+    tappe: [
+      { titolo: "Le nebbie di Milano", nemici: ["seneghino", "pipsterello", "tartadiego", "pedroviky", "scaramollo"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "seneghino", frase: "Qui si lavora, mica si recita! Prendi la scopa o vattene." },
+      { titolo: "Le osterie di Roma", nemici: ["samugantino", "scaramollo", "smeraldita", "pipsterello", "tartadiego"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "samugantino", frase: "Me stai a guardà? Sul ponte, a mezzanotte. Io e te." },
+      { titolo: "L'università di Bologna", nemici: ["giulanzona", "maurighella", "smeraldita", "pedroviky", "seneghino"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "giulanzona", frase: "Diagnosi: sconfitta acuta. Prognosi: pessima. Lo dice il latino, non io." },
+      { titolo: "I canali di Venezia", nemici: ["simontalone", "alessabella", "maurighella", "samugantino", "smeraldita"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "simontalone", frase: "Un ducato per passare il ponte. Due per tornare indietro. Tre se fai rumore." },
+      { titolo: "I vicoli di Napoli", nemici: ["pulcinziano", "spaventaurora", "ludecchino", "alessabella", "simontalone"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "pulcinziano", frase: "Prima si mangia, poi si combatte. Anzi no: si combatte mangiando!" },
+      { titolo: "L'ultimo atto", boss: true, nemici: ["colombalice", "ludecchino", "pulcinziano", "spaventaurora", "alessabella"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "colombalice", frase: "I padroni credono di comandare, gli attori credono di recitare. Ma il finale l'ho scritto io.", vittoria: "Colombalice fa un inchino, il sipario si chiude e il teatro esplode in un applauso che non finisce più. Quando le luci si riaccendono la sala è vuota: sul palco, al centro del cerchio di luce, è rimasto solo un mappamondo di vetro che non riflette il teatro… ma mondi diversi." }
     ],
   },
   {

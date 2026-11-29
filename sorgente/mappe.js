@@ -41,6 +41,7 @@ const MappeStoria = (() => {
     [[240, 1020], [620, 850], [1040, 1000], [1460, 840], [1380, 460], [820, 300]],     // il mondo dei sogni (Sogni e Incubi)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // il Ragnarök (Mitologia Norrena)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Game Over (Arcade 8-bit)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il Gran Teatro (Commedia dell'Arte)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -135,6 +136,9 @@ const MappeStoria = (() => {
     [[110, 1150, "🕹", "Il Cabinato"], [420, 720, "▦", "Muro di Blocchi"], [760, 1150, "◉", "Sala Gettoni"], [1220, 700, "🏙", "Città Pixel"],
      [1690, 1000, "🏁", "Pista delle Corse"], [1690, 680, "🔥", "Castello sulla Lava"], [1500, 160, "★", "Spazio"], [980, 560, "☾", "Tetti di Notte"],
      [380, 350, "?", "Livello Segreto"], [1250, 130, "♛", "Torre del Boss"]],
+    [[110, 1150, "🛻", "Carro dei Comici"], [420, 570, "⛪", "Milano"], [760, 1150, "🏛", "Roma"], [1220, 560, "🗼", "Bologna"],
+     [1690, 1100, "🛶", "Venezia"], [1690, 680, "🌋", "Napoli"], [1520, 330, "☾", "La Luna"], [980, 680, "🌉", "Firenze"],
+     [380, 300, "🏰", "Bergamo"], [1300, 130, "🎭", "Gran Teatro"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1245,6 +1249,57 @@ const MappeStoria = (() => {
     s += `<path d="${curva(via)}" stroke="#0a0420" stroke-width="34" fill="none" stroke-linecap="square" opacity=".6"/><path d="${curva(via)}" stroke="#ffe14a" stroke-width="14" fill="none" stroke-linecap="square" stroke-dasharray="14 14" opacity=".95"/>`;
     return s;
   }
+  function commedia(r) {
+    // il Gran Teatro: fondale dipinto al tramonto con le città delle maschere (Bergamo, Milano, Firenze, Bologna, Napoli e il
+    // Vesuvio), palco di assi di legno con Roma e Venezia, il carro dei comici, la facciata del teatro in cima e il sipario rosso
+    let s = `<defs><linearGradient id="fondaleCo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a6a"/><stop offset=".55" stop-color="#c86a4a"/><stop offset="1" stop-color="#f2c07a"/></linearGradient>
+      <linearGradient id="velluto" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a0a14"/><stop offset=".5" stop-color="#b01a2a"/><stop offset="1" stop-color="#5a0a14"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#fondaleCo)"/>`;
+    // la luna dipinta e qualche stella di cartone
+    s += `<circle cx="1520" cy="230" r="60" fill="#fff4d0" opacity=".95"/><circle cx="1500" cy="215" r="10" fill="#e8d8a8"/><circle cx="1535" cy="248" r="7" fill="#e8d8a8"/>`;
+    for (let k = 0; k < 18; k++) { const x = f(r() * W), y = f(100 + r() * 300); s += `<path d="M${x},${y - 8} L${x + 3},${y - 2} L${x + 9},${y} L${x + 3},${y + 2} L${x},${y + 8} L${x - 3},${y + 2} L${x - 9},${y} L${x - 3},${y - 2}Z" fill="#ffe8a8" opacity=".8"/>`; }
+    // colline del fondale
+    s += `<path d="M0,620 C200,560 380,600 560,570 C760,540 900,600 1100,560 C1300,520 1500,590 ${W},550 L${W},660 L0,660Z" fill="#7a5a6a" opacity=".7"/>`;
+    // Bergamo alta sulla collina (in alto a sinistra)
+    s += `<path d="M240,470 C300,400 460,400 520,470Z" fill="#8a6a5a"/>`;
+    for (const [x, h] of [[300, 50], [330, 80], [365, 60], [400, 95], [440, 55], [470, 40]]) s += `<rect x="${x}" y="${440 - h}" width="26" height="${h}" fill="#a8806a" stroke="#4a2a2a" stroke-width="3"/>`;
+    s += `<path d="M400,345 L413,320 L426,345Z" fill="#6a3a3a"/>`;
+    // Firenze: Ponte Vecchio sull'Arno (al centro)
+    s += `<g transform="translate(980 600)"><rect x="-130" y="10" width="260" height="22" fill="#5a8ab0" opacity=".8"/><path d="M-120,10 L-120,-30 L120,-30 L120,10 L80,10 Q60,-15 40,10 L20,10 Q0,-15 -20,10 L-40,10 Q-60,-15 -80,10Z" fill="#d8a85a" stroke="#6a4a2a" stroke-width="3"/>${[-100, -60, -20, 20, 60, 100].map(x => `<rect x="${x - 14}" y="-52" width="28" height="22" fill="#e8b86a" stroke="#6a4a2a" stroke-width="2"/>`).join("")}</g>`;
+    // Napoli: il Vesuvio col pennacchio
+    s += `<path d="M1460,640 L1600,470 L1660,480 L1800,640Z" fill="#6a5a6a"/><path d="M1600,470 L1620,455 L1645,462 L1660,480Z" fill="#4a3a4a"/>`;
+    for (let k = 0; k < 5; k++) s += `<circle cx="${1628 + k * 18}" cy="${430 - k * 30}" r="${18 + k * 6}" fill="#d8d0d8" opacity="${(.7 - k * .1).toFixed(2)}"/>`;
+    // il palco: assi di legno
+    s += `<rect x="0" y="640" width="${W}" height="${H - 640}" fill="#8a5a2e"/>`;
+    for (let y = 660; y < H; y += 42) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#5a3814" stroke-width="3" opacity=".7"/>`;
+    for (let k = 0; k < 40; k++) { const y = 640 + Math.floor(r() * 13) * 42, x = f(r() * W); s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 42}" stroke="#5a3814" stroke-width="3" opacity=".6"/>`; }
+    // il Duomo di Milano
+    s += `<g transform="translate(420 800)"><rect x="-90" y="-60" width="180" height="70" fill="#f0e6d6" stroke="#6a5a4a" stroke-width="3"/>${[-80, -55, -30, 0, 30, 55, 80].map((x, k) => `<path d="M${x - 5},-60 L${x},${-110 - (k === 3 ? 50 : (k % 2) * 15)} L${x + 5},-60Z" fill="#f0e6d6" stroke="#6a5a4a" stroke-width="2"/>`).join("")}<circle cx="0" cy="-30" r="14" fill="#c8a86a"/><rect x="-14" y="-12" width="28" height="22" fill="#6a5a4a"/></g>`;
+    // Bologna: le due torri
+    s += `<g transform="translate(1220 790)"><rect x="-40" y="-190" width="30" height="190" fill="#b86a4a" stroke="#5a2a1a" stroke-width="3" transform="rotate(-3)"/><rect x="0" y="-120" width="30" height="120" fill="#c87a5a" stroke="#5a2a1a" stroke-width="3" transform="rotate(4)"/><rect x="-70" y="-30" width="140" height="30" fill="#c87a5a" stroke="#5a2a1a" stroke-width="3"/></g>`;
+    // Roma: il Colosseo (sagoma di cartone sul palco)
+    s += `<g transform="translate(760 1080)"><path d="M-120,40 L-120,-60 Q0,-90 120,-60 L120,40Z" fill="#d8b88a" stroke="#6a4a2a" stroke-width="4"/>${[-90, -54, -18, 18, 54, 90].map(x => `<path d="M${x - 12},30 L${x - 12},5 Q${x},-10 ${x + 12},5 L${x + 12},30Z" fill="#6a4a2a"/><path d="M${x - 10},-22 L${x - 10},-40 Q${x},-52 ${x + 10},-40 L${x + 10},-22Z" fill="#6a4a2a"/>`).join("")}</g>`;
+    // Venezia: canale con la gondola (a destra sul palco)
+    s += `<path d="M1500,900 C1600,880 1700,900 ${W},890 L${W},1060 C1700,1070 1600,1050 1500,1070Z" fill="#3a7aa8"/>`;
+    for (let k = 0; k < 6; k++) s += `<path d="M${1530 + k * 45},${960 + (k % 2) * 40} q12,-8 24,0" stroke="#bfe0f8" stroke-width="3" fill="none"/>`;
+    s += `<g transform="translate(1660 975)"><path d="M-80,0 Q0,22 80,0 L90,-18 Q70,-4 60,-2 L-60,-2 Q-74,-6 -86,-24Z" fill="#1a1a1a"/><rect x="40" y="-60" width="4" height="58" fill="#5a3814" transform="rotate(14 42 -30)"/></g>`;
+    // il carro dei comici (in basso a sinistra)
+    s += `<g transform="translate(150 1100)"><rect x="-70" y="-60" width="140" height="60" fill="#c8402a" stroke="#4a1a0a" stroke-width="4"/><path d="M-78,-60 Q0,-110 78,-60Z" fill="#f2c14e" stroke="#4a1a0a" stroke-width="4"/><circle cx="-40" cy="8" r="20" fill="#5a3814" stroke="#2a1a0a" stroke-width="4"/><circle cx="40" cy="8" r="20" fill="#5a3814" stroke="#2a1a0a" stroke-width="4"/><path d="M-50,-45 L-30,-45 M-50,-30 L-20,-30" stroke="#f2c14e" stroke-width="5"/></g>`;
+    // la facciata del Gran Teatro in cima
+    s += `<g transform="translate(1040 230)"><rect x="-150" y="-70" width="300" height="140" fill="#f0e2c8" stroke="#6a4a2a" stroke-width="4"/><path d="M-165,-70 L0,-140 L165,-70Z" fill="#e8d4b0" stroke="#6a4a2a" stroke-width="4"/>${[-120, -70, -20, 30, 80, 125].map(x => `<rect x="${x - 6}" y="-60" width="12" height="125" fill="#fff8e8" stroke="#8a6a4a" stroke-width="2"/>`).join("")}<path d="M-20,70 L-20,10 Q0,-8 20,10 L20,70Z" fill="#5a0a14"/><circle cx="0" cy="-95" r="16" fill="#f2c14e"/><text y="-88" text-anchor="middle" font-size="20" fill="#5a0a14">🎭</text></g>`;
+    // il sipario: mantovana in alto e tende ai lati
+    s += `<path d="M0,0 L0,280 C30,250 50,140 90,0Z" fill="url(#velluto)"/><path d="M${W},0 L${W},280 C${W - 30},250 ${W - 50},140 ${W - 90},0Z" fill="url(#velluto)"/>`;
+    let mant = `M0,0 L${W},0 L${W},60`;
+    for (let k = 8; k >= 0; k--) mant += ` Q${f(W / 9 * (k + .5))},115 ${f(W / 9 * k)},60`;
+    s += `<path d="${mant} Z" fill="#9a1424" stroke="#5a0a14" stroke-width="4"/>`;
+    for (let k = 0; k <= 9; k++) s += `<circle cx="${f(W / 9 * k)}" cy="62" r="7" fill="#f2c14e"/>`;
+    // le candele della ribalta
+    for (let x = 300; x < W; x += 110) s += `<rect x="${x - 4}" y="1172" width="8" height="18" fill="#f8f0d8"/><ellipse cx="${x}" cy="1166" rx="5" ry="9" fill="#ffd04a"/><circle cx="${x}" cy="1166" r="16" fill="#ffd04a" opacity=".25"/>`;
+    // il percorso: una passerella di tappeto rosso
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#3a0a10" stroke-width="34" fill="none" stroke-linecap="round" opacity=".55"/><path d="${curva(via)}" stroke="#c8202e" stroke-width="20" fill="none" stroke-linecap="round"/><path d="${curva(via)}" stroke="#f2c14e" stroke-width="3" fill="none" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1411,7 +1466,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1439,7 +1494,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

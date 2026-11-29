@@ -3346,6 +3346,104 @@ const Scena3D = (() => {
       ar.simboli(a.clone().add(V(0, 1.8, 0)), "❚❚", "#ffffff", { n: 1, dim: .9 }); ar.ondaTerra(a, 0x6ad8ff, 10); await ar.attendi(400);
       for (let k = 0; k < 4; k++) { await ar.scatto(l, { k: .96, andata: 45, ritorno: 35, ruota: k % 2 ? 1 : -1, colore: 0x6ad8ff }); ar.esplosione(d, 0x6ad8ff, 8, { velocita: 1.3 }); }
       ar.simboli(d.clone().add(V(0, 1.4, 0)), "▶", "#ffffff", { n: 1, dim: .8 }); ar.esplosione(d, 0x6ad8ff, 50, { velocita: 2.7 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .4 }); ar.scossa = .5; },
+    // ================= Commedia dell'Arte =================
+    // ---- Colombalice (Ultra) ----
+    "colombalice:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.proiettile(ar.pos(l).add(V(0, 1.1, 0)), d.clone().add(V(0, .5, 0)), { colore: 0xd8e0f0, simbolo: "🍽", dim: .5, arco: .3, dur: 280, ruota: 6 }); ar.esplosione(d, 0xd8e0f0, 14, { velocita: 1.5 }); ar.simboli(d, "✦", "#ffffff", { n: 3, dim: .25 }); },
+    "colombalice:1": async (ar, l) => { const p = ar.pos(l); ar.schermo("oro", 900); ar.simboli(p.clone().add(V(0, 1.8, 0)), "😉", "#ffffff", { n: 1, dim: .7 }); await ar.orbita(l, { colore: 0x8ab8f0, testo: "✉", n: 4, dur: 650, raggio: .8 }); ar.simboli(p, "⚡", "#ffd04a", { n: 3, dim: .35, su: 1.3 }); },
+    "colombalice:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8ab8f0"); ar.schermo("oro", 2200); ar.luceScena(0x2a1a0a, { intensita: .85, dur: 2200 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.colonna(a, 0xfff2c8, { alt: 3.2, larg: 1.1 }); ar.simboli(a.clone().add(V(0, 2.2, 0)), "🎭", "#ffffff", { n: 1, dim: .9 }); await ar.attendi(400);
+      for (let k = 0; k < 6; k++) { ar.proiettile(a.clone().add(V((k - 2.5) * .25, 1.6, 0)), d.clone().add(V((k - 2.5) * .1, .5, 0)), { colore: k % 2 ? 0xff9ab8 : 0x8ab8f0, simbolo: k % 2 ? "🌹" : "✉", dim: .45, arco: .5, dur: 320, ruota: 3 }); await ar.attendi(80); }
+      await ar.attendi(250); ar.schermo("bianco", 220); ar.simboli(d.clone().add(V(0, 1.5, 0)), "BRAVA!", "#ffd04a", { n: 1, dim: .6 });
+      ar.ondaTerra(d, 0xffd04a, 10); ar.esplosione(d, 0xffd04a, 75, { velocita: 3.3 }); ar.esplosione(d, 0xff9ab8, 30, { velocita: 2.4 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .45 }); ar.scossa = .7; },
+    // ---- Ludecchino ----
+    "ludecchino:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 90, ritorno: 130, ruota: .8, colore: 0xff4a4a }); ar.simboli(d, "◆", "#ff4a4a", { n: 2, dim: .25 }); ar.simboli(d, "◆", "#4ad86a", { n: 2, dim: .25 }); ar.esplosione(d, 0xffe14a, 14, { velocita: 1.5 }); },
+    "ludecchino:1": async (ar, l) => { const p = ar.pos(l); await ar.salto(l, { h: 2, dur: 550, giri: 2, colore: 0x4ad86a }); ar.simboli(p, "◆", "#ffe14a", { n: 4, dim: .25 }); await ar.teletrasporto(l, { colore: 0xff4a4a, dietro: false }); },
+    "ludecchino:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff4a4a"); ar.schermo("velocita", 2000); const a = ar.pos(l), d = ar.pos(1 - l); const c = [0xff4a4a, 0x4ad86a, 0xffe14a, 0x4a8aff];
+      await ar.salto(l, { h: 1.8, dur: 450, giri: 2, colore: 0xffe14a });
+      for (let k = 0; k < 6; k++) { await ar.scatto(l, { k: .97, andata: 45, ritorno: 35, ruota: k % 2 ? 1.2 : -1.2, colore: c[k % 4] }); ar.esplosione(d, c[k % 4], 8, { velocita: 1.4 }); ar.simboli(d.clone().add(V((Math.random() - .5), .7, 0)), "◆", "#" + c[k % 4].toString(16).padStart(6, "0"), { n: 1, dim: .3 }); }
+      ar.esplosione(d, 0xffe14a, 60, { velocita: 3 }); ar.ondaTerra(d, 0xff4a4a, 8); ar.scossa = .6; },
+    // ---- Pulcinziano ----
+    "pulcinziano:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 110, ritorno: 150, ruota: .5, colore: 0xf8f8f0 }); ar.simboli(d, "BONK!", "#ffffff", { n: 1, dim: .4 }); ar.esplosione(d, 0xf8f8f0, 14, { velocita: 1.5 }); },
+    "pulcinziano:1": async (ar, l) => { const p = ar.pos(l); ar.schermo("oro", 900); ar.simboli(p.clone().add(V(0, 1.8, 0)), "AH AH AH!", "#ffffff", { n: 1, dim: .5 }); await ar.vortice(l, { giri: 2, dur: 500, colore: 0xf8f8f0 }); ar.colonna(p, 0xffd04a, { alt: 2.2 }); ar.simboli(p, "⬆", "#ffd04a", { n: 2, dim: .4 }); },
+    "pulcinziano:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#f8f8f0"); ar.schermo("inferno", 2000); ar.luceScena(0x2a1008, { intensita: .7, dur: 2000 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.simboli(a.clone().add(V(0, 2.2, 0)), "🌋", "#ffffff", { n: 1, dim: .8 }); await ar.crescita(l, { scala: 1.4, dur: 550, colore: 0xf8f8f0 });
+      await ar.salto(l, { h: 2.2, dur: 600, giri: 1, colore: 0xffd04a }); for (const r of [.4, 1.6]) ar.fendente(d.clone().add(V(0, .7, 0)), { colore: 0xf8f8f0, rot: r, scala: 1.9 });
+      ar.schermo("bianco", 200); ar.simboli(d.clone().add(V(0, 1.5, 0)), "BONK!!!", "#ffffff", { n: 1, dim: .7 }); ar.ondaTerra(d, 0xf8f8f0, 12); ar.esplosione(d, 0xffd04a, 75, { velocita: 3.3 }); ar.scossa = .8; },
+    // ---- Alessabella ----
+    "alessabella:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.linea(a.clone().add(V(0, 1.3, 0)), d.clone().add(V(0, .9, 0)), 0xff9ab8, { dur: 280, spessore: .03, onde: 2 }); ar.simboli(d, "♥", "#ff6a9a", { n: 3, dim: .3 }); },
+    "alessabella:1": async (ar, l) => { const p = ar.pos(l); ar.simboli(p.clone().add(V(0, 1.7, 0)), "✉", "#ff9ab8", { n: 1, dim: .6 }); await ar.colonna(p, 0xff9ab8, { alt: 2.3 }); ar.simboli(p, "♥", "#ff6a9a", { n: 4, dim: .35, su: 1.3 }); },
+    "alessabella:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff9ab8"); ar.schermo("oro", 1900); ar.luceScena(0x3a0a1a, { intensita: .7, dur: 1900 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.pioggia(d, { colore: 0xff6a9a, testo: "🌹", n: 14, dur: 800, larg: 1.2 }); await ar.attendi(450);
+      ar.simboli(d.clone().add(V(0, 1.4, 0)), "💔", "#ff4a6a", { n: 1, dim: .9 }); await ar.attendi(300);
+      ar.esplosione(d, 0xff6a9a, 55, { velocita: 2.8 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .4 }); ar.scossa = .5; },
+    // ---- Giulanzona ----
+    "giulanzona:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.proiettile(ar.pos(l).add(V(0, 1.1, 0)), d.clone().add(V(0, .5, 0)), { colore: 0x8a5a3a, simbolo: "📕", dim: .5, arco: .4, dur: 300, ruota: 3 }); ar.simboli(d, "LATINUM", "#ffe8a8", { n: 1, dim: .35 }); ar.esplosione(d, 0x8a5a3a, 12, { velocita: 1.4 }); },
+    "giulanzona:1": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.simboli(a.clone().add(V(0, 1.7, 0)), "☝", "#ffffff", { n: 1, dim: .6 }); await ar.getto(a.clone().add(V(0, 1.1, 0)), d, { colore: 0xffe8a8, dur: 380, densita: 4 }); ar.simboli(d.clone().add(V(0, 1.2, 0)), "DIAGNOSI", "#ffe8a8", { n: 1, dim: .4 }); ar.simboli(d, "⬇", "#b06aff", { n: 2, dim: .4 }); },
+    "giulanzona:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8a5a3a"); ar.schermo("notte", 1900); const a = ar.pos(l), d = ar.pos(1 - l);
+      for (let k = 0; k < 5; k++) { ar.proiettile(a.clone().add(V((k - 2) * .3, 1.6, 0)), d.clone().add(V((k - 2) * .1, .5, 0)), { colore: 0x8a5a3a, simbolo: "📚", dim: .5, arco: .6, dur: 340, ruota: 4 }); await ar.attendi(90); }
+      await ar.attendi(250); ar.simboli(d.clone().add(V(0, 1.5, 0)), "Q.E.D.", "#ffe8a8", { n: 1, dim: .6 }); ar.esplosione(d, 0xffe8a8, 55, { velocita: 2.8 }); ar.ondaTerra(d, 0x8a5a3a, 7); ar.scossa = .55; },
+    // ---- Spaventaurora ----
+    "spaventaurora:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 110, ritorno: 150, ruota: .4, colore: 0xffd04a }); ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0xd8e0e8, scala: 1.3 }); ar.esplosione(d, 0xd8e0e8, 14, { velocita: 1.5 }); },
+    "spaventaurora:1": async (ar, l) => { const p = ar.pos(l); ar.simboli(p.clone().add(V(0, 1.8, 0)), "MILLE NEMICI!", "#ffd04a", { n: 1, dim: .45 }); await ar.crescita(l, { scala: 1.25, dur: 450, colore: 0xff4a4a }); ar.colonna(p, 0xffd04a, { alt: 2.2 }); ar.simboli(p, "⬆", "#ffd04a", { n: 3, dim: .35, su: 1.3 }); },
+    "spaventaurora:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff4a4a"); ar.schermo("rosso", 1900); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.simboli(a.clone().add(V(0, 2, 0)), "🪶", "#ffffff", { n: 1, dim: .8 }); await ar.cloni(l, { n: 3, colore: 0xffd04a, dur: 450 });
+      await ar.scatto(l, { k: 1, andata: 110, ritorno: 150, ruota: .6, colore: 0xffd04a }); for (const r of [.3, 1.2, 2.1]) ar.fendente(d.clone().add(V(0, .6, 0)), { colore: r > 2 ? 0xffd04a : 0xd8e0e8, rot: r, scala: 1.7 });
+      ar.esplosione(d, 0xffd04a, 60, { velocita: 3 }); ar.ondaTerra(d, 0xff4a4a, 8); ar.scossa = .6; },
+    // ---- Simontalone ----
+    "simontalone:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.proiettile(ar.pos(l).add(V(0, 1, 0)), d.clone().add(V(0, .5, 0)), { colore: 0x8a5a2a, simbolo: "💰", dim: .55, arco: .4, dur: 300, ruota: 4 }); ar.simboli(d, "●", "#ffd04a", { n: 3, dim: .2 }); ar.esplosione(d, 0xffd04a, 12, { velocita: 1.4 }); },
+    "simontalone:1": async (ar, l) => { const p = ar.pos(l); ar.simboli(p.clone().add(V(0, 1.7, 0)), "🧰", "#ffd04a", { n: 1, dim: .7 }); await ar.colonna(p, 0xffd04a, { alt: 2.4, larg: 1.1 }); ar.simboli(p, "🛡", "#ffffff", { n: 1, dim: .5 }); },
+    "simontalone:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ffd04a"); ar.schermo("oro", 1900); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.simboli(a.clone().add(V(0, 2, 0)), "💰", "#ffd04a", { n: 1, dim: .9 }); ar.pioggia(d, { colore: 0xffd04a, testo: "●", n: 30, dur: 1000, larg: 1.6 }); await ar.attendi(700);
+      ar.ondaTerra(d, 0xffd04a, 9); ar.esplosione(d, 0xffd04a, 60, { velocita: 3 }); ar.scossa = .6; },
+    // ---- Maurighella ----
+    "maurighella:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.teletrasporto(l, { colore: 0x5aa85a }); ar.simboli(d, "●", "#ffd04a", { n: 2, dim: .25, verso: ar.pos(l) }); ar.esplosione(d, 0x5aa85a, 12, { velocita: 1.4 }); },
+    "maurighella:1": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 70, ritorno: 90, ruota: -.4, colore: 0x5aa85a }); ar.simboli(d.clone().add(V(0, 1.2, 0)), "OPS!", "#ffffff", { n: 1, dim: .4 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .4 }); },
+    "maurighella:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#5aa85a"); ar.schermo("verde", 1800); const a = ar.pos(l), d = ar.pos(1 - l);
+      await ar.cloni(l, { n: 3, colore: 0x5aa85a, dur: 450 }); for (let k = 0; k < 3; k++) { await ar.teletrasporto(l, { colore: 0x5aa85a }); ar.esplosione(d, 0x5aa85a, 10, { velocita: 1.4 }); }
+      ar.simboli(d, "●", "#ffd04a", { n: 6, dim: .25, verso: a, durata: 700 }); ar.esplosione(d, 0x5aa85a, 45, { velocita: 2.6 }); ar.scossa = .45; },
+    // ---- Senèghino ----
+    "seneghino:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 110, ritorno: 140, ruota: .7, colore: 0xc8a86a }); ar.getto(d.clone().add(V(0, .2, 0)), d.clone().add(V(.6, .2, 0)), { colore: 0xc8b8a0, dur: 250, densita: 3 }); ar.esplosione(d, 0xc8a86a, 12, { velocita: 1.4 }); },
+    "seneghino:1": async (ar, l) => { const p = ar.pos(l); await ar.colonna(p, 0x4ad86a, { alt: 2.4, larg: 1.1 }); ar.simboli(p, "🛡", "#ffffff", { n: 1, dim: .5 }); ar.simboli(p.clone().add(V(0, 1.6, 0)), "♥", "#4ad86a", { n: 2, dim: .3 }); },
+    "seneghino:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4ad86a"); ar.schermo("gelo", 1700); const d = ar.pos(1 - l);
+      await ar.scatto(l, { k: 1, andata: 120, ritorno: 160, ruota: .3, colore: 0x4ad86a }); ar.simboli(d.clone().add(V(0, 1.3, 0)), "✋", "#ffffff", { n: 1, dim: .9 }); ar.schermo("bianco", 150);
+      ar.esplosione(d, 0x4ad86a, 50, { velocita: 2.7 }); ar.ondaTerra(d, 0x4ad86a, 6); ar.scossa = .5; },
+    // ---- Smeraldita ----
+    "smeraldita:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.simboli(a.clone().add(V(0, 1.6, 0)), "😛", "#ffffff", { n: 1, dim: .6 }); await ar.getto(a.clone().add(V(0, 1.1, 0)), d, { colore: 0x3ad88a, dur: 300, densita: 3 }); ar.esplosione(d, 0x3ad88a, 12, { velocita: 1.4 }); },
+    "smeraldita:1": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.simboli(a.clone().add(V(0, 1.6, 0)), "PSS PSS", "#3ad88a", { n: 1, dim: .45 }); await ar.orbita(1 - l, { colore: 0x3ad88a, testo: "💬", n: 3, dur: 600, raggio: .8 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .4 }); },
+    "smeraldita:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3ad88a"); ar.schermo("verde", 1800); const d = ar.pos(1 - l);
+      for (let k = 0; k < 6; k++) { await ar.scatto(l, { k: .97, andata: 45, ritorno: 35, ruota: k % 2 ? 1 : -1, colore: 0x3ad88a }); ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0x3ad88a, rot: k * .6, scala: 1 }); }
+      ar.esplosione(d, 0x3ad88a, 45, { velocita: 2.6 }); ar.scossa = .45; },
+    // ---- Samugantino ----
+    "samugantino:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 100, ritorno: 140, ruota: .4, colore: 0xc8202e }); ar.simboli(d, "👊", "#ffffff", { n: 1, dim: .4 }); ar.esplosione(d, 0xc8202e, 14, { velocita: 1.5 }); },
+    "samugantino:1": async (ar, l) => { const p = ar.pos(l); ar.simboli(p.clone().add(V(0, 1.7, 0)), "AHÒ!", "#ffffff", { n: 1, dim: .5 }); ar.esplosione(p, 0xc8a86a, 20, { velocita: 1 }); await ar.teletrasporto(l, { colore: 0xc8202e, dietro: false }); },
+    "samugantino:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#c8202e"); ar.schermo("rosso", 1800); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.simboli(a.clone().add(V(0, 1.9, 0)), "🏛", "#ffffff", { n: 1, dim: .7 }); await ar.attendi(250); await ar.scatto(l, { k: 1, andata: 90, ritorno: 120, ruota: .5, colore: 0xc8202e });
+      for (const r of [.6, 1.8]) ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0xd8e0e8, rot: r, scala: 1.6 }); ar.esplosione(d, 0xc8202e, 55, { velocita: 2.9 }); ar.simboli(d, "✖", "#ff4a5a", { n: 2, dim: .4 }); ar.scossa = .55; },
+    // ---- Pipsterello ----
+    "pipsterello:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: .95, andata: 70, ritorno: 90, ruota: .6, colore: 0x6ab8f0 }); ar.simboli(d, "🍞", "#ffffff", { n: 1, dim: .4, verso: ar.pos(l) }); ar.esplosione(d, 0x6ab8f0, 12, { velocita: 1.4 }); },
+    "pipsterello:1": async (ar, l) => { const p = ar.pos(l); ar.esplosione(p, 0xc8b8a0, 18, { velocita: .9 }); await ar.teletrasporto(l, { colore: 0x6ab8f0 }); },
+    "pipsterello:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6ab8f0"); ar.schermo("velocita", 1700); const d = ar.pos(1 - l);
+      for (let k = 0; k < 4; k++) { await ar.scatto(l, { k: .97, andata: 40, ritorno: 30, ruota: k % 2 ? 1 : -1, colore: 0x6ab8f0 }); ar.esplosione(d, 0x6ab8f0, 7, { velocita: 1.3 }); }
+      ar.simboli(d, "🍗", "#ffffff", { n: 2, dim: .35, verso: ar.pos(l) }); ar.esplosione(d, 0x6ab8f0, 40, { velocita: 2.5 }); ar.scossa = .4; },
+    // ---- Tartadiego ----
+    "tartadiego:0": async (ar, l) => { const d = ar.pos(1 - l); for (let k = 0; k < 3; k++) { await ar.scatto(l, { k: .9, andata: 40, ritorno: 40, ruota: .2, colore: 0x9ac87a }); } ar.simboli(d, "B-B-B", "#9ac87a", { n: 1, dim: .35 }); ar.esplosione(d, 0x9ac87a, 12, { velocita: 1.4 }); },
+    "tartadiego:1": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.simboli(a.clone().add(V(0, 1.6, 0)), "P-P-P…", "#9ac87a", { n: 1, dim: .45 }); await ar.attendi(350); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .4 }); ar.simboli(d.clone().add(V(0, 1.2, 0)), "…?", "#ffffff", { n: 1, dim: .4 }); },
+    "tartadiego:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#9ac87a"); ar.schermo("tempesta", 1800); const a = ar.pos(l), d = ar.pos(1 - l);
+      for (let k = 0; k < 6; k++) { ar.proiettile(a.clone().add(V(0, 1.3, 0)), d.clone().add(V((k - 2.5) * .1, .5, 0)), { colore: 0x9ac87a, simbolo: "T", dim: .45, arco: .3, dur: 260 }); ar.esplosione(d, 0x9ac87a, 6, { velocita: 1.3 }); await ar.attendi(110); }
+      ar.simboli(d.clone().add(V(0, 1.4, 0)), "…TEMPESTA!", "#ffffff", { n: 1, dim: .45 }); ar.esplosione(d, 0x9ac87a, 40, { velocita: 2.5 }); ar.scossa = .45; },
+    // ---- Pedroviky ----
+    "pedroviky:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.raggio(a.clone().add(V(0, 1.2, 0)), d.clone().add(V(0, .5, 0)), { colore: 0xfff4d0, spessore: .04, dur: 220 }); ar.esplosione(d, 0xfff4d0, 12, { velocita: 1.4 }); },
+    "pedroviky:1": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.simboli(a.clone().add(V(0, 1.6, 0)), "💧", "#8ad8ff", { n: 1, dim: .6 }); await ar.proiettile(a.clone().add(V(0, 1.4, 0)), d.clone().add(V(0, .6, 0)), { colore: 0x8ad8ff, simbolo: "💧", dim: .4, arco: .4, dur: 320 }); ar.simboli(d, "⬇", "#b06aff", { n: 2, dim: .4 }); },
+    "pedroviky:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#fff4d0"); ar.schermo("notte", 1900); ar.luceScena(0x0a0a20, { intensita: .8, dur: 1900 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.simboli(a.clone().add(V(0, 2.2, 0)), "🌕", "#ffffff", { n: 1, dim: 1 }); await ar.attendi(400); await ar.raggio(a.clone().add(V(0, 2, 0)), d, { colore: 0xfff4d0, spessore: .16, dur: 420 });
+      ar.esplosione(d, 0xfff4d0, 50, { velocita: 2.7 }); ar.ondaTerra(d, 0xfff4d0, 6); ar.scossa = .45; },
+    // ---- Scaramollo ----
+    "scaramollo:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 90, ritorno: 120, ruota: .2, colore: 0x2a2a3a }); ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0xd8e0e8, scala: .9 }); ar.esplosione(d, 0xd8e0e8, 12, { velocita: 1.4 }); },
+    "scaramollo:1": async (ar, l) => { const p = ar.pos(l); ar.simboli(p.clone().add(V(0, 1.7, 0)), "🎸", "#ffffff", { n: 1, dim: .6 }); await ar.orbita(l, { colore: 0xffd04a, testo: "♪", n: 4, dur: 650, raggio: .8 }); ar.simboli(p, "⬆", "#ffd04a", { n: 2, dim: .4 }); },
+    "scaramollo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2a2a3a"); ar.schermo("notte", 1800); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.simboli(a.clone().add(V(0, 1.9, 0)), "EN GARDE!", "#ffd04a", { n: 1, dim: .45 }); await ar.attendi(300);
+      for (let k = 0; k < 3; k++) { await ar.scatto(l, { k: .97, andata: 50, ritorno: 40, ruota: 0, colore: 0xd8e0e8 }); ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0xd8e0e8, rot: k * .9, scala: 1.3 }); }
+      ar.esplosione(d, 0xd8e0e8, 45, { velocita: 2.6 }); ar.scossa = .45; },
     // ================= Colori =================
     // ---- Aurormo (Ultra) ----
     "aurormo:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.proiettile(ar.pos(l).add(V(0, .8, 0)), d, { colore: 0xf4f0e8, simbolo: "◆", dim: .4, arco: .3, dur: 280, ruota: 7 }); ar.esplosione(d, 0xffffff, 14, { velocita: 1.5 }); },

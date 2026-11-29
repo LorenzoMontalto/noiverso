@@ -102,6 +102,9 @@ const SINERGIE_BASE = {
   norrena: { tipo: "valhalla", v2: 5, v3: 9, v5: 12, testo: v => `Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico in campo togliendogli PV pari al ${v}% dei propri PV massimi` },
   // Arcade 8-bit: level up. Quando una loro carta manda KO un nemico sale di livello: +v% attacco, fino a 3 livelli (resta finché è in battaglia).
   arcade: { tipo: "livello", v2: 14, v3: 22, v5: 34, testo: v => `level up: quando una loro carta manda KO un nemico fa un level up e fa +${v}% di danni in più per ogni level up, fino a 3 level up (valgono solo in quella battaglia)` },
+  // Commedia dell'Arte: bis. Quando una loro carta usa una mossa da 2 o più energia, v% di probabilità che il pubblico chieda
+  // il bis e l'energia spesa torni indietro. Esempio: v = 30, mossa da 5 → 3 volte su 10 l'energia torna (5 energia risparmiate).
+  commedia: { tipo: "bis", v2: 10, v3: 17, v5: 25, testo: v => `bis: quando una loro carta usa una mossa da 2 o più energia, il ${v}% delle volte il pubblico chiede il bis e l'energia spesa torna indietro` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -250,6 +253,7 @@ class Battaglia {
         else if (s.tipo === "risveglio") x.sin.risveglio = s.val;
         else if (s.tipo === "valhalla") x.sin.valhalla = s.val;
         else if (s.tipo === "livello") x.sin.livello = s.val;
+        else if (s.tipo === "bis") x.sin.bis = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -484,7 +488,10 @@ class Battaglia {
     if (m.costo >= 5) { this.finali = this.finali || [0, 0]; this.finali[l]++; }   // per le sfide del pass
     const st = a.st || (a.st = { d: 0, o: 0, f: 0 });   // per la maestria della carta (solo contatori, non cambiano la battaglia)
     if (m.costo >= 5) st.f++;
+    // Commedia dell'Arte (sinergia e regola della Leggenda): il bis, l'energia della mossa torna indietro
+    const bis = a.sin && a.sin.bis && m.costo >= 2 && this.rng() < a.sin.bis / 100;
     this._log(`${a.c.nome} usa ${m.nome}!`, { lato: l, anim: "attacco", id: a.id, mossa: a.c.mosse.indexOf(m), nome: m.nome, costo: m.costo, stile: a.c.stile, pot: m.pot, colpi: m.colpi || 1, eff: (m.eff || {}).tipo || "" });
+    if (bis) { L.energia = Math.min(ENERGIA_MAX, L.energia + m.costo); this._log(`Bis! Il pubblico applaude ${a.c.nome}: ${m.costo} energia tornano indietro.`, { lato: l, anim: "energia", su: l }); }
     const e = m.eff || {};
     const SUL_BERSAGLIO = ["brucia", "stordisci", "indebolisci", "ruba"];
     const mira = m.pot > 0 || SUL_BERSAGLIO.includes(e.tipo);
