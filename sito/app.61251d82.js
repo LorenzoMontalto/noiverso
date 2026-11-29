@@ -2598,11 +2598,16 @@ async function ritiraPremiClassifica() {
 }
 // albo d'oro: da quando conta la classifica e i podi delle classifiche azzerate
 let albo = null;
+// 29 nov 2026: prima qui si metteva subito un albo vuoto (senza data) mentre si aspettava il server. In quell'attimo
+// i gradi della stagione vedevano «nessuna data» invece della data vera, credevano che fosse cambiata la stagione e
+// davano di nuovo il premio di fine stagione a ogni accesso (soprattutto a chi era in cima, col grado più alto).
+// Ora finché il server non risponde albo resta null.
 async function caricaAlbo() {
-  if (albo || !socialeAttivo()) return;
-  albo = { dal: null, storico: [] };
-  try { const { data } = await sbSociale().from("config").select("dati").eq("id", "classifica"); const d = (data && data[0] && data[0].dati) || {}; albo = { dal: d.dal || null, titolo: typeof d.titolo === "string" ? d.titolo : "", storico: Array.isArray(d.storico) ? d.storico : [] }; }
+  if (albo || caricaAlbo.inCorso || !socialeAttivo()) return;
+  caricaAlbo.inCorso = true;
+  try { const { data, error } = await sbSociale().from("config").select("dati").eq("id", "classifica"); if (error) throw error; const d = (data && data[0] && data[0].dati) || {}; albo = { dal: d.dal || null, titolo: typeof d.titolo === "string" ? d.titolo : "", storico: Array.isArray(d.storico) ? d.storico : [] }; }
   catch (e) { albo = null; return; }
+  finally { caricaAlbo.inCorso = false; }
   if ((vista === "classifica" || vista === "admin") && !B) disegna();
 }
 const titoloClassifica = () => (albo && albo.titolo) || "Classifica del gruppo";

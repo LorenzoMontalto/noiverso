@@ -384,10 +384,18 @@ const Gradi = (() => {
     if (!albo && !controlla.chiesto && typeof socialeAttivo === "function" && socialeAttivo()) { controlla.chiesto = true; caricaAlbo(); }   // la data d'inizio della stagione
     if (!albo) return;
     const stagione = albo.dal || "inizio";   // prima del primo azzeramento la stagione non ha una data
-    const g = S.gradi && typeof S.gradi === "object" ? S.gradi : null;
+    let g = S.gradi && typeof S.gradi === "object" ? S.gradi : null;
     if (!g) { S.gradi = { stagione, max: indice(mieiPunti()), premi: [] }; return; }
-    if (g.stagione !== stagione) {   // nuova stagione: il grado della vecchia si può riscuotere
-      const premi = (g.premi || []).concat(g.max > 0 ? [{ stagione: g.stagione, grado: g.max, preso: false }] : []);
+    // 29 nov 2026: rimedio al premio ridato a ogni accesso (vedi caricaAlbo). Una stagione dà il premio solo se è
+    // davvero finita, cioè se è nell'albo d'oro (le stagioni azzerate dall'admin), e una volta sola.
+    // I premi finti non ancora presi spariscono; le monete già prese restano (non tolgo niente a nessuno), e quelli finti
+    // della stagione in corso non bloccano il premio vero che arriverà quando finisce.
+    const finita = st => (albo.storico || []).some(x => x && (st === "inizio" ? !x.dal : x.dal === st));
+    const visti = new Set(), puliti = (g.premi || []).filter(p => { if (!p || p.stagione === stagione || visti.has(p.stagione) || (!p.preso && !finita(p.stagione))) return false; visti.add(p.stagione); return true; });
+    if (puliti.length !== (g.premi || []).length) { g = S.gradi = Object.assign({}, g, { premi: puliti }); salva(); }
+    if (g.stagione !== stagione) {   // nuova stagione: il grado della vecchia si può riscuotere (una volta sola)
+      const gia = (g.premi || []).some(p => p.stagione === g.stagione);
+      const premi = (g.premi || []).concat(g.max > 0 && !gia && finita(g.stagione) ? [{ stagione: g.stagione, grado: g.max, preso: false }] : []);
       S.gradi = { stagione, max: 0, premi }; salva(); return;
     }
     const ora = indice(mieiPunti());
