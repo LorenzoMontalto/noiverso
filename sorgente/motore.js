@@ -105,6 +105,9 @@ const SINERGIE_BASE = {
   // Commedia dell'Arte: bis. Quando una loro carta usa una mossa da 2 o più energia, v% di probabilità che il pubblico chieda
   // il bis e l'energia spesa torni indietro. Esempio: v = 30, mossa da 5 → 3 volte su 10 l'energia torna (5 energia risparmiate).
   commedia: { tipo: "bis", v2: 10, v3: 17, v5: 25, testo: v => `bis: quando una loro carta usa una mossa da 2 o più energia, il ${v}% delle volte il pubblico chiede il bis e l'energia spesa torna indietro` },
+  // Invasione Aliena: radiazioni. Ogni loro colpo che va a segno lascia una dose di radiazioni (fino a 3) sulla carta colpita:
+  // a fine turno, se è in campo, perde il v% dei PV massimi per ogni dose. Esempio: v = 2,5, 3 dosi, 1000 PV → −75 PV a turno.
+  alieni: { tipo: "radiazioni", v2: 1, v3: 1.5, v5: 2.5, testo: v => `radiazioni: ogni loro colpo lascia una dose di radiazioni sulla carta colpita (fino a 3 dosi); a fine turno perde il ${String(v).replace(".", ",")}% dei PV massimi per ogni dose` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -254,6 +257,7 @@ class Battaglia {
         else if (s.tipo === "valhalla") x.sin.valhalla = s.val;
         else if (s.tipo === "livello") x.sin.livello = s.val;
         else if (s.tipo === "bis") x.sin.bis = s.val;
+        else if (s.tipo === "radiazioni") x.sin.radiazioni = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -515,6 +519,8 @@ class Battaglia {
         d.pv = Math.max(0, d.pv - dmg);
         const cade = d.pv <= 0;
         if (cade) koFatto = true;
+        // Invasione Aliena (sinergia e regola della Leggenda): una dose di radiazioni in più, fino a 3
+        if (!cade && a.sin && a.sin.radiazioni) { d.rad = Math.min(3, (d.rad || 0) + 1); d.radV = Math.max(d.radV || 0, a.sin.radiazioni); }
         totale += dmg;
         const nota = r.stile > 1 ? " Super efficace!" : r.stile < 1 ? " Poco efficace." : "";
         this._log(`${r.crit ? "Critico! " : ""}${d.c.nome} perde ${dmg} PV.${nota}`, { lato: l, colpo: 1 - l, danno: dmg, crit: r.crit, stile: a.c.stile, efficace: r.stile });
@@ -695,6 +701,12 @@ class Battaglia {
           a.pv = Math.max(0, a.pv - dmg);
           this._log(`${a.c.nome} brucia: −${dmg} PV.`, { lato: l, colpo: l, danno: dmg, stile: "FOR", brucia: true });
           if (--b.turni <= 0) delete a.stati.brucia;
+          this._rialza(l, a);
+        }
+        if (a.rad && a.pv > 0) {
+          const dmg = Math.max(1, Math.round(pvCura(a) * a.rad * a.radV / 100));
+          a.pv = Math.max(0, a.pv - dmg);
+          this._log(`${a.c.nome} è radioattiva (${a.rad} ${a.rad === 1 ? "dose" : "dosi"}): −${dmg} PV.`, { lato: l, colpo: l, danno: dmg, stile: "VEL" });
           this._rialza(l, a);
         }
         if (a.rigenera && a.pv > 0 && a.pv < a.pvMax && !a.stati.brucia) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * a.rigenera / 100)));

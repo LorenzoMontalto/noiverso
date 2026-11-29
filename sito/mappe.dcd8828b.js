@@ -42,6 +42,7 @@ const MappeStoria = (() => {
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // il Ragnarök (Mitologia Norrena)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Game Over (Arcade 8-bit)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il Gran Teatro (Commedia dell'Arte)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // L'invasione (Invasione Aliena)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -139,6 +140,9 @@ const MappeStoria = (() => {
     [[110, 1150, "🛻", "Carro dei Comici"], [420, 570, "⛪", "Milano"], [760, 1150, "🏛", "Roma"], [1220, 560, "🗼", "Bologna"],
      [1690, 1100, "🛶", "Venezia"], [1690, 680, "🌋", "Napoli"], [1520, 330, "☾", "La Luna"], [980, 680, "🌉", "Firenze"],
      [380, 300, "🏰", "Bergamo"], [1300, 130, "🎭", "Gran Teatro"]],
+    [[110, 1150, "🏡", "La Cittadina"], [420, 640, "🎬", "Drive-in"], [760, 1150, "🌵", "Deserto"], [1220, 420, "☢", "Fungo Atomico"],
+     [1690, 1100, "📡", "Base Militare"], [1690, 640, "🌾", "Cerchio nel Grano"], [1500, 320, "🔴", "Marte"], [980, 680, "🔬", "Laboratorio"],
+     [380, 350, "🌙", "La Luna"], [1300, 130, "🛸", "Nave Madre"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1300,6 +1304,47 @@ const MappeStoria = (() => {
     s += `<path d="${curva(via)}" stroke="#3a0a10" stroke-width="34" fill="none" stroke-linecap="round" opacity=".55"/><path d="${curva(via)}" stroke="#c8202e" stroke-width="20" fill="none" stroke-linecap="round"/><path d="${curva(via)}" stroke="#f2c14e" stroke-width="3" fill="none" stroke-dasharray="2 14" stroke-linecap="round"/>`;
     return s;
   }
+  function alieni(r) {
+    // anni '50 di notte: la cittadina, il drive-in, il deserto col fungo atomico, il laboratorio, il cerchio nel grano,
+    // la base militare col radar, la Luna, Marte e la nave madre che illumina tutto col raggio traente
+    let s = `<defs><linearGradient id="cieloAl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1428"/><stop offset=".6" stop-color="#2a2a5a"/><stop offset="1" stop-color="#5a3a6a"/></linearGradient>
+      <radialGradient id="raggioAl" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#bfff8a" stop-opacity=".55"/><stop offset="1" stop-color="#7dff5a" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloAl)"/>`;
+    for (let k = 0; k < 120; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * 620)}" r="${(.8 + r() * 1.8).toFixed(1)}" fill="#fff" opacity="${(.3 + r() * .7).toFixed(2)}"/>`;
+    // la Luna e Marte
+    s += `<circle cx="380" cy="250" r="52" fill="#f2ecd0"/><circle cx="362" cy="236" r="9" fill="#d8d0b0"/><circle cx="398" cy="270" r="6" fill="#d8d0b0"/>`;
+    s += `<circle cx="1500" cy="230" r="44" fill="#d85a3a"/><path d="M1462,220 Q1500,205 1540,224" stroke="#a83a2a" stroke-width="6" fill="none"/><circle cx="1488" cy="244" r="6" fill="#a83a2a"/>`;
+    // terreno: prato a sinistra, deserto al centro, campi a destra
+    s += `<path d="M0,640 L${W},640 L${W},${H} L0,${H}Z" fill="#2a4a2a"/><path d="M560,640 C700,660 900,650 1150,640 L1400,640 C1300,800 1250,1000 1300,${H} L560,${H} C620,1000 600,800 560,640Z" fill="#c8a06a"/>`;
+    s += `<path d="M1400,640 L${W},640 L${W},${H} L1300,${H} C1250,1000 1300,800 1400,640Z" fill="#6a7a2a"/>`;
+    for (let k = 0; k < 12; k++) s += `<line x1="${1420 + k * 32}" y1="660" x2="${1380 + k * 40}" y2="860" stroke="#8a9a3a" stroke-width="3" opacity=".6"/>`;
+    // il fungo atomico all'orizzonte
+    s += `<g transform="translate(1220 640)" opacity=".8"><rect x="-14" y="-110" width="28" height="110" fill="#e8b88a"/><ellipse cx="0" cy="-130" rx="70" ry="40" fill="#f2c89a"/><ellipse cx="0" cy="-150" rx="50" ry="28" fill="#ffe0b8"/><ellipse cx="0" cy="-60" rx="40" ry="10" fill="#f2c89a"/></g>`;
+    // il laboratorio con la bobina che sfrigola
+    s += `<g transform="translate(980 620)"><rect x="-70" y="-60" width="140" height="60" fill="#4a4a5a" stroke="#1a1a2a" stroke-width="4"/><rect x="-50" y="-44" width="24" height="18" fill="#bfff8a"/><rect x="26" y="-44" width="24" height="18" fill="#bfff8a"/><rect x="40" y="-120" width="10" height="60" fill="#8a8a9a"/><circle cx="45" cy="-126" r="14" fill="#6ab8ff"/><path d="M45,-126 l18,-14 l-6,10 l16,-8" stroke="#bfe8ff" stroke-width="3" fill="none"/></g>`;
+    // la cittadina: casette con le finestre accese e la torre dell'acqua
+    for (const [x, y, c] of [[70, 1030, "#d8a8a8"], [170, 1060, "#a8c8d8"], [300, 1080, "#e8d8a8"], [80, 920, "#a8d8b8"], [300, 950, "#d8b8e8"]]) s += `<g transform="translate(${x} ${y})"><rect x="-40" y="-40" width="80" height="50" fill="${c}" stroke="#2a1a1a" stroke-width="3"/><path d="M-48,-40 L0,-78 L48,-40Z" fill="#8a3a3a" stroke="#2a1a1a" stroke-width="3"/><rect x="-28" y="-28" width="16" height="16" fill="#ffe08a"/><rect x="12" y="-28" width="16" height="16" fill="#ffe08a"/><rect x="-8" y="-14" width="16" height="24" fill="#5a3a2a"/></g>`;
+    s += `<g transform="translate(200 860)"><rect x="-30" y="0" width="6" height="90" fill="#8a8a9a"/><rect x="24" y="0" width="6" height="90" fill="#8a8a9a"/><ellipse cx="0" cy="-10" rx="46" ry="34" fill="#c8c8d8" stroke="#4a4a5a" stroke-width="4"/></g>`;
+    // il drive-in: schermo gigante col disco volante e le macchine
+    s += `<g transform="translate(420 800)"><rect x="-130" y="-120" width="260" height="140" fill="#e8e8f0" stroke="#2a2a3a" stroke-width="6"/><rect x="-6" y="20" width="12" height="60" fill="#4a4a5a"/><ellipse cx="0" cy="-50" rx="60" ry="16" fill="#8a8a9a"/><ellipse cx="0" cy="-60" rx="26" ry="16" fill="#9ad8ff"/><path d="M-20,-34 L-60,10 L60,10 L20,-34Z" fill="#bfff8a" opacity=".6"/></g>`;
+    for (const [x, c] of [[330, "#ff6a8a"], [420, "#6ab8ff"], [510, "#ffd04a"]]) s += `<g transform="translate(${x} 920)"><rect x="-34" y="-14" width="68" height="20" rx="8" fill="${c}" stroke="#1a1a2a" stroke-width="3"/><path d="M-20,-14 Q0,-34 20,-14Z" fill="#9ad8ff" stroke="#1a1a2a" stroke-width="3"/><circle cx="-20" cy="8" r="7" fill="#1a1a2a"/><circle cx="20" cy="8" r="7" fill="#1a1a2a"/></g>`;
+    // il deserto: cactus
+    for (const [x, y, h] of [[680, 1060, 70], [840, 1120, 90], [900, 960, 60], [700, 900, 55]]) s += `<g transform="translate(${x} ${y})"><rect x="-8" y="${-h}" width="16" height="${h}" rx="8" fill="#3a7a3a"/><path d="M-8,${-h * .5} L-22,${-h * .5} L-22,${-h * .75}" stroke="#3a7a3a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M8,${-h * .35} L22,${-h * .35} L22,${-h * .6}" stroke="#3a7a3a" stroke-width="10" fill="none" stroke-linecap="round"/></g>`;
+    // il cerchio nel grano
+    s += `<ellipse cx="1600" cy="720" rx="90" ry="34" fill="none" stroke="#c8d86a" stroke-width="8"/><ellipse cx="1600" cy="720" rx="50" ry="18" fill="none" stroke="#c8d86a" stroke-width="6"/><circle cx="1600" cy="720" r="8" fill="#c8d86a"/>`;
+    // la base militare con il radar
+    s += `<g transform="translate(1650 960)"><rect x="-110" y="-30" width="120" height="50" fill="#5a6a4a" stroke="#1a2a1a" stroke-width="4"/><path d="M-110,-30 Q-50,-70 10,-30Z" fill="#6a7a5a" stroke="#1a2a1a" stroke-width="4"/><rect x="60" y="-90" width="8" height="110" fill="#8a8a9a"/><path d="M30,-120 Q64,-70 100,-120 Q64,-100 30,-120Z" fill="#c8c8d8" stroke="#4a4a5a" stroke-width="4"/><circle cx="-80" cy="-6" r="6" fill="#ff4a4a"/></g>`;
+    // dischi volanti
+    const disco = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="0" rx="44" ry="12" fill="#9a9aaa" stroke="#3a3a4a" stroke-width="3"/><ellipse cx="0" cy="-8" rx="20" ry="12" fill="#9ad8ff" stroke="#3a3a4a" stroke-width="3"/>${[-30, -10, 10, 30].map(dx => `<circle cx="${dx}" cy="3" r="3" fill="#ffe14a"/>`).join("")}</g>`;
+    s += disco(620, 470, .9) + disco(1680, 380, .8) + disco(240, 560, .7);
+    // la nave madre in cima, col raggio traente
+    s += `<path d="M960,210 L760,440 L1160,440Z" fill="url(#raggioAl)"/>`;
+    s += `<g transform="translate(1000 180)"><ellipse cx="0" cy="0" rx="190" ry="44" fill="#7a7a8a" stroke="#2a2a3a" stroke-width="5"/><ellipse cx="0" cy="-22" rx="90" ry="40" fill="#bfe8ff" stroke="#2a2a3a" stroke-width="5" opacity=".9"/><ellipse cx="0" cy="-16" rx="40" ry="20" fill="#f2b8d8"/>${Array.from({ length: 9 }, (_, k) => `<circle cx="${-150 + k * 37.5}" cy="12" r="7" fill="${k % 2 ? "#7dff5a" : "#ffe14a"}"/>`).join("")}</g>`;
+    // il percorso: una scia verde radioattiva
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#0a1a0a" stroke-width="30" fill="none" stroke-linecap="round" opacity=".5"/><path d="${curva(via)}" stroke="#7dff5a" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="22 14" opacity=".95"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1466,7 +1511,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1494,7 +1539,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

@@ -621,8 +621,9 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-11-commedia", LV200 = "2026-11-lv200", ARCADE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
+  const VERSIONE = "2026-11-alieni", COMMEDIA = "2026-11-commedia", LV200 = "2026-11-lv200", ARCADE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
   const NUOVE = [
+    { ico: "🛸", titolo: "Nuova serie: Invasione Aliena", testo: "15 carte da un vecchio film di fantascienza anni '50: Cervellonè (anche Ultra), Samurobot, Venusviky, Discopips, Lolloblob, Tiziformica, Urlalice e tutti gli altri. La loro sinergia sono le Radiazioni: ogni loro colpo lascia una dose sulla carta colpita, che a fine turno perde PV. E c'è un capitolo nuovo, «L'invasione», con la sua regola nella Leggenda." },
     { ico: "🎭", titolo: "Nuova serie: Commedia dell'Arte", testo: "15 carte con le maschere del teatro italiano: Colombalice (anche Ultra), Ludecchino, Pulcinziano, Alessabella, Giulanzona, Simontalone, Maurighella e tutta la compagnia. La loro sinergia è il Bis: quando una loro carta usa una mossa da 2 o più energia, a volte il pubblico chiede il bis e l'energia torna indietro. E c'è un capitolo nuovo, «Il Gran Teatro», con la sua regola nella Leggenda." },
     { ico: "⬆", titolo: "Livello giocatore fino al 200", testo: "Il livello giocatore ora arriva al 200: 100 livelli nuovi, ognuno con le sue monete, una bustina epica ogni 5, una leggendaria e un titolo nuovo ogni 10 (fino a «Re del Noiverso») e una Bustina Ultra ogni 25. Dal 100 in su ogni livello costa sempre gli stessi punti. E ora i titoli del livello giocatore si vedono anche nel profilo che guardano gli amici." },
     { ico: "👾", titolo: "Nuova serie: Arcade 8-bit", testo: "15 carte pixelate da sala giochi: Giuliboss (il boss finale, anche Ultra), Ritaknight, Aurocket, Pipsfighter, Simonstro, Aliglitch e tutti gli altri. La loro sinergia è il Level up: ogni volta che una loro carta manda KO un nemico fa un level up e picchia più forte (fino a 3 level up, solo in quella battaglia). E c'è un capitolo nuovo, «Game Over», con la sua regola nella Leggenda." },
@@ -653,7 +654,7 @@ const Novita = (() => {
     if (!$("#modale").hidden || (typeof B !== "undefined" && B)) return;
     if (!(S.stats.vittorie + S.stats.sconfitte)) { S.novita = VERSIONE; return; }   // chi è appena arrivato le scopre col tutorial
     // chi aveva già visto quelle dell'Enigma vede solo il boss; chi non aveva visto le novità di prima le vede dopo queste
-    SCHEDE = S.novita === LV200 ? NUOVE.slice(0, 1) : S.novita === ARCADE ? NUOVE.slice(0, 2) : S.novita === NORRENA ? NUOVE.slice(0, 4) : S.novita === SOGNI ? NUOVE.slice(0, 5) : S.novita === FOLK ? NUOVE.slice(0, 6) : S.novita === PIRATI ? NUOVE.slice(0, 7) : S.novita === BOSS ? NUOVE.slice(0, 8) : S.novita === ENIGMA ? NUOVE.slice(0, 9) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
+    SCHEDE = S.novita === COMMEDIA ? NUOVE.slice(0, 1) : S.novita === LV200 ? NUOVE.slice(0, 2) : S.novita === ARCADE ? NUOVE.slice(0, 3) : S.novita === NORRENA ? NUOVE.slice(0, 5) : S.novita === SOGNI ? NUOVE.slice(0, 6) : S.novita === FOLK ? NUOVE.slice(0, 7) : S.novita === PIRATI ? NUOVE.slice(0, 8) : S.novita === BOSS ? NUOVE.slice(0, 9) : S.novita === ENIGMA ? NUOVE.slice(0, 10) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
     i = 0; mostra();
   }
   function mostra() {

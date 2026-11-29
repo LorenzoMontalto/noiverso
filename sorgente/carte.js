@@ -35,6 +35,7 @@ const SERIE = {
   norrena: { nome: "Mitologia Norrena", colore: "#8fb8d8", simbolo: "🪓", desc: "Neve, rune, fulmini e aurora boreale: gli dèi e i mostri del Nord prendono la faccia dei tuoi amici. Odino, il martello del tuono, le Valchirie, il lupo che nessuno sa legare e i giganti di ghiaccio, tutti pronti per il Ragnarök." },
   arcade: { nome: "Arcade 8-bit", colore: "#ff3fa4", simbolo: "👾", desc: "Inserisci un gettone e premi Start: i tuoi amici sono diventati personaggi pixelati di una sala giochi anni '80. Cavalieri dei platform, piloti di astronavi, lottatori, mostri giganti e il boss finale dell'ultimo livello. Hai solo tre vite." },
   commedia: { nome: "Commedia dell'Arte", colore: "#e8b04a", simbolo: "🎭", desc: "Si apre il sipario: i tuoi amici sono diventati le maschere del teatro italiano. Arlecchino, Pulcinella, Colombina, Pantalone, Balanzone e tutta la compagnia, tra bastonate, inganni, serenate e innamorati. E quando la scena riesce bene, il pubblico chiede il bis." },
+  alieni: { nome: "Invasione Aliena", colore: "#7dff5a", simbolo: "🛸", desc: "Anni '50, una tranquilla cittadina di provincia, e all'improvviso il cielo si riempie di dischi volanti. I tuoi amici sono diventati i protagonisti di un vecchio film di fantascienza: marziani, robot di latta, cervelli giganti, formiche atomiche, scienziati pazzi e piloti col jetpack. Attenti alle radiazioni." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1003,6 +1004,37 @@ const CARTE = [
     mosse: [m("Raggio di Luna", 0, 26, { penetra: 15 }), m("Lacrima", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Luna Piena", 5, 76, { penetra: 20 })] },
   { id: "scaramollo", nome: "Scaramollo", serie: "commedia", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "Il cavaliere napoletano vestito di nero: duella con la spada, suona serenate sotto i balconi e si vanta di avventure mai successe.",
     mosse: [m("Stoccata", 0, 28), m("Serenata", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Duello", 5, 78)] },
+  // ---------------- Invasione Aliena anni '50 (nov 2026) ----------------
+  { id: "cervellone", nome: "Cervellonè", serie: "alieni", rarita: "leggendaria", stile: "DIF", ruolo: "stregone", frase: "Il Supremo Cervellone di Marte: un cervello gigante che pulsa sotto una cupola di vetro e comanda tutta l'invasione con il pensiero.",
+    mosse: [m("Onda Mentale", 0, 32), m("Ipnosi", 2, 26, { eff: { tipo: "indebolisci", val: 35, turni: 2 } }), m("Dominio del Pianeta", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "samurobot", nome: "Samurobot", serie: "alieni", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "Il robot gigante di latta mandato a conquistare la Terra: pugni d'acciaio, passi che fanno tremare la strada e un raggio che esce dagli occhi.",
+    mosse: [m("Pugno d'Acciaio", 0, 34), m("Ricarica Atomica", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Raggio dagli Occhi", 5, 98)] },
+  { id: "venusviky", nome: "Venusviky", serie: "alieni", rarita: "leggendaria", stile: "VEL", ruolo: "tiratore", frase: "La regina di Venere: elegante, gelida, con il casco di vetro e una pistola a raggi che non manca mai il bersaglio.",
+    mosse: [m("Pistola a Raggi", 0, 32, { penetra: 20 }), m("Campo di Forza", 2, 0, { eff: { tipo: "nebbia" } }), m("Raggio Disintegratore", 5, 96, { penetra: 25 })] },
+  { id: "discopips", nome: "Discopips", serie: "alieni", rarita: "epica", stile: "VEL", ruolo: "imprevedibile", frase: "Il pilota del disco volante: compare dal nulla, rapisce con il raggio traente e sparisce a zig-zag nel cielo.",
+    mosse: [m("Raggio Traente", 0, 28), m("Rapimento", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Pioggia di Dischi", 5, 14, { colpi: 6 })] },
+  { id: "alessiatomica", nome: "Alessiatomica", serie: "alieni", rarita: "epica", stile: "DIF", ruolo: "guaritore", frase: "La scienziata atomica che salva il mondo: in laboratorio trova sempre la formula giusta un attimo prima della catastrofe.",
+    mosse: [m("Provetta", 0, 28), m("Siero Atomico", 2, 0, { eff: { tipo: "cura", val: 32 } }), m("Formula Finale", 5, 84, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "ritarazzo", nome: "Ritarazzo", serie: "alieni", rarita: "epica", stile: "VEL", ruolo: "schivatore", frase: "La pilota col jetpack: vola tra i dischi volanti a tutta velocità e li butta giù uno dopo l'altro.",
+    mosse: [m("Picchiata", 0, 30), m("Jetpack", 2, 0, { eff: { tipo: "nebbia" } }), m("Razzo a Reazione", 5, 86)] },
+  { id: "lolloblob", nome: "Lolloblob", serie: "alieni", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "La massa gelatinosa arrivata con una meteora: inghiotte tutto quello che tocca e ogni volta diventa più grande.",
+    mosse: [m("Inghiotti", 0, 30), m("Gelatina", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Il Blob Cresce", 5, 88)] },
+  { id: "tiziformica", nome: "Tiziformica", serie: "alieni", rarita: "rara", stile: "FOR", ruolo: "assassino", frase: "La formica gigante nata dalle radiazioni: mandibole enormi e un esercito di sorelle nel deserto.",
+    mosse: [m("Mandibole", 0, 30), m("Sotto la Sabbia", 2, 0, { eff: { tipo: "nebbia" } }), m("Formica Atomica", 5, 82)] },
+  { id: "mauribaccello", nome: "Mauribaccello", serie: "alieni", rarita: "rara", stile: "VEL", ruolo: "ladro", frase: "Il clone alieno uscito da un baccello: è identico a te, e mentre dormi prende il tuo posto.",
+    mosse: [m("Copia Perfetta", 0, 26, { eff: { tipo: "ruba", val: 1 } }), m("Baccello", 2, 24, { eff: { tipo: "stordisci", val: 25 } }), m("Sostituzione", 5, 82)] },
+  { id: "verdiego", nome: "Verdiego", serie: "alieni", rarita: "rara", stile: "VEL", ruolo: "capo", frase: "L'omino verde con le antenne: piccolo, curioso e con un esercito di cugini identici dietro.",
+    mosse: [m("Antennata", 0, 28), m("Chiamata alla Nave", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Esercito di Omini", 5, 13, { colpi: 6 })] },
+  { id: "ludovolt", nome: "Ludovolt", serie: "alieni", rarita: "rara", stile: "FOR", ruolo: "stregone", frase: "Il professore pazzo che studia gli alieni: macchine strane, bobine che sfrigolano ed esperimenti che finiscono quasi sempre con un'esplosione.",
+    mosse: [m("Scarica", 0, 28), m("Bobina Elettrica", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Esperimento Fallito", 5, 13, { colpi: 6 })] },
+  { id: "simonauta", nome: "Simonauta", serie: "alieni", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "L'astronauta col casco a boccia: il primo uomo mandato a trattare con gli alieni, e l'ultimo a capire cosa sta succedendo.",
+    mosse: [m("Casco a Boccia", 0, 26), m("Tuta Spaziale", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Decollo!", 5, 78)] },
+  { id: "auroradar", nome: "Auroradar", serie: "alieni", rarita: "comune", stile: "DIF", ruolo: "stratega", frase: "L'operatrice radar della base militare: è sempre lei la prima ad avvistare gli UFO sullo schermo.",
+    mosse: [m("Bip Bip", 0, 26), m("Avvistamento", 0, 0, { eff: { tipo: "energia", val: 2 } }), m("Allarme Rosso", 5, 76, { eff: { tipo: "indebolisci", val: 25, turni: 2 } })] },
+  { id: "urlalice", nome: "Urlalice", serie: "alieni", rarita: "comune", stile: "FOR", ruolo: "imprevedibile", frase: "La ragazza del drive-in che vede il mostro per prima: il suo urlo è così forte che spacca i vetri e stordisce perfino gli alieni.",
+    mosse: [m("Strillo", 0, 26), m("Urlo da Film", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Vetri in Frantumi", 5, 13, { colpi: 6 })] },
+  { id: "meteogiulia", nome: "Meteogiulia", serie: "alieni", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "La meteora che piomba sulla Terra: arriva dal cielo infuocata e lascia un cratere ovunque passi.",
+    mosse: [m("Sasso Spaziale", 0, 28), m("Rientro Infuocato", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Impatto", 5, 78)] },
 ];
 
 
@@ -1102,6 +1134,9 @@ const PERSONE = {
   // Commedia dell'Arte
   colombalice: "Alice", ludecchino: "Ludovico", pulcinziano: "Tiziano", alessabella: "Alessia", giulanzona: "Giulia", spaventaurora: "Aurora", simontalone: "Simone",
   maurighella: "Maurizio", seneghino: "Senè", smeraldita: "Rita", samugantino: "Samuele", pipsterello: "Pips", tartadiego: "Diego", pedroviky: "Viky", scaramollo: "Lorenzo",
+  // Invasione Aliena
+  cervellone: "Senè", samurobot: "Samuele", venusviky: "Viky", discopips: "Pips", alessiatomica: "Alessia", ritarazzo: "Rita", lolloblob: "Lorenzo",
+  tiziformica: "Tiziano", mauribaccello: "Maurizio", verdiego: "Diego", ludovolt: "Ludovico", simonauta: "Simone", auroradar: "Aurora", urlalice: "Alice", meteogiulia: "Giulia",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1116,7 +1151,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

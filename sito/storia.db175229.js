@@ -578,7 +578,25 @@ const STORIA = [
       { titolo: "I vicoli di Napoli", nemici: ["pulcinziano", "spaventaurora", "ludecchino", "alessabella", "simontalone"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "pulcinziano", frase: "Prima si mangia, poi si combatte. Anzi no: si combatte mangiando!" },
       { titolo: "L'ultimo atto", boss: true, nemici: ["colombalice", "ludecchino", "pulcinziano", "spaventaurora", "alessabella"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "colombalice", frase: "I padroni credono di comandare, gli attori credono di recitare. Ma il finale l'ho scritto io.", vittoria: "Colombalice fa un inchino, il sipario si chiude e il teatro esplode in un applauso che non finisce più. Quando le luci si riaccendono la sala è vuota: sul palco, al centro del cerchio di luce, è rimasto solo un mappamondo di vetro che non riflette il teatro… ma mondi diversi." }
+        parla: "colombalice", frase: "I padroni credono di comandare, gli attori credono di recitare. Ma il finale l'ho scritto io.", vittoria: "Colombalice fa un inchino, il sipario si chiude e il teatro esplode in un applauso che non finisce più. Quando le luci si riaccendono la sala è vuota: sul palco, al centro del cerchio di luce, c'è una vecchia pellicola da cinema. La srotoli controluce: nei fotogrammi ci sono dischi volanti… e in uno ci sei tu. La sala si spegne e parte il proiettore." }
+    ],
+  },
+  {
+    id: "c37", campo: "notte", titolo: "L'invasione", serie: "alieni", colore: "#7dff5a", simbolo: "🛸",
+    intro: "Ti risvegli dentro un vecchio film di fantascienza in bianco e nero, che piano piano si colora. È il 1957, una cittadina tranquilla di provincia, e nel cielo compaiono luci strane. I tuoi amici sono diventati alieni, robot, mostri e scienziati: per fermare l'invasione devi arrivare fino alla nave madre, dove il Supremo Cervellone comanda tutto con il pensiero.",
+    tappe: [
+      { titolo: "La cittadina addormentata", nemici: ["simonauta", "auroradar", "urlalice", "meteogiulia", "verdiego"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "verdiego", frase: "Veniamo in pace. Più o meno. Diciamo in mezza pace." },
+      { titolo: "Il drive-in", nemici: ["urlalice", "mauribaccello", "verdiego", "simonauta", "meteogiulia"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "urlalice", frase: "AAAAAAH! Ah, sei tu. Scusa. Anzi no: AAAAAAH!" },
+      { titolo: "Il deserto atomico", nemici: ["tiziformica", "ludovolt", "auroradar", "mauribaccello", "verdiego"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "tiziformica", frase: "Ero una formica normale. Poi è arrivato il fungo atomico. Ora sono una formica arrabbiata." },
+      { titolo: "La base militare", nemici: ["ritarazzo", "alessiatomica", "ludovolt", "tiziformica", "auroradar"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "alessiatomica", frase: "Secondo i miei calcoli hai il 3% di probabilità di vincere. Ho controllato due volte." },
+      { titolo: "L'atterraggio", nemici: ["discopips", "lolloblob", "samurobot", "ritarazzo", "mauribaccello"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "samurobot", frase: "TERRESTRE. INDIVIDUATO. INIZIO. PROCEDURA. DI. SCHIACCIAMENTO." },
+      { titolo: "La nave madre", boss: true, nemici: ["cervellone", "samurobot", "venusviky", "discopips", "lolloblob"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "cervellone", frase: "Leggo i tuoi pensieri, terrestre. Stai pensando di battermi. Che pensiero divertente.", vittoria: "La cupola di Cervellonè si incrina, le luci della nave madre si spengono una a una e i dischi volanti ripartono verso Marte in fila indiana. Sul pavimento della sala comandi, tra cavi e scintille, rotola un oggetto che gli alieni non sono riusciti a portare via: un mappamondo di vetro che non riflette la nave… ma mondi diversi." }
     ],
   },
   {
