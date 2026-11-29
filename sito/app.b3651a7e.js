@@ -868,13 +868,14 @@ const htmlVista = v => testaGruppo(v) + FUNZIONI_VISTE()[v]();
 let vista = "strada";
 let filtroAlbum = "tutte", filtroSquadra = "tutte", albumScheda = "carte";
 // Ricerca per tipo, serie e nome (album e squadre)
-const filtri = { album: { tipo: "", ruolo: "", cerca: "" }, squadra: { tipo: "", ruolo: "", serie: "", cerca: "", pot: false } };
+const filtri = { album: { tipo: "", ruolo: "", cerca: "" }, squadra: { tipo: "", ruolo: "", serie: "", cerca: "", pot: false, rar: "", ordine: "livello" } };   // 29 nov 2026: rarità e ordine nelle squadre
 const normCerca = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 function passaFiltri(c, f) {
   if (f.tipo && c.stile !== f.tipo) return false;
   if (f.ruolo && c.ruolo !== f.ruolo) return false;
   if (f.serie && c.serie !== f.serie) return false;
   if (f.pot && !infoCarta(c.id).pronta) return false;
+  if (f.rar && (S.carte[c.id] ? rarCarta(c.id) : c.rarita) !== f.rar) return false;   // la rarità di adesso (dopo l'Ascesa)
   const q = normCerca(f.cerca);
   return !q || normCerca(c.nome).includes(q) || normCerca(c.persona).includes(q);
 }
@@ -884,13 +885,17 @@ function htmlBarraFiltri(dove, extra = "") {
   // nov 2026: la serie si sceglie da un menu (prima erano 25 bottoni, quasi una schermata su telefono)
   const chipSerie = "serie" in f ? `<label class="filtro-ruolo"><span class="filtri-etichetta">Serie</span><select data-filtra-serie="${dove}" aria-label="Filtra per serie">
       ${["", ...ORDINE_SERIE].map(s => `<option value="${s}" ${f.serie === s ? "selected" : ""}>${s ? SERIE[s].simbolo + " " + esc(SERIE[s].nome) : "Tutte le serie"}</option>`).join("")}</select></label>` : "";
-  const attivi = f.tipo || f.ruolo || f.cerca || f.serie || f.pot;
+  const attivi = f.tipo || f.ruolo || f.cerca || f.serie || f.pot || f.rar;
+  // rarità (una alla volta) e ordine, solo dove il filtro li ha (le squadre)
+  const chipRar = "rar" in f ? `<div class="filtri filtri-riga"><span class="filtri-etichetta">Rarità</span>${["", "leggendaria", "epica", "rara", "comune", "jolly"].map(r => `<button class="chip" data-fx="gelatina" data-filtra="${dove}:rar:${r}" aria-pressed="${f.rar === r}">${r ? `<span class="pallino r-${r}"></span>${RARITA[r].nome}` : "Tutte"}</button>`).join("")}</div>` : "";
+  const chipOrdine = "ordine" in f ? `<div class="filtri filtri-riga"><span class="filtri-etichetta">Ordina</span>${[["livello", "▲ Per livello"], ["rarita", "◆ Per rarità"]].map(([k, t]) => `<button class="chip" data-fx="gelatina" data-filtra="${dove}:ordine:${k}" aria-pressed="${(f.ordine || "livello") === k}">${t}</button>`).join("")}</div>` : "";
   const sceltaRuolo = `<label class="filtro-ruolo"><span class="filtri-etichetta">Ruolo</span><select data-filtra-ruolo="${dove}" aria-label="Filtra per ruolo">
       <option value="">Tutti i ruoli</option>${Object.entries(RUOLI).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, r]) => `<option value="${k}" ${f.ruolo === k ? "selected" : ""}>${esc(r.nome)} · ${esc(r.cosa)}</option>`).join("")}</select></label>`;
   return `<div class="barra-filtri">
     <div class="cerca-riga"><input type="search" class="cerca" data-cerca="${dove}" value="${esc(f.cerca)}" placeholder="Cerca per nome o persona…" autocomplete="off" aria-label="Cerca una carta">
       ${attivi ? `<button class="btn piccolo" data-filtra="${dove}:azzera:">Togli filtri</button>` : ""}</div>
     <div class="filtri filtri-riga"><span class="filtri-etichetta">Tipo</span>${extra}${chipTipo}</div>
+    ${chipRar}${chipOrdine}
     ${sceltaRuolo}
     ${chipSerie}
   </div>`;
@@ -1843,10 +1848,12 @@ function vistaSquadra() {
   const ruoli = sq.carte.map(id => RUOLI[PER_ID[id].ruolo].nome);
   const nPot = mie.filter(c => infoCarta(c.id).pronta).length;
   if (!nPot) filtri.squadra.pot = false;
-  // nov 2026: dal livello più alto al più basso (30 e lode in cima), poi rarità e nome
-  const liv = c => livello(c.id) + (haLode(c.id) ? .5 : 0);
+  // nov 2026: dal livello più alto al più basso (30 e lode in cima), poi rarità e nome;
+  // 29 nov 2026: oppure per rarità (leggendarie in cima, a parità il livello più alto)
+  const liv = c => livello(c.id) + (haLode(c.id) ? .5 : 0), rr = c => rangoRarita(rarCarta(c.id));
+  const perRarita = filtri.squadra.ordine === "rarita";
   const elenco = mie.filter(c => passaFiltri(c, filtri.squadra))
-    .sort((a, b) => liv(b) - liv(a) || rangoRarita(rarCarta(b.id)) - rangoRarita(rarCarta(a.id)) || a.nome.localeCompare(b.nome));
+    .sort((a, b) => (perRarita ? rr(b) - rr(a) || liv(b) - liv(a) : liv(b) - liv(a) || rr(b) - rr(a)) || a.nome.localeCompare(b.nome));
   elencoSquadra = elenco;
   return `
   <section>
@@ -4443,8 +4450,9 @@ document.addEventListener("click", e => {
   if (t.dataset.filtroSq) { filtroSquadra = t.dataset.filtroSq; disegna(); return; }
   if (t.dataset.filtra) {
     const [dove, campo, val] = t.dataset.filtra.split(":"), f = filtri[dove];
-    if (campo === "azzera") Object.assign(f, { tipo: "", ruolo: "", cerca: "" }, "serie" in f ? { serie: "", pot: false } : {});
+    if (campo === "azzera") Object.assign(f, { tipo: "", ruolo: "", cerca: "" }, "serie" in f ? { serie: "", pot: false } : {}, "rar" in f ? { rar: "" } : {});
     else if (campo === "pot") f.pot = !f.pot;
+    else if (campo === "ordine") f.ordine = val;   // l'ordine c'è sempre: uno dei due, non si spegne
     else f[campo] = f[campo] === val ? "" : val;
     disegnaQuieto(); return;
   }
