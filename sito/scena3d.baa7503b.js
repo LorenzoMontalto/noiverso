@@ -3513,10 +3513,10 @@ const Scena3D = (() => {
       await ar.cloni(l, { n: 5, colore: 0x7dff5a, dur: 500 });
       for (let k = 0; k < 6; k++) { ar.proiettile(a.clone().add(V((Math.random() - .5) * 1.4, 1 + Math.random() * .5, 0)), d.clone().add(V((k - 2.5) * .12, .5, 0)), { colore: 0x7dff5a, simbolo: "👽", dim: .45, arco: .5, dur: 300 }); await ar.attendi(80); }
       ar.esplosione(d, 0x7dff5a, 45, { velocita: 2.6 }); ar.scossa = .45; },
-    // ---- Ludovolt ----
-    "ludovolt:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.fulmine(a.clone().add(V(0, 1.4, 0)), d.clone().add(V(0, .6, 0)), { colore: 0x6ab8ff, volte: 1 }); ar.esplosione(d, 0x6ab8ff, 12, { velocita: 1.4 }); },
-    "ludovolt:1": async (ar, l) => { const d = ar.pos(1 - l); ar.schermo("tempesta", 900); await ar.orbita(1 - l, { colore: 0x6ab8ff, testo: "⚡", n: 4, dur: 600, raggio: .8 }); ar.simboli(d, "⬇", "#b06aff", { n: 2, dim: .4 }); },
-    "ludovolt:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6ab8ff"); ar.schermo("tempesta", 1900); ar.luceScena(0x0a1020, { intensita: .8, dur: 1900 }); const a = ar.pos(l), d = ar.pos(1 - l);
+    // ---- Ludostein ----
+    "ludostein:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.fulmine(a.clone().add(V(0, 1.4, 0)), d.clone().add(V(0, .6, 0)), { colore: 0x6ab8ff, volte: 1 }); ar.esplosione(d, 0x6ab8ff, 12, { velocita: 1.4 }); },
+    "ludostein:1": async (ar, l) => { const d = ar.pos(1 - l); ar.schermo("tempesta", 900); await ar.orbita(1 - l, { colore: 0x6ab8ff, testo: "⚡", n: 4, dur: 600, raggio: .8 }); ar.simboli(d, "⬇", "#b06aff", { n: 2, dim: .4 }); },
+    "ludostein:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6ab8ff"); ar.schermo("tempesta", 1900); ar.luceScena(0x0a1020, { intensita: .8, dur: 1900 }); const a = ar.pos(l), d = ar.pos(1 - l);
       for (let k = 0; k < 5; k++) { ar.fulmine(a.clone().add(V((k - 2) * .2, 1.6, 0)), d.clone().add(V((k - 2) * .15, .5, 0)), { colore: k % 2 ? 0xbfe8ff : 0x6ab8ff, volte: 1 }); ar.esplosione(d, 0x6ab8ff, 7, { velocita: 1.4 }); await ar.attendi(110); }
       ar.simboli(d.clone().add(V(0, 1.4, 0)), "BOOM!", "#ffd04a", { n: 1, dim: .6 }); ar.esplosione(d, 0xffd04a, 50, { velocita: 2.7 }); ar.esplosione(d, 0x3a3a3a, 20, { velocita: 2 }); ar.scossa = .55; },
     // ---- Simonauta ----

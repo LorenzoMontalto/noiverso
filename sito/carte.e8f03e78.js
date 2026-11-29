@@ -1025,7 +1025,7 @@ const CARTE = [
     mosse: [m("Copia Perfetta", 0, 26, { eff: { tipo: "ruba", val: 1 } }), m("Baccello", 2, 24, { eff: { tipo: "stordisci", val: 25 } }), m("Sostituzione", 5, 82)] },
   { id: "verdiego", nome: "Verdiego", serie: "alieni", rarita: "rara", stile: "VEL", ruolo: "capo", frase: "L'omino verde con le antenne: piccolo, curioso e con un esercito di cugini identici dietro.",
     mosse: [m("Antennata", 0, 28), m("Chiamata alla Nave", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Esercito di Omini", 5, 13, { colpi: 6 })] },
-  { id: "ludovolt", nome: "Ludovolt", serie: "alieni", rarita: "rara", stile: "FOR", ruolo: "stregone", frase: "Il professore pazzo che studia gli alieni: macchine strane, bobine che sfrigolano ed esperimenti che finiscono quasi sempre con un'esplosione.",
+  { id: "ludostein", nome: "Ludostein", serie: "alieni", rarita: "rara", stile: "FOR", ruolo: "stregone", frase: "Il professore pazzo che studia gli alieni: macchine strane, bobine che sfrigolano ed esperimenti che finiscono quasi sempre con un'esplosione.",
     mosse: [m("Scarica", 0, 28), m("Bobina Elettrica", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Esperimento Fallito", 5, 13, { colpi: 6 })] },
   { id: "simonauta", nome: "Simonauta", serie: "alieni", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "L'astronauta col casco a boccia: il primo uomo mandato a trattare con gli alieni, e l'ultimo a capire cosa sta succedendo.",
     mosse: [m("Casco a Boccia", 0, 26), m("Tuta Spaziale", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Decollo!", 5, 78)] },
@@ -1136,7 +1136,7 @@ const PERSONE = {
   maurighella: "Maurizio", seneghino: "Senè", smeraldita: "Rita", samugantino: "Samuele", pipsterello: "Pips", tartadiego: "Diego", pedroviky: "Viky", scaramollo: "Lorenzo",
   // Invasione Aliena
   cervellone: "Senè", samurobot: "Samuele", venusviky: "Viky", discopips: "Pips", alessiatomica: "Alessia", ritarazzo: "Rita", lolloblob: "Lorenzo",
-  tiziformica: "Tiziano", mauribaccello: "Maurizio", verdiego: "Diego", ludovolt: "Ludovico", simonauta: "Simone", auroradar: "Aurora", urlalice: "Alice", meteogiulia: "Giulia",
+  tiziformica: "Tiziano", mauribaccello: "Maurizio", verdiego: "Diego", ludostein: "Ludovico", simonauta: "Simone", auroradar: "Aurora", urlalice: "Alice", meteogiulia: "Giulia",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 

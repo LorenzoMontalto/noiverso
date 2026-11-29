@@ -792,7 +792,7 @@ create or replace function public.rarita_base(carta text) returns text language 
     when 'tiziformica' then 'rara'
     when 'mauribaccello' then 'rara'
     when 'verdiego' then 'rara'
-    when 'ludovolt' then 'rara'
+    when 'ludostein' then 'rara'
     when 'simonauta' then 'comune'
     when 'auroradar' then 'comune'
     when 'urlalice' then 'comune'
@@ -1874,6 +1874,6 @@ grant execute on function public.registra_enigma(date, integer), public.classifi
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select 'ea15c03fa3'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select '70a4b96476'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

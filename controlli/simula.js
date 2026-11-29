@@ -6,6 +6,20 @@ vm.createContext(ctx);
 for (const f of ["carte", "motore"]) vm.runInContext(fs.readFileSync(`${DIR}/${f}.js`, "utf8").replace(/^const /gm, "var ").replace(/^class (\w+)/gm, "var $1 = class $1"), ctx);
 const on = fs.readFileSync(`${DIR}/online.js`, "utf8");
 vm.runInContext(on.slice(0, on.indexOf("const Online")).replace(/^const /gm, "var ").replace(/^class (\w+)/gm, "var $1 = class $1"), ctx);
+// 29 nov 2026: due carte con lo stesso id (Ludovolt dei Cyborg e degli Alieni) si sovrascrivevano a vicenda
+// (album, animazioni, salvataggi): ora id e nomi doppi fermano i controlli.
+vm.runInContext(`
+{ const visti = {}, nomi = {};
+  for (const c of CARTE) {
+    if (visti[c.id]) throw new Error("Due carte con lo stesso id: " + c.id + " (" + visti[c.id] + " e " + c.serie + ")");
+    visti[c.id] = c.serie;
+    const n = c.nome.toLowerCase();
+    if (nomi[n]) throw new Error("Due carte con lo stesso nome: " + c.nome + " (" + nomi[n] + " e " + c.serie + ")");
+    nomi[n] = c.serie;
+  } }
+`, ctx);
+{ const fx = fs.readFileSync(`${DIR}/scena3d.js`, "utf8"), chiavi = [...fx.matchAll(/^\s+"([a-z0-9]+:\d)":/gm)].map(m => m[1]), viste = new Set();
+  for (const k of chiavi) { if (viste.has(k)) throw new Error("Animazione definita due volte: " + k); viste.add(k); } }
 vm.runInContext(`
 const ids = CARTE.map(c => c.id);
 function squadra(r) { const s = []; while (s.length < 5) { const id = ids[Math.floor(r() * ids.length)]; if (!s.find(x => x.id === id)) s.push({ id, liv: 1 + Math.floor(r() * 30), lode: false, olo: r() < .3 }); } return s; }
