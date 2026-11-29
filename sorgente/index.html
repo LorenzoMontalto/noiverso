@@ -679,6 +679,24 @@ h1.neon { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: .95; margin-bottom
 .rb-olo { color: #9ad8ff; font-weight: 700; } .rb-ultra { color: #ffe9a8; font-weight: 700; } .rb-pronta { color: #7ddc6a; font-weight: 600; }
 .rb-bomboletta { text-align: center; border: 1px solid var(--c, #fff); border-radius: 12px; padding: 8px 12px; margin: 0 0 14px; }
 @media (max-width: 520px) { .rb-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+/* 29 nov 2026: il riepilogo della bustina occupa tutto lo schermo, sullo stesso sfondo dell'apertura (dietro non si vede
+   più il menu), con carte e pulsanti grandi, tutto centrato */
+#modale[data-tipo="bustina"] { background: radial-gradient(80% 70% at 50% 45%, #2a0f18, #07050a 75%); backdrop-filter: none; padding: 12px; }
+#modale[data-tipo="bustina"] .modale-scatola { background: none; border: 0; max-width: 1240px; padding: 16px 8px; }
+#modale[data-tipo="bustina"] .riepilogo-bustina { display: flex; flex-direction: column; align-items: center; text-align: center; }
+#modale[data-tipo="bustina"] .riepilogo-bustina h2 { font-size: clamp(1.5rem, 3.4vw, 2.2rem); }
+#modale[data-tipo="bustina"] .riepilogo-bustina .nota { font-size: clamp(.92rem, 1.8vw, 1.05rem); max-width: 60ch; }
+#modale[data-tipo="bustina"] .rb-griglia { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: clamp(12px, 2vw, 22px); width: 100%; margin: 20px 0 22px; }
+#modale[data-tipo="bustina"] .rb-carta { width: clamp(150px, 18vw, 220px); }
+#modale[data-tipo="bustina"] .rb-carta .carta { text-align: left; }   /* la carta come nell'album: centrati solo titolo, esiti e pulsanti */
+#modale[data-tipo="bustina"] .rb-esito { font-size: clamp(.86rem, 1.6vw, 1rem); }
+#modale[data-tipo="bustina"] .rb-bomboletta { font-size: 1rem; }
+#modale[data-tipo="bustina"] .azioni { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; width: 100%; }
+#modale[data-tipo="bustina"] .azioni .btn { font-size: clamp(1.05rem, 2.2vw, 1.25rem); padding: 14px 30px; min-width: 210px; border-radius: 14px; }
+@media (max-width: 520px) {
+  #modale[data-tipo="bustina"] .rb-carta { width: calc(50% - 8px); }
+  #modale[data-tipo="bustina"] .azioni .btn { width: 100%; min-width: 0; }
+}
 .apertura2d h2 { margin-bottom: 18px; }
 .apertura-carte { display: grid; grid-template-columns: repeat(5, minmax(0, 150px)); gap: 12px; justify-content: center; margin-bottom: 20px; }
 .gira { position: relative; aspect-ratio: 5 / 7; background: none; border: 0; padding: 0; cursor: pointer; perspective: 900px; }

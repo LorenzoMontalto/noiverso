@@ -726,6 +726,7 @@ function apriModale(html, opz = {}) {
   $("#modale-corpo").innerHTML = html;
   m.hidden = false;
   m.dataset.bloccata = opz.bloccata ? "1" : "";
+  m.dataset.tipo = opz.tipo || "";   // es. "bustina": il riepilogo a schermo intero sullo sfondo dell'apertura
   $("#modale-chiudi").hidden = !!opz.bloccata;
   FX.riavvia($(".modale-scatola"), "entra");
 }
@@ -1512,7 +1513,7 @@ function mostraRiepilogoBustina() {
     <div class="azioni centro">
       ${resta > 0 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri un'altra · ne hai ${resta}</button>` : ""}
       <button class="btn ${resta > 0 ? "" : "primario"}" data-azione="chiudi-riepilogo">Chiudi</button>
-    </div></div>`, { bloccata: true });
+    </div></div>`, { bloccata: true, tipo: "bustina" });
 }
 function chiudiRiepilogoBustina(poi) {
   chiudiSchedaCarta(); chiudiModale(); Trofei.controlla(); mostraAvviso.libera(); disegna();
