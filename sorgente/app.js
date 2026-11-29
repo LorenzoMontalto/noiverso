@@ -1557,7 +1557,7 @@ function htmlSezioneSerie(id, conTitolo) {
   // con un filtro attivo si vedono solo le carte già trovate (le altre restano una sorpresa)
   // rarità attuale: una carta salita con l'Ascesa conta (e si ordina) con la rarità nuova
   const rarOra = c => S.carte[c.id] ? rarCarta(c.id) : c.rarita;
-  const elenco = [...st.carte].filter(c => !filtrando || (S.carte[c.id] && passaFiltri(c, fa))).sort((a, b) => rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome));
+  const elenco = [...st.carte].filter(c => !filtrando || (S.carte[c.id] && passaFiltri(c, fa))).sort((a, b) => (!!b.ultra - !!a.ultra) || rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome));   // la carta con l'Ultra sempre per prima, anche se non ce l'hai
   if (filtrando && !elenco.length) return conTitolo ? "" : `<section class="serie-sezione" style="--c:${se.colore}"><p class="nota">Nessuna carta trovata di questa serie con questi filtri.</p></section>`;
   // Esempio: 3 leggendarie nella serie, ne hai trovate 2 e una comune è salita a leggendaria → "Leggendaria 2/3 +1 ⬆";
   // e quella comune non conta più tra le comuni ("Comune 3/5" invece di 4/5).

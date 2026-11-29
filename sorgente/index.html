@@ -2164,12 +2164,18 @@ body.in-accesso { overflow: hidden; }
   background-size: 300% 300%; mix-blend-mode: color-dodge; animation: olo-scorre 4.5s ease-in-out infinite; }
 .carta.olo.ultra::before { content: "✦ ULTRA"; }
 .carta.olo.ultra.mini::before { content: "✦ ULTRA"; top: 0; right: auto; left: 50%; color: #ffe9a8; text-shadow: none; font-size: .45rem; padding: 0 5px 1px; white-space: nowrap; }
-/* 29 nov 2026: la scritta ULTRA sta a sinistra, poco sotto il tipo (FOR/DIF/VEL): in alto al centro la copriva la cornice */
-.carta.ultra::before, .carta.olo.ultra::before { top: 32px; left: 8px; right: auto; transform: none; padding: 1px 6px 2px; border-radius: 5px; border: 1px solid #c9a13a; font-size: .56rem; z-index: 5; }
-.carta.ultra.piccola::before { top: 31px; font-size: .5rem; padding: 0 5px 1px; }
+/* 29 nov 2026: la scritta ULTRA sta a sinistra, in verticale, poco sotto il tipo (FOR/DIF/VEL) e attaccata al bordo interno
+   della cornice (in alto al centro la copriva la cornice). left = spessore del bordo: 3px il bordo Ultra, 4-6px le cornici. */
+.carta.ultra::before, .carta.olo.ultra::before { top: 34px; left: 3px; right: auto; transform: none; writing-mode: vertical-rl; padding: 6px 1px; border-radius: 0 5px 5px 0;
+  border: 1px solid #c9a13a; border-left: 0; font-size: .52rem; letter-spacing: .1em; line-height: 1; white-space: nowrap; z-index: 5; }
+.carta.ultra:has(> .cc-telaio)::before { left: 4px; }
+.carta.ultra:has(> .cc-telaio.cc-maestro)::before, .carta.ultra:has(> .cc-telaio:is(.cc-argento, .cc-smeraldo, .cc-rubino, .cc-zaffiro, .cc-veleno, .cc-oceano, .cc-notte, .cc-lava, .cc-tempesta, .cc-ombra, .cc-aurora, .cc-prisma, .cc-reale))::before { left: 5px; }
+.carta.ultra:has(> .cc-telaio:is(.cc-legno, .cc-caramella, .cc-pixel))::before { left: 6px; }
+.carta.ultra.piccola::before { top: 31px; font-size: .46rem; padding: 5px 1px; }
 /* sulle carte piccole «Lv 30» va su due righe e il tipo scendeva al centro, sopra la scritta: il tipo resta in alto */
 .carta.ultra .carta-testa { align-items: flex-start; }
-.carta.ultra.mini::before, .carta.olo.ultra.mini::before { top: 7px; left: 7px; right: auto; transform: none; font-size: .42rem; padding: 0 4px 1px; border-radius: 4px; }
+.carta.ultra.mini::before, .carta.olo.ultra.mini::before { top: 8px; font-size: .4rem; padding: 4px 1px; letter-spacing: .06em; }
+.carta.olo.ultra.mini::before { left: 4px; right: auto; transform: none; }
 .r-testo.r-ultra, .tut-bolla .r-ultra, .r-ultra.r-testo { color: var(--r-ultra); text-shadow: 0 0 8px rgba(255, 233, 168, .6); }
 .pallino.r-ultra { background: conic-gradient(#fff3c4, #c9a13a, #1a1408, #fff3c4); }
 .bonus-rarita.r-ultra { border-color: var(--r-ultra); } .bonus-rarita.r-ultra b { color: var(--r-ultra); }
