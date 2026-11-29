@@ -508,17 +508,25 @@ function vicineAlbum(id) {
   const i = cs.findIndex(x => x.id === id), n = cs.length;
   return n > 1 && i >= 0 ? { prec: cs[(i - 1 + n) % n].id, succ: cs[(i + 1) % n].id, i, n } : null;
 }
-function apriDettaglio(id, verso) {
+// La scheda di una carta. 29 nov 2026: la stessa si usa anche aprendo le bustine (solo: true), senza potenziamento,
+// Ascesa, Jolly, confronto e scelta della cornice; e toccando la foto la vedi intera a tutto schermo.
+function htmlDettaglioCarta(id, opz = {}) {
+  const verso = opz.verso, solo = !!opz.solo;
   const c = PER_ID[id], inf = infoCarta(id), liv = inf.liv || 1, lode = inf.lode, rar = rarCarta(id), s = statistiche(c, liv, lode, rar), r = RUOLI[c.ruolo];
-  const copie = S.carte[id] || 0, vic = vicineAlbum(id);
-  apriModale(`
+  const copie = S.carte[id] || 0, vic = solo ? null : vicineAlbum(id);
+  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia. Ne esce una ogni 50 carte circa.</p>` : ""}
+          ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro e +10% di PV e di danni in battaglia.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare (+10% in battaglia): esce raramente quando la trovi in una bustina, sempre nella Bustina Ultra.</p>`) : ""}`;
+  return `
     <div class="dettaglio${verso ? ` scorre-${verso}` : ""}">
-      <div class="dettaglio-carta" data-inclina>${htmlCarta(c, { liv, olo: haOlo(id), ultra: haUltra(id), rar, piena: true, stelle: S.admin || !S.carte[id] ? 0 : Maestria.stelle(id) })}</div>
+      <div class="dettaglio-sx">
+        <div class="dettaglio-carta" data-inclina data-foto="${id}" role="button" tabindex="0" title="Tocca per vedere la foto intera" aria-label="Vedi la foto di ${esc(c.nome)} a tutto schermo">${htmlCarta(c, { liv, olo: haOlo(id), ultra: haUltra(id), rar, piena: true, stelle: S.admin || !S.carte[id] ? 0 : Maestria.stelle(id) })}</div>
+        <p class="nota centro foto-hint">🔍 Tocca la foto per vederla intera</p>
+      </div>
       <div class="dettaglio-testo">
         <p class="serie-nome">${esc(SERIE[c.serie].nome)}${vic ? ` · <b>${vic.i + 1}/${vic.n}</b>` : ""}</p>
         <h2>${esc(c.nome)}</h2>
         <p class="frase">${esc(c.frase)}</p>
-        ${copie && vista === "album" && !B ? `<button class="btn piccolo dett-confronta" data-azione="album-confronta" data-id="${id}">⚖ Confronta con un'altra carta</button>` : ""}
+        ${!solo && copie && vista === "album" && !B ? `<button class="btn piccolo dett-confronta" data-azione="album-confronta" data-id="${id}">⚖ Confronta con un'altra carta</button>` : ""}
         <div class="ruolo-box"><b>${esc(r.nome)}</b><span>${esc(r.cosa)}</span><p>${esc(r.passiva)}</p></div>
         ${htmlStatGriglia(c, s)}
         ${htmlBonusRarita(rar === c.rarita ? c : Object.assign({}, c, { rarita: rar }))}${rar !== c.rarita ? `<p class="nota">⬆ Salita di rarità: in origine era ${esc(RARITA[c.rarita].nome.toLowerCase())}.</p>` : ""}
@@ -527,7 +535,7 @@ function apriDettaglio(id, verso) {
         <ul class="mosse-lista">
           ${c.mosse.map(mo => `<li><span class="costo">${mo.costo}⚡</span><b>${esc(mo.nome)}</b><small>${esc(descrMossa(mo))}</small></li>`).join("")}
         </ul>
-        <div class="livello-box ${lode ? "lode" : ""}" id="livello-box">
+        ${solo ? `<p class="nota">${lode ? "Livello 30 e lode" : `Livello ${liv}`}</p>${noteVersioni}` : `<div class="livello-box ${lode ? "lode" : ""}" id="livello-box">
           <div class="livello-riga"><b>${lode ? "Livello 30 e lode" : `Livello ${liv}`}</b><span>${lode ? "+5% a PV e danni" : liv < LIVELLO_MAX ? `Potenziatori ${inf.pot}/${inf.servePot}` : `Lode: ${inf.dentro}/${inf.serve} XP`}</span></div>
           <div class="xp-barra ${liv < LIVELLO_MAX ? "pot" : ""}"><i style="--p:${lode ? 100 : Math.round(inf.dentro / inf.serve * 100)}%"></i></div>
           ${copie && liv < LIVELLO_MAX ? (() => { const s2 = statistiche(c, liv + 1, false, rar), monOk = S.admin || S.monete >= inf.serveMon; return `
@@ -540,13 +548,17 @@ function apriDettaglio(id, verso) {
             <button class="btn oro" data-fx="stelle" data-azione="potenzia-max" data-id="${id}">Potenzia al massimo (Lv ${m.a})</button></div>` : ""; })()}`; })() : ""}
           ${copie ? Jolly.htmlDettaglio(id) : ""}
           ${htmlAscesa(id)}
-          ${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia. Ne esce una ogni 50 carte circa.</p>` : ""}
-          ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro e +10% di PV e di danni in battaglia.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare (+10% in battaglia): esce raramente quando la trovi in una bustina, sempre nella Bustina Ultra.</p>`) : ""}
+          ${noteVersioni}
           <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui scende in campo dà da 1 a 5 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e ${JOLLY_MONETE} monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui scende in campo da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
         </div>
-        ${Maestria.htmlDettaglio(id)}${Cosmetici.htmlSceltaCarta(id)}
+        </div>`}
+        ${Maestria.htmlDettaglio(id)}${solo ? "" : Cosmetici.htmlSceltaCarta(id)}
       </div>
-    </div>`, { senzaEntrata: !!verso });
+    </div>`;
+}
+function apriDettaglio(id, verso) {
+  const vic = vicineAlbum(id);
+  apriModale(htmlDettaglioCarta(id, { verso }), { senzaEntrata: !!verso });
   // le frecce stanno fuori dalla scatola (che scorre), ferme ai lati dello schermo
   if (vic) {
     const m = $("#modale");
@@ -1545,32 +1557,30 @@ function htmlBonusRarita(c) {
 function apriSchedaCarta(e) {
   const c = PER_ID[e.id]; if (!c) return;
   chiudiSchedaCarta();
-  const inf = infoCarta(c.id), liv = inf.liv || e.liv || 1, lode = inf.lode || e.lode, olo = haOlo(c.id) || e.olo, ultra = haUltra(c.id) || e.ultra, rar = S.carte[c.id] ? rarCarta(c.id) : c.rarita;
-  const s = statistiche(c, liv, lode, rar), r = RUOLI[c.ruolo], st = STILI[c.stile];
+  // 29 nov 2026: la stessa scheda dell'album (senza potenziamento e cornici), con la foto da ingrandire
   const el = document.createElement("div");
   el.className = "scheda-veloce"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Statistiche di ${c.nome}`);
-  el.innerHTML = `<div class="scheda-box">
+  el.innerHTML = `<div class="scheda-box scheda-dettaglio">
     <button class="scheda-x" aria-label="Chiudi">✕</button>
-    <div class="scheda-testa">
-      <div class="scheda-carta">${htmlCarta(c, { liv, lode, olo, ultra, rar, stelle: S.admin ? 0 : Maestria.stelle(c.id) })}</div>
-      <div>
-        <p class="serie-nome">${esc(SERIE[c.serie].nome)} · <span class="r-testo r-${rar}">${esc(RARITA[rar].nome)}</span></p>
-        <h2>${esc(c.nome)}</h2>
-        <p class="nota">${lode ? "Livello 30 e lode" : `Livello ${liv}`} · ${esc(r.nome)} · ${st.icona} ${esc(st.nome)}</p>
-        ${e.olo ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia</p>` : ""}
-        ${(e.ultra || haUltra(c.id)) && c.ultra ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: +10% di PV e di danni in battaglia</p>` : ""}
-      </div>
-    </div>
-    ${htmlStatGriglia(c, s)}
-    ${htmlBonusRarita(c)}
-    ${htmlTipo(c)}
-    <p class="passiva"><b>${esc(r.cosa)}.</b> ${esc(r.passiva)}</p>
-    <ul class="mosse-lista">${c.mosse.map(mo => `<li><span class="costo">${mo.costo}⚡</span><b>${esc(mo.nome)}</b><small>${esc(descrMossa(mo))}</small></li>`).join("")}</ul>
+    ${htmlDettaglioCarta(c.id, { solo: true })}
     <p class="nota centro">Tocca ✕ o fuori dalla scheda per tornare alle carte</p>
   </div>`;
   el.addEventListener("click", ev => { if (ev.target === el || ev.target.closest(".scheda-x")) { ev.stopPropagation(); chiudiSchedaCarta(); } });
   document.body.appendChild(el);
 }
+// La foto di una carta a tutto schermo (dalla scheda della carta): si chiude toccando ovunque o con Esc
+function apriFoto(id) {
+  const c = PER_ID[id]; if (!c) return;
+  chiudiFoto();
+  const el = document.createElement("div");
+  el.className = "foto-intera"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", `Foto di ${c.nome}`);
+  el.innerHTML = `<img src="${imgCarta(id)}" alt="${esc(c.nome)}"><p><b>${esc(c.nome)}</b> · ${esc(SERIE[c.serie].nome)}<small>Tocca per chiudere</small></p>`;
+  el.addEventListener("click", ev => { ev.stopPropagation(); chiudiFoto(); });
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add("su"));
+}
+function chiudiFoto() { const v = document.querySelector(".foto-intera"); if (v) v.remove(); }
+addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".foto-intera")) { e.stopImmediatePropagation(); chiudiFoto(); } }, true);
 function chiudiSchedaCarta() { const v = document.querySelector(".scheda-veloce"); if (v) v.remove(); }
 addEventListener("keydown", e => { if (e.key === "Escape") chiudiSchedaCarta(); });
 function chiudiApertura(perRiepilogo) {
@@ -4397,7 +4407,7 @@ document.addEventListener("click", e => {
   if (Trascina.appena()) { e.preventDefault(); e.stopPropagation(); return; }
   if (e.target.closest && e.target.closest('#mondo[data-trascinato]')) return;
   if (e.target.id === "avviso") { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
-  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
+  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-foto],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
   if (!t) {
     if (e.target.id === "modale" && !$("#modale").dataset.bloccata) chiudiModale();
     return;
@@ -4548,6 +4558,7 @@ document.addEventListener("click", e => {
   if (t.matches(".carta[role=button]")) { apriDettaglio(t.dataset.id); return; }
   if (t.dataset.dettaglio) { apriDettaglio(t.dataset.dettaglio); return; }
   if (t.dataset.dettVai) { apriDettaglio(t.dataset.dettVai, t.dataset.verso); return; }
+  if (t.dataset.foto) { apriFoto(t.dataset.foto); return; }
   switch (t.dataset.azione) {
     case "entra": entra("partita"); break;
     case "entra-admin": chiudiModale(); if (Archivio.proprietario) entra("admin"); break;

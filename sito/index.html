@@ -2039,6 +2039,17 @@ body.in-accesso { overflow: hidden; }
 /* ---------- scheda veloce di una carta (dalla bustina aperta) ---------- */
 .scheda-veloce { position: fixed; inset: 0; z-index: 40; background: rgba(5, 3, 4, .78); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; overflow-y: auto; animation: dissolvi .2s ease-out; }
 .scheda-box { position: relative; width: min(460px, 100%); background: var(--asfalto); border: 1px solid var(--linea); border-radius: 18px; padding: 18px 16px 14px; display: grid; gap: 12px; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); animation: sale-su .25s ease-out; }
+/* 29 nov 2026: dalle bustine la scheda è quella dell'album (più larga), e la foto si apre a tutto schermo */
+.scheda-veloce:has(.scheda-dettaglio) { place-items: start center; }
+.scheda-box.scheda-dettaglio { width: min(900px, 100%); margin: auto 0; padding: 22px 20px 14px; }
+.scheda-box.scheda-dettaglio .scheda-x { z-index: 3; }
+.dettaglio-carta[data-foto] { cursor: zoom-in; }
+.foto-hint { margin: 8px 0 0; font-size: .8rem; }
+.foto-intera { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, .96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; cursor: zoom-out; opacity: 0; transition: opacity .2s; }
+.foto-intera.su { opacity: 1; }
+.foto-intera img { max-width: 100%; max-height: calc(100vh - 90px); object-fit: contain; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .7); transform: scale(.94); transition: transform .25s var(--molla, ease-out); }
+.foto-intera.su img { transform: none; }
+.foto-intera p { margin: 0; text-align: center; color: #f4ece8; font-size: 1.05rem; } .foto-intera small { display: block; color: var(--testo-tenue, #a89aa0); font-size: .8rem; margin-top: 2px; }
 @keyframes sale-su { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 .scheda-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linea); background: rgba(0, 0, 0, .3); color: var(--testo); font-size: 1rem; cursor: pointer; }
 .scheda-testa { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; }
@@ -2859,7 +2870,7 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 <script src="notte.d017acb8.js"></script>
 <script src="scalata.19826e99.js"></script>
 <script src="giorno.0f249344.js"></script>
-<script src="app.185ceb21.js"></script>
+<script src="app.438fb886.js"></script>
 <script>
   // app installabile: avvio veloce e immagini già in memoria
   if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
