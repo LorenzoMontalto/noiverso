@@ -1849,11 +1849,13 @@ function vistaSquadra() {
   const nPot = mie.filter(c => infoCarta(c.id).pronta).length;
   if (!nPot) filtri.squadra.pot = false;
   // nov 2026: dal livello più alto al più basso (30 e lode in cima), poi rarità e nome;
-  // 29 nov 2026: oppure per rarità (leggendarie in cima, a parità il livello più alto)
-  const liv = c => livello(c.id) + (haLode(c.id) ? .5 : 0), rr = c => rangoRarita(rarCarta(c.id));
-  const perRarita = filtri.squadra.ordine === "rarita";
+  // 29 nov 2026: oppure per rarità (leggendarie in cima). Quando ordini o filtri per rarità, dentro ogni rarità
+  // vengono prima le Ultra, poi le olografiche, poi le normali; a parità, il livello più alto.
+  const liv = c => livello(c.id) + (haLode(c.id) ? .5 : 0), rr = c => rangoRarita(rarCarta(c.id)), vers = c => haUltra(c.id) ? 2 : haOlo(c.id) ? 1 : 0;
+  const perRarita = filtri.squadra.ordine === "rarita", conRar = !!filtri.squadra.rar;
   const elenco = mie.filter(c => passaFiltri(c, filtri.squadra))
-    .sort((a, b) => (perRarita ? rr(b) - rr(a) || liv(b) - liv(a) : liv(b) - liv(a) || rr(b) - rr(a)) || a.nome.localeCompare(b.nome));
+    .sort((a, b) => (perRarita ? rr(b) - rr(a) || vers(b) - vers(a) || liv(b) - liv(a)
+      : conRar ? vers(b) - vers(a) || liv(b) - liv(a) : liv(b) - liv(a) || rr(b) - rr(a)) || a.nome.localeCompare(b.nome));
   elencoSquadra = elenco;
   return `
   <section>
