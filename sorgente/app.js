@@ -1072,6 +1072,7 @@ function vistaBustine() {
           <b>${esc(TIPI_BUSTINA[t].nome)}</b>
           <span class="nota">${esc(TIPI_BUSTINA[t].desc)}</span>
           <button class="btn primario" data-fx="onda" data-apri="${t}">Apri${S.inventario[t] > 1 ? ` · ne hai ${S.inventario[t]}` : ""}</button>
+          ${S.inventario[t] > 1 ? `<button class="btn oro" data-fx="coriandoli" data-apri-blocco="${t}">Apri ${quanteInBlocco(t)} insieme</button>` : ""}
         </div>`).join("")}
     </div>` : `<div class="vuoto-bustine">
       ${htmlBustina("normale", true)}
@@ -1313,14 +1314,14 @@ function apriBustina(tipo) {
 // Prima di aprire una bustina controllo di avere l'ultima versione del gioco: i premi (potenziatori dei
 // doppioni, probabilità) li calcola il gioco, e con una pagina vecchia aperta da ore si userebbero i numeri vecchi.
 let aperturaInCorso = false;
-async function apriBustinaAggiornata(tipo) {
+async function apriBustinaAggiornata(tipo, blocco) {
   if (aperturaInCorso) return;
   aperturaInCorso = true;
   try {
     if (Date.now() - (controllaAggiornamento.ultimo || 0) > 60000) await Promise.race([controllaAggiornamento(), attesa(2500)]);
     let provato = false; try { provato = sessionStorage.getItem("ln-ricarica") === versioneNuova; } catch (e) {}
     if (versioneNuova && !provato) { applicaAggiornamento(); return; }   // ricarica la pagina: la bustina resta lì da aprire
-    usaBustina(tipo, false);
+    if (blocco && quanteInBlocco(tipo) > 1) usaBlocco(tipo); else usaBustina(tipo, false);
   } finally { aperturaInCorso = false; }
 }
 function usaBustina(tipo, pagando) {
@@ -1344,6 +1345,62 @@ function usaBustina(tipo, pagando) {
   Archivio.pubblicaClassifica();
   aggiornaTesta();
   mostraApertura(esiti, tipo, su, graffito);
+}
+
+// ---------- Bustine aperte in blocco (29 nov 2026) ----------
+// Più bustine dello stesso tipo aperte insieme, come un'unica mega bustina. Al massimo 40 carte per volta: oltre, nel
+// riepilogo le carte diventerebbero troppo piccole (e il server segnala all'admin chi trova più di 40 carte nuove in un
+// salvataggio). Esempio: Bustina normale (4 carte) → 10 alla volta; Leggendaria (5 carte) → 8; Mega bustina (8 carte) → 5.
+// Ogni bustina conta come aperta una per una: stesse probabilità, pietà, XP del pass, missioni e bombolette.
+const BLOCCO_MAX_CARTE = 40;
+function quanteInBlocco(tipo) { const T = TIPI_BUSTINA[tipo]; return Math.min(S.inventario[tipo] || 0, Math.max(2, Math.floor(BLOCCO_MAX_CARTE / T.carte))); }
+function usaBlocco(tipo) {
+  const n = quanteInBlocco(tipo); if (n < 2) { usaBustina(tipo, false); return; }
+  const incomplete = S.admin ? [] : ORDINE_SERIE.filter(k => { const st = statSerie(k); return st.tot && st.mie < st.tot; });
+  mostraAvviso.tieni();
+  const esiti = [], graffiti = []; let su = 0;
+  for (let k = 0; k < n; k++) {
+    S.inventario[tipo]--;
+    esiti.push(...apriBustina(tipo));
+    su = aggiungiXP(XP_BUSTINA) || su;
+    Missioni.evento("bustina", { tipo });
+    const g = Graffiti.forseInBustina(tipo); if (g) graffiti.push(g);
+  }
+  SerieCompleta.prepara(esiti, incomplete);
+  Livello.carteNuove(esiti); Frammenti.daEsiti(esiti);
+  salva();
+  Archivio.pubblicaClassifica();
+  aggiornaTesta();
+  ultimaBustina = { esiti, tipo, blocco: n, graffiti, su };
+  mostraAperturaBlocco();
+}
+// L'animazione: la pila di bustine trema e si accende del colore della carta migliore, poi esplode e le carte
+// escono tutte insieme nel riepilogo (dalla più rara).
+function mostraAperturaBlocco() {
+  const u = ultimaBustina, T = TIPI_BUSTINA[u.tipo] || {};
+  const COLORI = { comune: "#9aa3ad", rara: "#4c95ff", epica: "#b866ff", leggendaria: "#f2c14e", ultra: "#ffe9a8", jolly: "#ffffff" };
+  const rar = e => e.ultra ? "ultra" : PER_ID[e.id].rarita, val = r => r === "ultra" ? 5 : rangoRarita(r);
+  const top = u.esiti.map(rar).reduce((m, r) => val(r) > val(m) ? r : m, "comune"), migliore = val(top), col = COLORI[top] || "#ff2e46";
+  apriModale(`<div class="blocco-apertura" style="--c:${col}" data-blocco-tocca>
+    <div class="bl-pila">${[2, 1, 0].map(k => `<div class="bl-strato" style="--k:${k}">${htmlBustina(u.tipo)}</div>`).join("")}<b class="bl-quante">×${u.blocco}</b></div>
+    <h2>${u.blocco} × ${esc(T.nome || "Bustina")}</h2>
+    <p class="nota">${u.esiti.length} carte in un colpo solo · tocca per aprire</p>
+  </div>`, { bloccata: true, tipo: "bustina" });
+  let aperta = false;
+  const apri = () => {
+    if (aperta) return; aperta = true;
+    const box = $("#modale-corpo .blocco-apertura"); if (!box) return;
+    const dur = ridotto ? 0 : 900 + migliore * 260;
+    box.style.setProperty("--dur", `${dur}ms`); box.classList.add("trema");
+    setTimeout(() => {
+      const r = box.querySelector(".bl-pila").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (!ridotto) { FX.esplosione(x, y, { n: 60 + migliore * 25, colori: [col, "#ffffff", "#f2c14e"], velocita: 10 }); if (migliore >= 3) setTimeout(() => FX.esplosione(x, y, { n: 60, forma: "stella", colori: [col, "#ffffff"], velocita: 8 }), 220); }
+      mostraRiepilogoBustina(true);
+    }, dur);
+  };
+  const box = $("#modale-corpo .blocco-apertura");
+  if (box) box.addEventListener("click", apri);
+  setTimeout(apri, ridotto ? 0 : 2600);   // se non tocchi, parte da sola
 }
 
 // ---------- Serie completata: annuncio al centro quando giri la carta che la completa ----------
@@ -1495,8 +1552,9 @@ function etichettaEsito(e) {
   if (e.pronta) parti.push(`<span class="rb-pronta">▲ può salire di livello</span>`);
   return parti.join("");
 }
-function mostraRiepilogoBustina() {
+function mostraRiepilogoBustina(entrata) {
   const u = ultimaBustina; if (!u) { chiudiApertura(); return; }
+  if (u.blocco) { mostraRiepilogoBlocco(entrata); return; }
   if (apertura || !$("#apertura").hidden) chiudiApertura(true);
   if ($("#modale-corpo .apertura2d")) chiudiModale();
   const T = TIPI_BUSTINA[u.tipo] || {}, resta = S.inventario[u.tipo] || 0;
@@ -1514,6 +1572,42 @@ function mostraRiepilogoBustina() {
       ${resta > 0 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri un'altra · ne hai ${resta}</button>` : ""}
       <button class="btn ${resta > 0 ? "" : "primario"}" data-azione="chiudi-riepilogo">Chiudi</button>
     </div></div>`, { bloccata: true, tipo: "bustina" });
+}
+// Riepilogo di un blocco: le copie della stessa carta stanno in una casella sola (×3), dalla più rara alla meno rara
+function mostraRiepilogoBlocco(entrata) {
+  const u = ultimaBustina, T = TIPI_BUSTINA[u.tipo] || {}, resta = S.inventario[u.tipo] || 0;
+  const gruppi = {};
+  u.esiti.forEach((e, i) => {
+    const g = gruppi[e.id] || (gruppi[e.id] = { id: e.id, n: 0, nuova: false, pot: 0, extra: 0, framm: 0, olo: false, ultra: false, pronta: false, i, liv: e.liv, lode: e.lode });
+    g.n++; g.nuova = g.nuova || e.nuova; g.pot += e.nuova ? 0 : e.pot || 0; g.extra += e.extra || 0; g.framm += e.framm || 0;
+    g.olo = g.olo || e.olo; g.ultra = g.ultra || e.ultra; g.pronta = g.pronta || e.pronta; g.i = i; g.liv = e.liv; g.lode = e.lode;
+  });
+  const valore = g => (g.ultra ? 9 : rangoRarita(PER_ID[g.id].rarita)) * 10 + (g.nuova ? 1 : 0);
+  const lista = Object.values(gruppi).sort((a, b) => valore(b) - valore(a) || PER_ID[a.id].nome.localeCompare(PER_ID[b.id].nome));
+  const nuove = lista.filter(g => g.nuova).length, pot = lista.reduce((n, g) => n + g.pot, 0), monete = lista.reduce((n, g) => n + g.extra, 0);
+  const etichetta = g => {
+    const p = [];
+    if (g.nuova) p.push(`<b class="rb-nuova">Nuova!</b>`);
+    if (g.pot) p.push(`<b class="rb-pot">+${g.pot} potenziator${g.pot > 1 ? "i" : "e"}</b>`);
+    if (g.extra) p.push(`<b class="rb-monete">+${g.extra} monete${g.framm ? ` · +${g.framm} ◈` : ""}</b>`);
+    if (g.ultra) p.push(`<span class="rb-ultra">◆ Ultra</span>`); else if (g.olo) p.push(`<span class="rb-olo">✦ Olografica</span>`);
+    if (g.pronta) p.push(`<span class="rb-pronta">▲ può salire di livello</span>`);
+    return p.join("");
+  };
+  const graff = (u.graffiti || []).map(gr => { const g = Graffiti.info(gr.id); return g ? `<p class="rb-bomboletta" style="--c:${g.colore}">🎨 Bomboletta: <b>${esc(g.nome)}</b> · ${gr.nuovo ? "graffito nuovo!" : gr.extra ? `già al massimo, +${gr.extra} monete` : `sale al livello ${gr.liv}`}</p>` : ""; }).join("");
+  setTimeout(() => mostraAvviso.libera(), 0);
+  apriModale(`<div class="riepilogo-bustina blocco">
+    <h2>${u.blocco} × ${esc(T.nome || "Bustina")}</h2>
+    <p class="nota centro"><b>${u.esiti.length}</b> carte · ${nuove ? `<b>${nuove}</b> ${nuove > 1 ? "nuove" : "nuova"}` : "nessuna nuova"}${pot ? ` · <b>+${pot}</b> potenziatori dai doppioni` : ""}${monete ? ` · <b>+${monete}</b> monete` : ""}${u.su ? ` · pass al livello <b>${u.su}</b>` : ""} · tocca una carta per le statistiche</p>
+    <div class="rb-griglia${entrata && !ridotto ? " entra" : ""}">${lista.map((g, k) => `<button type="button" class="rb-carta" data-rb-carta="${g.i}" style="--k:${Math.min(k, 40)}">
+      <span class="rb-carta-box">${htmlCarta(PER_ID[g.id], { liv: g.liv, lode: g.lode, olo: g.olo, ultra: g.ultra, piccola: true })}${g.n > 1 ? `<i class="rb-copie">×${g.n}</i>` : ""}</span><span class="rb-esito">${etichetta(g)}</span></button>`).join("")}</div>
+    ${graff}
+    <div class="azioni centro">
+      ${resta > 1 ? `<button class="btn primario" data-fx="onda" data-azione="altro-blocco">Apri altre ${quanteInBlocco(u.tipo)} insieme · ne hai ${resta}</button>` : ""}
+      ${resta === 1 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri l'ultima</button>` : ""}
+      <button class="btn ${resta > 0 ? "" : "primario"}" data-azione="chiudi-riepilogo">Chiudi</button>
+    </div></div>`, { bloccata: true, tipo: "bustina" });
+  SerieCompleta.svuota();
 }
 function chiudiRiepilogoBustina(poi) {
   chiudiSchedaCarta(); chiudiModale(); Trofei.controlla(); mostraAvviso.libera(); disegna();
@@ -4254,7 +4348,7 @@ document.addEventListener("click", e => {
   if (Trascina.appena()) { e.preventDefault(); e.stopPropagation(); return; }
   if (e.target.closest && e.target.closest('#mondo[data-trascinato]')) return;
   if (e.target.id === "avviso") { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
-  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
+  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
   if (!t) {
     if (e.target.id === "modale" && !$("#modale").dataset.bloccata) chiudiModale();
     return;
@@ -4329,6 +4423,7 @@ document.addEventListener("click", e => {
   }
   if (t.dataset.togli !== undefined) { squadraAttiva().carte.splice(+t.dataset.togli, 1); salva(); setTimeout(disegnaQuieto, ridotto ? 0 : 150); return; }
   if (t.dataset.apri) { apriBustinaAggiornata(t.dataset.apri); return; }
+  if (t.dataset.apriBlocco) { apriBustinaAggiornata(t.dataset.apriBlocco, true); return; }
   if (t.dataset.compra) { compraBustina(t.dataset.compra, t); return; }
   if (t.dataset.compraOggetto) { const [id, n] = t.dataset.compraOggetto.split(":"); Zaino.compra(id, +n || 1, t); return; }
   if (t.dataset.zainoPosto !== undefined) { Zaino.apriPosto(+t.dataset.zainoPosto); return; }
@@ -4489,6 +4584,7 @@ document.addEventListener("click", e => {
     case "chiudi-apertura": chiudiApertura(); break;
     case "riepilogo-bustina": mostraRiepilogoBustina(); break;
     case "chiudi-riepilogo": chiudiRiepilogoBustina(); break;
+    case "altro-blocco": { const tipo = ultimaBustina && ultimaBustina.tipo; chiudiRiepilogoBustina(() => { if (tipo && S.inventario[tipo] > 0) apriBustinaAggiornata(tipo, true); }); break; }
     case "altra-bustina": { const tipo = ultimaBustina && ultimaBustina.tipo; chiudiRiepilogoBustina(() => { if (tipo && S.inventario[tipo] > 0) apriBustinaAggiornata(tipo); }); break; }
     case "pass-bonus": apriScrignoBonus(t); break;
     case "riscuoti-tutto": riscuoti(Array.from({ length: livelloPass() }, (_, i) => i + 1), t); break;

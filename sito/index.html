@@ -693,7 +693,30 @@ h1.neon { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: .95; margin-bottom
 #modale[data-tipo="bustina"] .rb-bomboletta { font-size: 1rem; }
 #modale[data-tipo="bustina"] .azioni { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; width: 100%; }
 #modale[data-tipo="bustina"] .azioni .btn { font-size: clamp(1.05rem, 2.2vw, 1.25rem); padding: 14px 30px; min-width: 210px; border-radius: 14px; }
+/* bustine aperte in blocco: la pila che trema e poi esplode, e il riepilogo con carte più piccole (fino a 40) */
+.blocco-apertura { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 30px 0; cursor: pointer; }
+.blocco-apertura h2 { font-size: clamp(1.4rem, 3.2vw, 2rem); margin-top: 18px; }
+.bl-pila { position: relative; width: clamp(150px, 26vw, 220px); aspect-ratio: 5 / 7; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--c) 55%, transparent)); animation: bl-galleggia 2.4s ease-in-out infinite; }
+.bl-strato { position: absolute; inset: 0; transform: translate(calc(var(--k) * 10px), calc(var(--k) * -10px)) rotate(calc(var(--k) * 4deg)); }
+.bl-strato .bustina-3d { width: 100%; height: 100%; }
+.bl-quante { position: absolute; right: -14px; bottom: -10px; z-index: 3; background: var(--c); color: #120a0e; font-weight: 900; font-size: 1.4rem; padding: 4px 12px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+.blocco-apertura.trema { cursor: default; }
+.blocco-apertura.trema .bl-pila { animation: bl-trema var(--dur, 1200ms) ease-in forwards; }
+@keyframes bl-galleggia { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+@keyframes bl-trema { 0% { transform: none; } 20% { transform: rotate(-3deg); } 40% { transform: rotate(4deg) scale(1.03); } 60% { transform: rotate(-5deg) scale(1.06); filter: drop-shadow(0 0 50px var(--c)) brightness(1.3); }
+  80% { transform: rotate(6deg) scale(1.1); filter: drop-shadow(0 0 70px var(--c)) brightness(1.7); } 100% { transform: scale(1.35); opacity: 0; filter: drop-shadow(0 0 90px var(--c)) brightness(2.5); } }
+#modale[data-tipo="bustina"] .riepilogo-bustina.blocco .rb-griglia { gap: clamp(10px, 1.4vw, 16px); }
+#modale[data-tipo="bustina"] .riepilogo-bustina.blocco .rb-carta { width: clamp(108px, 11.5vw, 150px); }
+.rb-carta-box { position: relative; display: block; }
+.riepilogo-bustina.blocco .rb-esito { font-size: clamp(.74rem, 1.3vw, .86rem); }
+.riepilogo-bustina.blocco .rb-esito b { padding: 1px 7px; }
+.riepilogo-bustina.blocco .carta-testa { gap: 3px; } .riepilogo-bustina.blocco .carta-testa .liv { font-size: .62rem; padding: 0 4px; white-space: nowrap; }
+.rb-copie { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 6; font-style: normal; font-weight: 900; font-size: .95rem; background: #fff; color: #120a0e; border-radius: 999px; padding: 2px 9px; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.rb-griglia.entra .rb-carta { animation: bl-esce .55s var(--molla, cubic-bezier(.34, 1.56, .64, 1)) backwards; animation-delay: calc(var(--k) * 45ms); }
+@keyframes bl-esce { from { opacity: 0; transform: translateY(-40px) scale(.4) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .bl-pila, .rb-griglia.entra .rb-carta { animation: none; } }
 @media (max-width: 520px) {
+  #modale[data-tipo="bustina"] .riepilogo-bustina.blocco .rb-carta { width: calc(33.3% - 8px); }
   #modale[data-tipo="bustina"] .rb-carta { width: calc(50% - 8px); }
   #modale[data-tipo="bustina"] .azioni .btn { width: 100%; min-width: 0; }
 }
@@ -2823,7 +2846,7 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 <script src="notte.d017acb8.js"></script>
 <script src="scalata.19826e99.js"></script>
 <script src="giorno.0f249344.js"></script>
-<script src="app.e9acc7f3.js"></script>
+<script src="app.ea53e8e0.js"></script>
 <script>
   // app installabile: avvio veloce e immagini già in memoria
   if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
