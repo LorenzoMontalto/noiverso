@@ -82,7 +82,10 @@ const Scena3D = (() => {
       g.lineWidth = 18; g.strokeStyle = "#0b0a08"; g.strokeRect(9, 9, W - 18, H - 18);
       const go = g.createLinearGradient(0, 0, W, H); go.addColorStop(0, "#fff3c4"); go.addColorStop(.5, "#c9a13a"); go.addColorStop(1, "#fff3c4");
       g.lineWidth = 6; g.strokeStyle = go; g.strokeRect(20, 20, W - 40, H - 40); g.lineWidth = 2; g.strokeRect(30, 30, W - 60, H - 60);
-      g.fillStyle = "#0b0a08"; g.fillRect(W / 2 - 90, 4, 180, 40); g.fillStyle = go; g.font = '30px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.fillText("ULTRA", W / 2, 36); g.textAlign = "left";
+      // 29 nov 2026: la scritta ULTRA sta a sinistra, in verticale, sotto il tipo e attaccata al filo d'oro interno
+      // (in alto al centro la copriva la cornice), come nella carta dell'album
+      g.save(); g.fillStyle = "#0b0a08"; g.fillRect(23, 82, 36, 150); g.lineWidth = 2; g.strokeStyle = go; g.strokeRect(23, 82, 36, 150);
+      g.translate(41, 157); g.rotate(Math.PI / 2); g.fillStyle = go; g.font = '26px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ULTRA", 0, 1); g.restore();
     }
     // cornice della carta (cosmetico): sopra il bordo della rarità
     const TELAI = { "cc-neon": ["#39f3ff", "#a8fbff"], "cc-ghiaccio": ["#bfeaff", "#ffffff"], "cc-sakura": ["#ff9ab8", "#ffe0ea"], "cc-oro": ["#c9a13a", "#fff3c4"],
@@ -162,6 +165,10 @@ const Scena3D = (() => {
     if (lode) { g.lineWidth = 6; g.strokeStyle = "#f2c14e"; g.shadowColor = "#f2c14e"; g.shadowBlur = 20; g.strokeRect(20, 20, W - 40, H - 40); g.shadowBlur = 0; }
     if (olo) {   // olografica: riflesso arcobaleno in diagonale e cornice iridescente
       g.save(); g.globalCompositeOperation = "screen";
+      // 29 nov 2026: con una cornice personalizzata il riflesso resta dentro e il bordo iridescente non si disegna
+      // (lo copriva tutto), come nella carta dell'album
+      const conTelaio = !!TELAI[cc];
+      if (conTelaio) { g.beginPath(); g.rect(28, 28, W - 56, H - 56); g.clip(); }
       const iri = g.createLinearGradient(0, 0, W, H);
       ["rgba(255,80,120,.30)", "rgba(255,210,90,.26)", "rgba(90,255,170,.26)", "rgba(80,190,255,.30)", "rgba(200,110,255,.30)", "rgba(255,80,120,.26)"].forEach((col, i, a) => iri.addColorStop(i / (a.length - 1), col));
       g.fillStyle = iri; g.fillRect(0, 0, W, H);
@@ -170,7 +177,7 @@ const Scena3D = (() => {
       g.fillStyle = lampo; g.fillRect(0, 0, W, H); g.restore();
       const bordo = g.createLinearGradient(0, 0, W, H);
       ["#ff5078", "#ffd25a", "#5affaa", "#50beff", "#c86eff", "#ff5078"].forEach((col, i, a) => bordo.addColorStop(i / (a.length - 1), col));
-      g.lineWidth = 18; g.strokeStyle = bordo; g.strokeRect(9, 9, W - 18, H - 18);
+      if (!conTelaio) { g.lineWidth = 18; g.strokeStyle = bordo; g.strokeRect(9, 9, W - 18, H - 18); }
     }
     const tf = tieni(nuovaTexture(cv));
     return (cacheFronte[k] = tf);
