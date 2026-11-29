@@ -108,6 +108,9 @@ const SINERGIE_BASE = {
   // Invasione Aliena: radiazioni. Ogni loro colpo che va a segno lascia una dose di radiazioni (fino a 3) sulla carta colpita:
   // a fine turno, se è in campo, perde il v% dei PV massimi per ogni dose. Esempio: v = 2,5, 3 dosi, 1000 PV → −75 PV a turno.
   alieni: { tipo: "radiazioni", v2: 1, v3: 1.5, v5: 2.5, testo: v => `radiazioni: ogni loro colpo lascia una dose di radiazioni sulla carta colpita (fino a 3 dosi); a fine turno perde il ${String(v).replace(".", ",")}% dei PV massimi per ogni dose` },
+  // Natale: regali. A fine turno, v% di probabilità che la loro carta in campo trovi un regalo sotto l'albero:
+  // +1 energia alla squadra e cura il 10% dei PV. Esempio: v = 40 → in media 2 regali ogni 5 turni.
+  natale: { tipo: "regali", v2: 15, v3: 25, v5: 40, testo: v => `regali: a fine turno, il ${v}% delle volte la loro carta in campo trova un regalo sotto l'albero: +1 energia e cura il 10% dei PV` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -258,6 +261,7 @@ class Battaglia {
         else if (s.tipo === "livello") x.sin.livello = s.val;
         else if (s.tipo === "bis") x.sin.bis = s.val;
         else if (s.tipo === "radiazioni") x.sin.radiazioni = s.val;
+        else if (s.tipo === "regali") x.sin.regali = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -708,6 +712,12 @@ class Battaglia {
           a.pv = Math.max(0, a.pv - dmg);
           this._log(`${a.c.nome} è radioattiva (${a.rad} ${a.rad === 1 ? "dose" : "dosi"}): −${dmg} PV.`, { lato: l, colpo: l, danno: dmg, stile: "VEL" });
           this._rialza(l, a);
+        }
+        // Natale (sinergia e regola della Leggenda): un regalo sotto l'albero
+        if (a.sin && a.sin.regali && a.pv > 0 && this.rng() < a.sin.regali / 100) {
+          L.energia = Math.min(ENERGIA_MAX, L.energia + 1);
+          this._log(`🎁 ${a.c.nome} trova un regalo sotto l'albero: +1 energia.`, { lato: l, anim: "energia", su: l });
+          if (a.pv < a.pvMax) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * .1)));
         }
         if (a.rigenera && a.pv > 0 && a.pv < a.pvMax && !a.stati.brucia) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * a.rigenera / 100)));
         if (a.sin && a.sin.rigenera && a.pv > 0 && a.pv < a.pvMax) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * a.sin.rigenera / 100)));

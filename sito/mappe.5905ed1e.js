@@ -43,6 +43,7 @@ const MappeStoria = (() => {
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Game Over (Arcade 8-bit)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il Gran Teatro (Commedia dell'Arte)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // L'invasione (Invasione Aliena)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // La notte di Natale (Natale)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -143,6 +144,9 @@ const MappeStoria = (() => {
     [[110, 1150, "🏡", "La Cittadina"], [420, 640, "🎬", "Drive-in"], [760, 1150, "🌵", "Deserto"], [1220, 420, "☢", "Fungo Atomico"],
      [1690, 1100, "📡", "Base Militare"], [1690, 640, "🌾", "Cerchio nel Grano"], [1500, 320, "🔴", "Marte"], [980, 680, "🔬", "Laboratorio"],
      [380, 350, "🌙", "La Luna"], [1300, 130, "🛸", "Nave Madre"]],
+    [[110, 1150, "🏘", "Villaggio"], [420, 600, "🏭", "Fabbrica dei Giocattoli"], [760, 1150, "🕯", "Casa del Tirchio"], [1220, 260, "🎄", "Grande Albero"],
+     [1690, 1100, "⛸", "Lago Ghiacciato"], [1690, 680, "❄", "Palazzo di Ghiaccio"], [1500, 340, "🦌", "Slitta e Renne"], [980, 690, "🎁", "Montagna di Regali"],
+     [380, 400, "🌌", "Aurora Boreale"], [1300, 130, "🎅", "Casa di Babbo Natale"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1345,6 +1349,47 @@ const MappeStoria = (() => {
     s += `<path d="${curva(via)}" stroke="#0a1a0a" stroke-width="30" fill="none" stroke-linecap="round" opacity=".5"/><path d="${curva(via)}" stroke="#7dff5a" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="22 14" opacity=".95"/>`;
     return s;
   }
+  function natale(r) {
+    // il Polo Nord la vigilia di Natale: aurora boreale, villaggio sotto la neve, fabbrica dei giocattoli, casa del tirchio,
+    // montagna di regali, grande albero, lago ghiacciato, palazzo di ghiaccio, slitta in volo e la casa di Babbo Natale
+    let s = `<defs><linearGradient id="cieloNa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".6" stop-color="#1a2a5a"/><stop offset="1" stop-color="#3a4a7a"/></linearGradient>
+      <linearGradient id="auroraNa" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3affb0" stop-opacity="0"/><stop offset=".4" stop-color="#3affb0" stop-opacity=".5"/><stop offset=".7" stop-color="#8a6aff" stop-opacity=".4"/><stop offset="1" stop-color="#8a6aff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloNa)"/>`;
+    for (let k = 0; k < 110; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * 600)}" r="${(.8 + r() * 1.6).toFixed(1)}" fill="#fff" opacity="${(.3 + r() * .7).toFixed(2)}"/>`;
+    // aurora boreale
+    s += `<path d="M0,260 C200,160 400,320 620,220 C800,140 900,260 1100,200" stroke="url(#auroraNa)" stroke-width="70" fill="none"/><path d="M0,330 C220,250 420,380 640,290 C820,220 960,320 1150,270" stroke="url(#auroraNa)" stroke-width="40" fill="none" opacity=".7"/>`;
+    // colline di neve
+    s += `<path d="M0,640 C200,600 400,650 600,620 C800,590 1000,650 1200,615 C1400,580 1600,640 ${W},610 L${W},${H} L0,${H}Z" fill="#e8f0fa"/>`;
+    s += `<path d="M0,820 C300,780 500,850 800,800 C1100,760 1300,830 ${W},790 L${W},${H} L0,${H}Z" fill="#f4f8ff"/>`;
+    // il palazzo di ghiaccio sull'orizzonte (destra)
+    s += `<g transform="translate(1620 620)">${[[-90, 120], [-50, 180], [0, 240], [50, 170], [90, 110]].map(([x, h]) => `<rect x="${x - 18}" y="${-h}" width="36" height="${h}" fill="#bfe8ff" stroke="#6aa8d8" stroke-width="3" opacity=".95"/><path d="M${x - 22},${-h} L${x},${-h - 46} L${x + 22},${-h}Z" fill="#dff4ff" stroke="#6aa8d8" stroke-width="3"/>`).join("")}<rect x="-14" y="-50" width="28" height="50" fill="#6aa8d8"/></g>`;
+    // il grande albero di Natale
+    s += `<g transform="translate(1220 650)"><rect x="-14" y="-10" width="28" height="30" fill="#6a3a1a"/>${[0, 1, 2, 3].map(k => `<path d="M${-110 + k * 20},${-10 - k * 70} L0,${-120 - k * 70} L${110 - k * 20},${-10 - k * 70}Z" fill="#1f6a3a" stroke="#0f4a2a" stroke-width="3"/>`).join("")}<path d="M0,-345 l9,22 h23 l-18,14 l7,22 l-21,-13 l-21,13 l7,-22 l-18,-14 h23Z" fill="#ffd04a"/></g>`;
+    for (let k = 0; k < 22; k++) { const y = 640 - 20 - r() * 300, w = (640 - y) / 300 * 90; s += `<circle cx="${f(1220 + (r() - .5) * (110 - w * .6) * 1.6)}" cy="${f(y)}" r="7" fill="${["#ff3a4a", "#ffd04a", "#4ab8ff", "#ff8ad8"][k % 4]}"/>`; }
+    // la montagna di regali
+    for (const [x, y, w, c, n] of [[930, 640, 70, "#d8283a", "#ffd04a"], [1010, 640, 60, "#2a8a4a", "#ff3a4a"], [970, 580, 56, "#4a6ad8", "#fff"], [1050, 600, 40, "#ffd04a", "#d8283a"], [900, 600, 40, "#b05ad8", "#ffd04a"]]) s += `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="${-w}" width="${w}" height="${w}" fill="${c}" stroke="#2a1a1a" stroke-width="3"/><rect x="-5" y="${-w}" width="10" height="${w}" fill="${n}"/><rect x="${-w / 2}" y="${-w / 2 - 5}" width="${w}" height="10" fill="${n}"/></g>`;
+    // il villaggio sotto la neve (in basso a sinistra)
+    for (const [x, y, c] of [[70, 1030, "#c84a3a"], [180, 1070, "#3a7a5a"], [310, 1090, "#c8a03a"], [90, 920, "#8a4a8a"], [300, 960, "#3a5aa8"]]) s += `<g transform="translate(${x} ${y})"><rect x="-40" y="-40" width="80" height="50" fill="${c}" stroke="#2a1a1a" stroke-width="3"/><path d="M-50,-38 L0,-80 L50,-38Z" fill="#fff" stroke="#9ab8d8" stroke-width="3"/><rect x="-28" y="-28" width="16" height="16" fill="#ffd87a"/><rect x="12" y="-28" width="16" height="16" fill="#ffd87a"/><rect x="-8" y="-14" width="16" height="24" fill="#5a3a2a"/></g>`;
+    // la fabbrica dei giocattoli
+    s += `<g transform="translate(420 800)"><rect x="-120" y="-90" width="240" height="100" fill="#b03a2a" stroke="#4a1a0a" stroke-width="4"/><path d="M-130,-88 L-60,-130 L0,-88 L60,-130 L130,-88Z" fill="#fff" stroke="#9ab8d8" stroke-width="3"/><rect x="70" y="-170" width="30" height="60" fill="#8a2a1a" stroke="#4a1a0a" stroke-width="3"/>${[0, 1, 2].map(k => `<circle cx="${92 + k * 14}" cy="${-190 - k * 26}" r="${14 + k * 6}" fill="#e8eef8" opacity="${.85 - k * .2}"/>`).join("")}${[-90, -45, 0, 45].map(x => `<rect x="${x}" y="-66" width="30" height="26" fill="#ffd87a"/>`).join("")}<rect x="-20" y="-30" width="40" height="40" fill="#5a3a2a"/>${[-120, 120].map(x => `<rect x="${x - 8}" y="-90" width="16" height="100" fill="url(#bastoncino)"/>`).join("")}</g>`;
+    s = s.replace("</defs>", `<pattern id="bastoncino" width="16" height="24" patternUnits="userSpaceOnUse"><rect width="16" height="24" fill="#fff"/><path d="M0,0 L16,8 L16,16 L0,8Z" fill="#d8283a"/></pattern></defs>`);
+    // la casa del vecchio tirchio: storta e buia, una candela sola
+    s += `<g transform="translate(760 1070) rotate(-3)"><rect x="-70" y="-90" width="140" height="110" fill="#4a4a5a" stroke="#1a1a2a" stroke-width="4"/><path d="M-82,-88 L-10,-150 L82,-88Z" fill="#3a3a4a" stroke="#1a1a2a" stroke-width="4"/><rect x="-40" y="-60" width="26" height="26" fill="#1a1a2a"/><rect x="16" y="-60" width="26" height="26" fill="#3a2a10"/><circle cx="29" cy="-47" r="6" fill="#ffd04a"/><rect x="-14" y="-20" width="28" height="40" fill="#2a1a10"/></g>`;
+    // il lago ghiacciato
+    s += `<ellipse cx="1620" cy="1010" rx="170" ry="60" fill="#bfe0f8" stroke="#8ac0e8" stroke-width="5"/><path d="M1520,1000 q40,-20 80,0 q40,20 80,0" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/>`;
+    // abeti sparsi
+    for (const [x, y, k] of [[560, 700, 1], [1450, 700, .9], [1780, 760, 1.1], [40, 760, 1], [880, 940, .8], [1350, 1120, 1]]) s += `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-40,0 L0,-90 L40,0Z" fill="#1f6a3a"/><path d="M-30,-40 L0,-110 L30,-40Z" fill="#2a7a4a"/><path d="M-40,0 L0,-30 L40,0" stroke="#fff" stroke-width="6" fill="none"/></g>`;
+    // la slitta con le renne in volo
+    s += `<g transform="translate(1520 260)">${[0, 1, 2].map(k => `<g transform="translate(${-160 + k * 50} ${-20 - k * 6})"><ellipse cx="0" cy="0" rx="18" ry="9" fill="#8a5a2a"/><circle cx="16" cy="-8" r="6" fill="#8a5a2a"/><path d="M14,-14 l-4,-10 M20,-14 l4,-10" stroke="#5a3a1a" stroke-width="3"/><path d="M-10,8 l-4,10 M8,8 l4,10" stroke="#5a3a1a" stroke-width="3"/></g>`).join("")}<path d="M-30,0 L40,0 Q60,0 60,-20 L30,-26 L-20,-20 Q-40,-10 -30,0Z" fill="#d8283a" stroke="#4a0a10" stroke-width="3"/><path d="M-40,8 L60,8" stroke="#ffd04a" stroke-width="4"/><circle cx="10" cy="-36" r="12" fill="#d8283a"/><circle cx="10" cy="-30" r="8" fill="#fff"/></g>`;
+    // la casa di Babbo Natale in cima
+    s += `<g transform="translate(1040 230)"><rect x="-120" y="-60" width="240" height="120" fill="#8a3a2a" stroke="#3a1a0a" stroke-width="4"/>${[-45, -15, 15, 45].map(y => `<line x1="-120" y1="${y}" x2="120" y2="${y}" stroke="#6a2a1a" stroke-width="3"/>`).join("")}<path d="M-140,-58 L0,-140 L140,-58Z" fill="#fff" stroke="#9ab8d8" stroke-width="4"/><path d="M-130,-58 L0,-128 L130,-58Z" fill="#d8283a"/><rect x="60" y="-150" width="28" height="60" fill="#6a2a1a"/>${[0, 1, 2].map(k => `<circle cx="${80 + k * 12}" cy="${-170 - k * 22}" r="${12 + k * 5}" fill="#e8eef8" opacity="${.8 - k * .2}"/>`).join("")}<rect x="-80" y="-30" width="40" height="34" fill="#ffd87a"/><rect x="40" y="-30" width="40" height="34" fill="#ffd87a"/><rect x="-20" y="0" width="40" height="60" fill="#3a8a4a"/><circle cx="0" cy="-90" r="14" fill="#2a8a4a"/><circle cx="0" cy="-90" r="6" fill="#d8283a"/></g>`;
+    // la neve che cade
+    for (let k = 0; k < 140; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * H)}" r="${(1.5 + r() * 2.5).toFixed(1)}" fill="#fff" opacity="${(.5 + r() * .5).toFixed(2)}"/>`;
+    // il sentiero a bastoncino di zucchero
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#4a0a10" stroke-width="28" fill="none" stroke-linecap="round" opacity=".45"/><path d="${curva(via)}" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${curva(via)}" stroke="#d8283a" stroke-width="16" fill="none" stroke-dasharray="16 16"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1511,7 +1556,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1539,7 +1584,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

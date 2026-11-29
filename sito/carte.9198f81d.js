@@ -36,6 +36,7 @@ const SERIE = {
   arcade: { nome: "Arcade 8-bit", colore: "#ff3fa4", simbolo: "👾", desc: "Inserisci un gettone e premi Start: i tuoi amici sono diventati personaggi pixelati di una sala giochi anni '80. Cavalieri dei platform, piloti di astronavi, lottatori, mostri giganti e il boss finale dell'ultimo livello. Hai solo tre vite." },
   commedia: { nome: "Commedia dell'Arte", colore: "#e8b04a", simbolo: "🎭", desc: "Si apre il sipario: i tuoi amici sono diventati le maschere del teatro italiano. Arlecchino, Pulcinella, Colombina, Pantalone, Balanzone e tutta la compagnia, tra bastonate, inganni, serenate e innamorati. E quando la scena riesce bene, il pubblico chiede il bis." },
   alieni: { nome: "Invasione Aliena", colore: "#7dff5a", simbolo: "🛸", desc: "Anni '50, una tranquilla cittadina di provincia, e all'improvviso il cielo si riempie di dischi volanti. I tuoi amici sono diventati i protagonisti di un vecchio film di fantascienza: marziani, robot di latta, cervelli giganti, formiche atomiche, scienziati pazzi e piloti col jetpack. Attenti alle radiazioni." },
+  natale: { nome: "Natale", colore: "#d8283a", simbolo: "🎄", desc: "Neve, lucine, camini e regali: i tuoi amici sono diventati i personaggi del Natale. Babbo Natale con la sua slitta, la regina delle nevi, il Krampus, la Befana, le renne, gli elfi della fabbrica dei giocattoli e il vecchio tirchio che odia le feste. E sotto l'albero c'è sempre un regalo." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1035,6 +1036,37 @@ const CARTE = [
     mosse: [m("Strillo", 0, 26), m("Urlo da Film", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Vetri in Frantumi", 5, 13, { colpi: 6 })] },
   { id: "meteogiulia", nome: "Meteogiulia", serie: "alieni", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "La meteora che piomba sulla Terra: arriva dal cielo infuocata e lascia un cratere ovunque passi.",
     mosse: [m("Sasso Spaziale", 0, 28), m("Rientro Infuocato", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Impatto", 5, 78)] },
+  // ---------------- Natale (nov 2026) ----------------
+  { id: "babbolollo", nome: "Babbo Lollo", serie: "natale", rarita: "leggendaria", stile: "FOR", ruolo: "capo", frase: "Babbo Natale in persona: barba bianca, risata che rimbomba e un sacco senza fondo. In una notte sola fa il giro del mondo, e guai a chi non è stato buono.",
+    mosse: [m("Sacco dei Regali", 0, 34), m("Oh Oh Oh!", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("La Notte di Natale", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "nevalessia", nome: "Nevalessia", serie: "natale", rarita: "leggendaria", stile: "DIF", ruolo: "stregone", frase: "La regina delle nevi: vive in un palazzo di ghiaccio al Polo Nord, e con un soffio congela tutto quello che guarda.",
+    mosse: [m("Soffio Gelido", 0, 32), m("Cuore di Ghiaccio", 2, 26, { eff: { tipo: "indebolisci", val: 35, turni: 2 } }), m("Bufera Eterna", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "simokrampus", nome: "Simokrampus", serie: "natale", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "Il Krampus delle Alpi: corna, campanacci e un fascio di rami. A Natale passa a trovare chi è stato cattivo, e non porta regali.",
+    mosse: [m("Frustata di Rami", 0, 34), m("Campanacci", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("La Notte dei Krampus", 5, 98)] },
+  { id: "diegorenna", nome: "Diegorenna", serie: "natale", rarita: "epica", stile: "VEL", ruolo: "schivatore", frase: "La renna capobranco della slitta: vola più veloce del vento e conosce a memoria tutti i camini del mondo.",
+    mosse: [m("Cornata", 0, 30), m("Volo nella Notte", 2, 0, { eff: { tipo: "nebbia" } }), m("Galoppo Celeste", 5, 86)] },
+  { id: "giulifana", nome: "Giulifana", serie: "natale", rarita: "epica", stile: "VEL", ruolo: "imprevedibile", frase: "La Befana: arriva sulla scopa con la calza piena, dolci per i buoni e carbone per i cattivi. E il carbone lo tira forte.",
+    mosse: [m("Carbone", 0, 28), m("Manico di Scopa", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Calza Piena", 5, 14, { colpi: 6 })] },
+  { id: "schiaccialudo", nome: "Schiaccialudo", serie: "natale", rarita: "epica", stile: "DIF", ruolo: "difensore", frase: "Lo schiaccianoci soldatino: giubba rossa, colbacco altissimo e una mascella che non perdona.",
+    mosse: [m("Schiaccia!", 0, 28), m("Sull'Attenti", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Esercito di Legno", 5, 86)] },
+  { id: "aurocometa", nome: "Aurocometa", serie: "natale", rarita: "epica", stile: "VEL", ruolo: "tiratore", frase: "La stella cometa: illumina la notte di Natale e indica la strada con la sua scia luminosa.",
+    mosse: [m("Scia di Stelle", 0, 30, { penetra: 15 }), m("Luce del Presepe", 2, 0, { eff: { tipo: "nebbia" } }), m("Stella Cometa", 5, 88, { penetra: 20 })] },
+  { id: "tizielfo", nome: "Tizielfo", serie: "natale", rarita: "rara", stile: "DIF", ruolo: "stratega", frase: "Il capo elfo della fabbrica dei giocattoli: lavora giorno e notte, martello in mano, e non sbaglia un pezzo.",
+    mosse: [m("Martelletto", 0, 26), m("Turno di Notte", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Catena di Montaggio", 5, 13, { colpi: 6 })] },
+  { id: "pupazzene", nome: "Pupazzenè", serie: "natale", rarita: "rara", stile: "DIF", ruolo: "tank", frase: "Il pupazzo di neve: carota al posto del naso, sciarpa calda e una scorta infinita di palle di neve.",
+    mosse: [m("Palla di Neve", 0, 28), m("Sciarpa Calda", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Valanga di Neve", 5, 80)] },
+  { id: "ritaconfetto", nome: "Ritaconfetto", serie: "natale", rarita: "rara", stile: "VEL", ruolo: "guaritore", frase: "La fata dei confetti: danza sulle punte, e dove passa piovono zucchero e dolcetti.",
+    mosse: [m("Bacchetta di Zucchero", 0, 26), m("Pioggia di Confetti", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Danza della Fata", 5, 80, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "scroopips", nome: "Scroopips", serie: "natale", rarita: "rara", stile: "FOR", ruolo: "ladro", frase: "Il vecchio tirchio che odia il Natale: conta i soldi alla luce di una candela e risponde «sciocchezze!» a tutti gli auguri.",
+    mosse: [m("Bah, Sciocchezze!", 0, 26, { eff: { tipo: "ruba", val: 1 } }), m("Conta i Soldi", 2, 24, { eff: { tipo: "stordisci", val: 25 } }), m("Niente Regali", 5, 82)] },
+  { id: "samuzenzero", nome: "Samuzenzero", serie: "natale", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "L'omino di pan di zenzero scappato dal forno: corre velocissimo, e nessuno riesce a prenderlo.",
+    mosse: [m("Morso di Zenzero", 0, 26), m("Non Mi Prendi!", 2, 0, { eff: { tipo: "nebbia" } }), m("Appena Sfornato", 5, 76)] },
+  { id: "maurizampogna", nome: "Maurizampogna", serie: "natale", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "Lo zampognaro: scende dai monti a suonare la novena davanti ai presepi, e la sua musica scalda il cuore.",
+    mosse: [m("Nota Stonata", 0, 26), m("Novena", 2, 0, { eff: { tipo: "cura", val: 28 } }), m("Concerto in Piazza", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "pattinalice", nome: "Pattinalice", serie: "natale", rarita: "comune", stile: "FOR", ruolo: "imprevedibile", frase: "La pattinatrice del lago ghiacciato: piroette, salti e lame che tagliano il ghiaccio.",
+    mosse: [m("Piroetta", 0, 26), m("Lama sul Ghiaccio", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Trottola", 5, 13, { colpi: 6 })] },
+  { id: "fioccoviky", nome: "Fioccoviky", serie: "natale", rarita: "comune", stile: "FOR", ruolo: "stregone", frase: "Lo spirito della neve: comanda i fiocchi, e quando si arrabbia arriva la tormenta.",
+    mosse: [m("Fiocco Tagliente", 0, 26), m("Gelata", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Tormenta", 5, 13, { colpi: 6 })] },
 ];
 
 
@@ -1137,6 +1169,9 @@ const PERSONE = {
   // Invasione Aliena
   cervellone: "Senè", samurobot: "Samuele", venusviky: "Viky", discopips: "Pips", alessiatomica: "Alessia", ritarazzo: "Rita", lolloblob: "Lorenzo",
   tiziformica: "Tiziano", mauribaccello: "Maurizio", verdiego: "Diego", ludostein: "Ludovico", simonauta: "Simone", auroradar: "Aurora", urlalice: "Alice", meteogiulia: "Giulia",
+  // Natale
+  babbolollo: "Lorenzo", nevalessia: "Alessia", simokrampus: "Simone", diegorenna: "Diego", giulifana: "Giulia", schiaccialudo: "Ludovico", aurocometa: "Aurora",
+  tizielfo: "Tiziano", pupazzene: "Senè", ritaconfetto: "Rita", scroopips: "Pips", samuzenzero: "Samuele", maurizampogna: "Maurizio", pattinalice: "Alice", fioccoviky: "Viky",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1151,7 +1186,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

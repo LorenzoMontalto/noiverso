@@ -596,7 +596,25 @@ const STORIA = [
       { titolo: "L'atterraggio", nemici: ["discopips", "lolloblob", "samurobot", "ritarazzo", "mauribaccello"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "samurobot", frase: "TERRESTRE. INDIVIDUATO. INIZIO. PROCEDURA. DI. SCHIACCIAMENTO." },
       { titolo: "La nave madre", boss: true, nemici: ["cervellone", "samurobot", "venusviky", "discopips", "lolloblob"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "cervellone", frase: "Leggo i tuoi pensieri, terrestre. Stai pensando di battermi. Che pensiero divertente.", vittoria: "La cupola di Cervellonè si incrina, le luci della nave madre si spengono una a una e i dischi volanti ripartono verso Marte in fila indiana. Sul pavimento della sala comandi, tra cavi e scintille, rotola un oggetto che gli alieni non sono riusciti a portare via: un mappamondo di vetro che non riflette la nave… ma mondi diversi." }
+        parla: "cervellone", frase: "Leggo i tuoi pensieri, terrestre. Stai pensando di battermi. Che pensiero divertente.", vittoria: "La cupola di Cervellonè si incrina, le luci della nave madre si spengono una a una e i dischi volanti ripartono verso Marte in fila indiana. Sul pavimento della sala comandi, tra cavi e scintille, rotola un oggetto che gli alieni non sono riusciti a portare via: una palla di vetro con la neve dentro. La scuoti, la neve vortica… e quando si posa, sei tu quello dentro la palla." }
+    ],
+  },
+  {
+    id: "c38", campo: "notte", titolo: "La notte di Natale", serie: "natale", colore: "#d8283a", simbolo: "🎄",
+    intro: "Sei finito dentro una palla di neve: un villaggio sotto la neve, le lucine accese, l'odore di biscotti e un sentiero che sale verso il Polo Nord. È la vigilia di Natale e qualcuno ha rubato la lista dei bambini buoni. Per riportarla a Babbo Natale devi attraversare la fabbrica dei giocattoli, il cielo delle renne e il palazzo di ghiaccio.",
+    tappe: [
+      { titolo: "Il villaggio innevato", nemici: ["samuzenzero", "maurizampogna", "pattinalice", "fioccoviky", "pupazzene"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "samuzenzero", frase: "Corri corri più che puoi, tanto non mi prendi! Ah, mi hai preso. Allora combattiamo." },
+      { titolo: "La fabbrica dei giocattoli", nemici: ["tizielfo", "ritaconfetto", "samuzenzero", "pattinalice", "schiaccialudo"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "tizielfo", frase: "Mancano tre giorni a Natale e duemila trenini da finire. Non ho tempo per te. Anzi sì: due minuti." },
+      { titolo: "La casa del vecchio tirchio", nemici: ["scroopips", "giulifana", "fioccoviky", "maurizampogna", "tizielfo"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "scroopips", frase: "Natale? Sciocchezze! E chiudi la porta, che il riscaldamento costa." },
+      { titolo: "Il cielo delle renne", nemici: ["diegorenna", "aurocometa", "schiaccialudo", "ritaconfetto", "pupazzene"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "diegorenna", frase: "Qui in alto si va a quattrocento all'ora. Tieniti forte, o resta a terra." },
+      { titolo: "Il palazzo di ghiaccio", nemici: ["nevalessia", "simokrampus", "giulifana", "diegorenna", "aurocometa"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "nevalessia", frase: "La lista dei bambini buoni? L'ho congelata io. Ci sei anche tu… o almeno c'eri." },
+      { titolo: "Il Polo Nord", boss: true, nemici: ["babbolollo", "nevalessia", "simokrampus", "diegorenna", "schiaccialudo"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "babbolollo", frase: "Oh oh oh! Sei arrivato fin qui per la lista? Prima vediamo se sei stato buono… sul campo.", vittoria: "Babbo Lollo scoppia a ridere, ti stringe la mano e ti mette nel sacco un regalo incartato d'oro: «Questo l'avevo preparato per te da un pezzo». Lo scarti sotto l'albero più grande del Polo Nord: dentro c'è un mappamondo di vetro che non riflette la neve… ma mondi diversi." }
     ],
   },
   {
