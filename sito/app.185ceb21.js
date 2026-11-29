@@ -438,7 +438,9 @@ function htmlCarta(c, opz = {}) {
   <div class="carta r-${rar}${salita ? " ascesa" : ""}${coperta ? " sconosciuta" : ""}${opz.piccola ? " piccola" : ""}${opz.mini ? " mini" : ""}${!coperta && (opz.olo ?? (opz.liv === undefined && haOlo(c.id))) ? " olo" : ""}${!coperta && c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? " ultra" : ""}" data-id="${c.id}" ${opz.click ? 'role="button" tabindex="0"' : ""}>
     <img src="${opz.piena ? imgCarta(c.id) : imgMini(c.id)}" alt="${coperta ? "Carta da scoprire" : esc(c.nome)}" loading="lazy" draggable="false">
     ${coperta || typeof Cosmetici === "undefined" ? "" : Cosmetici.htmlTelaio(opz.cc !== undefined ? opz.cc : (opz.liv === undefined || opz.stelle !== undefined) && S.carte[c.id] && !S.admin ? Cosmetici.corniceCarta(c.id) : "")}
-    ${coperta ? `<div class="punto-domanda">?</div>` : opz.mini ? "" : `
+    ${coperta ? `<div class="punto-domanda">?</div>${opz.mini ? "" : `
+    <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span></div>
+    <div class="carta-piede"><div class="carta-sotto"><span class="ruolo-tag">${esc(RUOLI[c.ruolo].nome)}</span> ${opz.piccola ? "" : `<span class="ruolo-cosa">${esc(RUOLI[c.ruolo].cosa)}</span>`}</div></div>`}` : opz.mini ? "" : `
     <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span><span class="serie-ico" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}">${SERIE[c.serie].simbolo}</span>${liv ? `<span class="liv ${lode ? "lode" : ""}">${lode ? "30 e lode" : `Lv ${liv}`}</span>` : ""}</div>
     ${htmlEtichettaPot(info)}${info && !opz.mini && puoAscendere(c.id) ? `<span class="potenziabile ascesa-pronta" title="Al 30: può salire di rarità"><b>⬆</b><em>Ascesa</em></span>` : ""}
     ${salita && !opz.mini ? `<span class="ascesa-tag" title="Salita di rarità: era ${esc(RARITA[c.rarita].nome.toLowerCase())}">⬆</span>` : ""}

@@ -2791,6 +2791,8 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 .framm-testa { display: inline-flex; align-items: center; gap: 5px; background: var(--asfalto); border: 1px solid rgba(154, 216, 255, .45); border-radius: 999px; padding: 4px 10px; font: 700 .9rem var(--corpo); color: #9ad8ff; font-variant-numeric: tabular-nums; cursor: pointer; }
 .framm-testa span { color: var(--testo); }
 .mistero-costo { position: absolute; z-index: 6; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; font: 800 .74rem/1 var(--corpo); padding: 4px 8px; border-radius: 999px; background: rgba(8, 6, 12, .85); color: #9ad8ff; border: 1px solid rgba(154, 216, 255, .5); pointer-events: none; }
+/* 29 nov 2026: sulle carte da scoprire ora in basso ci sono ruolo e descrizione: il costo va in alto a destra, al posto del livello */
+.coperta-tocca .mistero-costo { top: 8px; right: 8px; left: auto; bottom: auto; transform: none; }
 .mistero-costo.ok { background: #9ad8ff; color: #0a1420; border-color: #fff; box-shadow: 0 0 12px rgba(154, 216, 255, .8); }
 .coperta-tocca { position: relative; }
 .framm-info { text-align: center; max-width: 420px; margin: 0 auto; } .fi-ico { font-size: 3rem; color: #9ad8ff; text-shadow: 0 0 18px rgba(154, 216, 255, .8); }
