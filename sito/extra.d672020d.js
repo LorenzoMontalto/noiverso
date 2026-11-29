@@ -621,8 +621,9 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
+  const VERSIONE = "2026-11-lv200", ARCADE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
   const NUOVE = [
+    { ico: "⬆", titolo: "Livello giocatore fino al 200", testo: "Il livello giocatore ora arriva al 200: 100 livelli nuovi, ognuno con le sue monete, una bustina epica ogni 5, una leggendaria e un titolo nuovo ogni 10 (fino a «Re del Noiverso») e una Bustina Ultra ogni 25. Dal 100 in su ogni livello costa sempre gli stessi punti. E ora i titoli del livello giocatore si vedono anche nel profilo che guardano gli amici." },
     { ico: "👾", titolo: "Nuova serie: Arcade 8-bit", testo: "15 carte pixelate da sala giochi: Giuliboss (il boss finale, anche Ultra), Ritaknight, Aurocket, Pipsfighter, Simonstro, Aliglitch e tutti gli altri. La loro sinergia è il Level up: ogni volta che una loro carta manda KO un nemico fa un level up e picchia più forte (fino a 3 level up, solo in quella battaglia). E c'è un capitolo nuovo, «Game Over», con la sua regola nella Leggenda." },
     { ico: "🪙", titolo: "Monete +50%", testo: "Con tante serie nuove servono più monete, quindi tutti i premi in monete sono aumentati del 50%: battaglie, storia e Leggenda, missioni, accessi, pass, eventi, boss, sfide con gli amici, Arena, Lunga Notte e Scalata. Per esempio una tappa della storia che dava 225 monete ora ne dà 340." },
     { ico: "🪓", titolo: "Nuova serie: Mitologia Norrena", testo: "15 carte nuove dal Nord: Odiego (anche Ultra), Thorsenè, Heimpips, Valchirita, Lokiessia, Aurofenrir e tutti gli altri. La loro sinergia è il Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico. E c'è un capitolo nuovo della storia, «Il Ragnarök», con la sua regola nella Leggenda." },
@@ -651,7 +652,7 @@ const Novita = (() => {
     if (!$("#modale").hidden || (typeof B !== "undefined" && B)) return;
     if (!(S.stats.vittorie + S.stats.sconfitte)) { S.novita = VERSIONE; return; }   // chi è appena arrivato le scopre col tutorial
     // chi aveva già visto quelle dell'Enigma vede solo il boss; chi non aveva visto le novità di prima le vede dopo queste
-    SCHEDE = S.novita === NORRENA ? NUOVE.slice(0, 2) : S.novita === SOGNI ? NUOVE.slice(0, 3) : S.novita === FOLK ? NUOVE.slice(0, 4) : S.novita === PIRATI ? NUOVE.slice(0, 5) : S.novita === BOSS ? NUOVE.slice(0, 6) : S.novita === ENIGMA ? NUOVE.slice(0, 7) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
+    SCHEDE = S.novita === ARCADE ? NUOVE.slice(0, 1) : S.novita === NORRENA ? NUOVE.slice(0, 3) : S.novita === SOGNI ? NUOVE.slice(0, 4) : S.novita === FOLK ? NUOVE.slice(0, 5) : S.novita === PIRATI ? NUOVE.slice(0, 6) : S.novita === BOSS ? NUOVE.slice(0, 7) : S.novita === ENIGMA ? NUOVE.slice(0, 8) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
     i = 0; mostra();
   }
   function mostra() {

@@ -2531,6 +2531,9 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 /* nov 2026: con una cornice il bordo sottile della rarità sparisce e la cornice prende il suo posto, sullo stesso profilo
    della carta (prima restava fuori, e negli angoli tra i due si vedeva un filo scuro) */
 .carta:has(> .cc-telaio) { border-width: 0; }
+/* nov 2026 (29): sulle olografiche l'anello bianco esterno (box-shadow 0 0 0 2px) stava sopra la cornice personalizzata
+   come un secondo bordo lilla: con una cornice resta solo l'alone, e il bordo lo fa la cornice */
+.carta.olo:has(> .cc-telaio) { box-shadow: 0 0 16px rgba(200, 110, 255, .5), 0 0 28px rgba(80, 190, 255, .3); }
 .cc-telaio.cc-neon { border-color: #39f3ff; box-shadow: inset 0 0 12px #39f3ff, 0 0 10px #39f3ff; }
 .cc-telaio.cc-ghiaccio { border-color: #d8f2ff; box-shadow: inset 0 0 14px rgba(160, 220, 255, .9); background: linear-gradient(160deg, rgba(255, 255, 255, .25), transparent 25%); }
 .cc-telaio.cc-sakura { border-color: #ff9ab8; box-shadow: inset 0 0 12px rgba(255, 154, 184, .9); }
@@ -2784,13 +2787,13 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 <script src="online.d6b0d3ac.js"></script>
 <script src="reazioni.4a0e6db8.js"></script>
 <script src="eventi.261c8688.js"></script>
-<script src="progressi.45fe1d17.js"></script>
-<script src="extra.9bf2a8b3.js"></script>
+<script src="progressi.f149e498.js"></script>
+<script src="extra.d672020d.js"></script>
 <script src="avvento.355b1396.js"></script>
 <script src="notte.d017acb8.js"></script>
 <script src="scalata.19826e99.js"></script>
 <script src="giorno.0f249344.js"></script>
-<script src="app.dcaba1fc.js"></script>
+<script src="app.4018d691.js"></script>
 <script>
   // app installabile: avvio veloce e immagini già in memoria
   if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

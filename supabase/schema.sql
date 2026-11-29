@@ -1066,6 +1066,11 @@ language sql immutable as $$
     when 'notte-1' then 'Nottambulo' when 'notte-boss' then 'Buttafuori' when 'alba-1' then 'Re della notte' when 'alba-5' then 'Signore dell''alba'
     when 'scalata-5' then 'Scalatore' when 'scalata-10' then 'Alpinista' when 'scalata-15' then 'Re della Torre' when 'scalata-20' then 'Oltre le nuvole'
     when 'leggenda-1' then 'Leggendario' when 'leggenda-15' then 'Eroe leggendario' when 'leggenda-30' then 'Leggenda vivente'
+    -- livello giocatore (29 nov 2026: mancavano, quindi questi titoli non si vedevano nel profilo per gli amici; ora fino al 200)
+    when 'giocatore-10' then 'Veterano' when 'giocatore-20' then 'Campione' when 'giocatore-30' then 'Gran Maestro' when 'giocatore-40' then 'Leggenda vivente' when 'giocatore-50' then 'Mito del Noiverso'
+    when 'giocatore-60' then 'Signore delle carte' when 'giocatore-70' then 'Imbattibile' when 'giocatore-80' then 'Leggenda del gruppo' when 'giocatore-90' then 'Semidio' when 'giocatore-100' then 'Il Numero Uno'
+    when 'giocatore-110' then 'Oltre il limite' when 'giocatore-120' then 'Fenomeno' when 'giocatore-130' then 'Eroe del Noiverso' when 'giocatore-140' then 'Titano' when 'giocatore-150' then 'Mito eterno'
+    when 'giocatore-160' then 'Collezionista supremo' when 'giocatore-170' then 'Inarrestabile' when 'giocatore-180' then 'Divinità' when 'giocatore-190' then 'Leggenda immortale' when 'giocatore-200' then 'Re del Noiverso'
   end
 $$;
 -- Il trofeo risulta davvero conquistato? Dove si può, lo verifica sui dati del server (sfide, boss, scambi) o del salvataggio.
@@ -1112,7 +1117,10 @@ begin
     when t = 'scambi-3' then (select count(*) from public.scambi where (da = u or a = u) and stato = 'accettato') >= 3
     when t = 'vivo-5' then (select count(*) from public.partite_vivo where vincitore = u and stato = 'ok') >= 5
     -- livello giocatore (nov 2026): punti Fama salvati in lv.punti; per arrivare al livello L ne servono 90·(L-1) + 5·(L-1)·(L-2)
-    when t like 'giocatore-%' then coalesce((d->'lv'->>'punti')::numeric, 0) >= 90 * (substring(t from 11)::int - 1) + 5 * (substring(t from 11)::int - 1) * (substring(t from 11)::int - 2)
+    -- fino al 100 (57.420), poi 1070 per ogni livello in più (29 nov 2026: livelli fino al 200)
+    when t like 'giocatore-%' then coalesce((d->'lv'->>'punti')::numeric, 0) >= case when substring(t from 11)::int <= 100
+      then 90 * (substring(t from 11)::int - 1) + 5 * (substring(t from 11)::int - 1) * (substring(t from 11)::int - 2)
+      else 57420 + (substring(t from 11)::int - 100) * 1070 end
     else false end;
 end $$;
 -- Il gioco gira sul dispositivo di ognuno, quindi il server controlla i salvataggi:
@@ -1279,11 +1287,13 @@ revoke all on function public.azzera_classifica() from public, anon;
 grant execute on function public.azzera_classifica() to authenticated;
 
 -- Livello giocatore (nov 2026) dai punti Fama del salvataggio: per arrivare al livello L servono 90·(L-1) + 5·(L-1)·(L-2) punti.
--- Con n = L-1: 5n² + 85n ≤ punti  →  n = parte intera di (-85 + √(7225 + 20·punti)) / 10. Massimo 100.
+-- Con n = L-1: 5n² + 85n ≤ punti  →  n = parte intera di (-85 + √(7225 + 20·punti)) / 10, fino al 100.
+-- 29 nov 2026: dal 100 (57.420 punti) in su ogni livello costa 1070 punti, fino al 200.
 create or replace function public.livello_giocatore(d jsonb) returns integer
 language sql immutable as $$
-  select least(100, greatest(1, floor((-85 + sqrt(7225 + 20 * greatest(0, coalesce(
-    case when d->'lv'->>'punti' ~ '^[0-9]+(\.[0-9]+)?$' then (d->'lv'->>'punti')::numeric end, 0)))) / 10)::int + 1))
+  select case when p >= 57420 then least(200, 100 + floor((p - 57420) / 1070)::int)
+    else least(100, greatest(1, floor((-85 + sqrt(7225 + 20 * p)) / 10)::int + 1)) end
+  from (select greatest(0, coalesce(case when d->'lv'->>'punti' ~ '^[0-9]+(\.[0-9]+)?$' then (d->'lv'->>'punti')::numeric end, 0)) as p) x
 $$;
 
 -- nov 2026: cosmetico scelto, solo se risulta sbloccato nel salvataggio
@@ -1834,6 +1844,6 @@ grant execute on function public.registra_enigma(date, integer), public.classifi
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '96a9fa50ae'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select 'e13a1933f6'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE
