@@ -101,7 +101,7 @@ const SINERGIE_BASE = {
   // Mitologia Norrena: Valhalla. Quando una loro carta va KO colpisce un'ultima volta il nemico in campo (v% dei suoi PV massimi).
   norrena: { tipo: "valhalla", v2: 5, v3: 9, v5: 12, testo: v => `Valhalla: quando una loro carta va KO, colpisce un'ultima volta il nemico in campo togliendogli PV pari al ${v}% dei propri PV massimi` },
   // Arcade 8-bit: level up. Quando una loro carta manda KO un nemico sale di livello: +v% attacco, fino a 3 livelli (resta finché è in battaglia).
-  arcade: { tipo: "livello", v2: 14, v3: 22, v5: 34, testo: v => `level up: quando una loro carta manda KO un nemico sale di livello e fa +${v}% di danni in più per ogni livello, fino a 3 livelli` },
+  arcade: { tipo: "livello", v2: 14, v3: 22, v5: 34, testo: v => `level up: quando una loro carta manda KO un nemico fa un level up e fa +${v}% di danni in più per ogni level up, fino a 3 level up (valgono solo in quella battaglia)` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -550,7 +550,7 @@ class Battaglia {
     // Esempio: v = 10, dopo due KO la carta fa +20% di danni.
     if (koFatto && a.sin && a.sin.livello && a.pv > 0 && (a.livelli || 0) < 3) {
       a.livelli = (a.livelli || 0) + 1;
-      this._log(`Level up! ${a.c.nome} sale al livello ${a.livelli + 1}: +${a.livelli * a.sin.livello}% di danni.`, { lato: l, anim: "potenzia", su: l });
+      this._log(`Level up! ${a.c.nome} (${a.livelli} di 3): +${a.livelli * a.sin.livello}% di danni.`, { lato: l, anim: "potenzia", su: l });
     }
     if (!e.tipo) return;
     if (SUL_BERSAGLIO.includes(e.tipo)) { if (colpito && d.pv > 0) this._effettoBersaglio(l, a, d, e); }
