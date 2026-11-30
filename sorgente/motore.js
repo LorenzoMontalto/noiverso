@@ -114,6 +114,9 @@ const SINERGIE_BASE = {
   // Rick & Morty: varianti. Dopo un attacco che va a segno, v% di probabilità che una variante della carta arrivi da un
   // altro universo e colpisca ancora con metà della forza. Esempio: v = 50, attacco da 200 → una volta su due altri 100 danni.
   rickmorty: { tipo: "varianti", v2: 22, v3: 38, v5: 52, testo: v => `varianti: dopo un loro attacco, il ${v}% delle volte arriva una loro variante da un altro universo e colpisce ancora con metà della forza` },
+  // SpongeBob: bolle. Dopo un loro attacco che va a segno, v% di probabilità che il nemico resti chiuso in una bolla:
+  // il suo prossimo attacco fa metà dei danni (poi la bolla scoppia). Esempio: v = 20, il nemico fa 200 → 1 volta su 5 il colpo dopo fa 100.
+  spongebob: { tipo: "bolle", v2: 10, v3: 15, v5: 22, testo: v => `bolle: dopo un loro attacco, il ${v}% delle volte il nemico resta chiuso in una bolla e il suo prossimo attacco fa metà dei danni` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -268,6 +271,7 @@ class Battaglia {
         else if (s.tipo === "radiazioni") x.sin.radiazioni = s.val;
         else if (s.tipo === "regali") x.sin.regali = s.val;
         else if (s.tipo === "varianti") x.sin.varianti = s.val;
+        else if (s.tipo === "bolle") x.sin.bolle = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -408,6 +412,7 @@ class Battaglia {
     if (d.sin && d.sin.sopravvive && d.pv < d.pvMax * .35) dmg *= 1 - d.sin.sopravvive / 100;   // sinergia Apocalisse
     if (a.pronta && a.sin && a.sin.duello) dmg *= 1 + a.sin.duello / 100;   // sinergia Far West: estrazione rapida
     if (d.carica) dmg *= 0.7;
+    if (a.bolla) dmg *= 0.5;   // SpongeBob: chiuso in una bolla, il colpo arriva smorzato
     return { danno: Math.max(1, Math.round(dmg)), crit, stile, parato };
   }
 
@@ -467,7 +472,7 @@ class Battaglia {
   _cambia(l, i) {
     const L = this.lati[l], fuori = this.attivo(l);
     if (i === L.attivo || !L.squadra[i] || L.squadra[i].pv <= 0) return;
-    fuori.stordito = false; fuori.carica = false; fuori.nebbia = false; fuori.carica_el = 0;
+    fuori.stordito = false; fuori.carica = false; fuori.nebbia = false; fuori.carica_el = 0; fuori.bolla = false;
     L.attivo = i;
     const dentro = this.attivo(l);
     dentro.usata = true;
@@ -556,6 +561,11 @@ class Battaglia {
         this._log(`Una variante di ${a.c.nome} arriva da un altro universo e colpisce ancora: ${extra} danni!`, { lato: l, colpo: 1 - l, danno: extra, stile: a.c.stile });
         if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
       }
+      // SpongeBob (sinergia e regola della Leggenda): il nemico resta chiuso in una bolla, il suo prossimo attacco fa metà danni
+      if (a.sin && a.sin.bolle && totale > 0 && d.pv > 0 && a.pv > 0 && !d.bolla && this.rng() < a.sin.bolle / 100) {
+        d.bolla = true;
+        this._log(`${d.c.nome} resta chiuso in una bolla: il suo prossimo attacco farà metà dei danni!`, { lato: l, anim: "debole", su: 1 - l });
+      }
       // graffito Vampiro: chi colpisce recupera una parte dei danni fatti (una volta per mossa, anche con più colpi)
       const vamp = this.gv(l, "vampiro");
       if (vamp && totale > 0 && a.pv > 0 && a.pv < a.pvMax) { this._log(`Graffito Vampiro: ${a.c.nome} succhia un po' di energia vitale.`, { lato: l, graffito: "vampiro" }); this._cura(l, a, Math.max(1, Math.round(totale * vamp / 100))); }
@@ -584,6 +594,7 @@ class Battaglia {
     }
     // Arcade 8-bit (sinergia e regola della Leggenda): level up, chi manda KO un nemico sale di livello (al massimo 3).
     // Esempio: v = 10, dopo due KO la carta fa +20% di danni.
+    if (a.bolla && m.pot > 0) { a.bolla = false; this._log(`La bolla di ${a.c.nome} scoppia.`, { lato: l }); }
     if (koFatto && a.sin && a.sin.livello && a.pv > 0 && (a.livelli || 0) < 3) {
       a.livelli = (a.livelli || 0) + 1;
       this._log(`Level up! ${a.c.nome} (${a.livelli} di 3): +${a.livelli * a.sin.livello}% di danni.`, { lato: l, anim: "potenzia", su: l });

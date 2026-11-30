@@ -632,7 +632,25 @@ const STORIA = [
       { titolo: "Il vuoto tra gli universi", nemici: ["vikyvoid", "alice9000", "diesquanch", "pippoopy", "seneseeks"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "vikyvoid", frase: "Qui non c'è niente. Né sopra, né sotto, né una strada per tornare. Tranne me." },
       { titolo: "La cittadella degli scienziati", boss: true, nemici: ["simorty", "rickollo", "diesquanch", "vikyvoid", "alice9000"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "simorty", frase: "Lo so, lo so: dovrei avere paura. Ce l'ho. Ma ci sono cento di me dietro di me, e loro no.", vittoria: "Simorty abbassa la guardia e scoppia a ridere, Rickollo sbuffa e ti lancia un intruglio verde: «Bevi, ti riporta a casa. Forse». Lo bevi, il multiverso gira come una trottola… e quando smette, nella tua mano c'è un mappamondo di vetro che non riflette la cittadella… ma mondi diversi." }
+        parla: "simorty", frase: "Lo so, lo so: dovrei avere paura. Ce l'ho. Ma ci sono cento di me dietro di me, e loro no.", vittoria: "Simorty abbassa la guardia e scoppia a ridere, Rickollo sbuffa e ti lancia un intruglio verde: «Bevi, ti riporta a casa. Forse». Lo bevi, il multiverso gira come una trottola… e quando smette sei sott'acqua. Respiri lo stesso: sei chiuso in una bolla gigante che scende piano piano verso il fondo del mare." }
+    ],
+  },
+  {
+    id: "c40", campo: "pioggia", titolo: "Il fondale", serie: "spongebob", colore: "#ffd93b", simbolo: "🧽",
+    intro: "La bolla ti posa sulla sabbia, tra coralli e alghe che ondeggiano. Quaggiù c'è una città intera: una palestra, un centro commerciale, un ristorante che profuma di panini, un laboratorio sotto una cupola di vetro e perfino una scuola guida. E ci sono i tuoi amici, con chele, pinne e conchiglie.",
+    tappe: [
+      { titolo: "La palestra sul fondale", nemici: ["maurilarry", "simokrabs", "giulperla", "tizigary", "pipsman"], liv: [1, 1], abilita: 0.9, monete: 350,
+        parla: "maurilarry", frase: "Prima di combattere, venti flessioni. Dopo, altre venti. Tu intanto scaldati… se ce la fai." },
+      { titolo: "Il centro commerciale", nemici: ["giulperla", "pipsman", "senedoodle", "vikyplankton", "squillollo"], liv: [1, 1], abilita: 0.92, monete: 360,
+        parla: "giulperla", frase: "Ci sono i saldi e tu mi stai in mezzo. Spostati, o ti metto nel carrello." },
+      { titolo: "La cassa del ristorante", nemici: ["simokrabs", "squillollo", "vikyplankton", "diegobass", "senedoodle"], liv: [1, 1], abilita: 0.93, monete: 370, bustina: "epica",
+        parla: "simokrabs", frase: "Vuoi passare? Va bene. Sono dieci monete. Più la mancia. Più la battaglia." },
+      { titolo: "Il laboratorio sotto la cupola", nemici: ["alessandy", "auraren", "vikyplankton", "maurilarry", "senedoodle"], liv: [1, 1], abilita: 0.94, monete: 380,
+        parla: "alessandy", frase: "Questo esperimento è delicato. Tu invece no: perfetto per i test di resistenza." },
+      { titolo: "La nave fantasma", nemici: ["ludolandese", "diegobass", "auraren", "alessandy", "squillollo"], liv: [1, 1], abilita: 0.95, monete: 390,
+        parla: "ludolandese", frase: "Questa nave affonda da cent'anni e non tocca mai il fondo. Proprio come te tra poco." },
+      { titolo: "La scuola guida degli abissi", boss: true, nemici: ["ritapuff", "sponalice", "samtrick", "ludolandese", "diegobass"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
+        parla: "ritapuff", frase: "Cintura allacciata, specchietti a posto, mani sul volante. Bene. Adesso ti boccio.", vittoria: "Ritapuff si sgonfia di colpo e ti firma il foglio rosa, SponAlice ti mette in mano un panino incartato «per il viaggio» e Samtrick ti saluta con la pizza. Apri l'incarto… e al posto del panino c'è un mappamondo di vetro che non riflette il mare… ma mondi diversi." }
     ],
   },
   {

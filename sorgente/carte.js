@@ -38,6 +38,7 @@ const SERIE = {
   alieni: { nome: "Invasione Aliena", colore: "#7dff5a", simbolo: "🛸", desc: "Anni '50, una tranquilla cittadina di provincia, e all'improvviso il cielo si riempie di dischi volanti. I tuoi amici sono diventati i protagonisti di un vecchio film di fantascienza: marziani, robot di latta, cervelli giganti, formiche atomiche, scienziati pazzi e piloti col jetpack. Attenti alle radiazioni." },
   natale: { nome: "Natale", colore: "#d8283a", simbolo: "🎄", desc: "Neve, lucine, camini e regali: i tuoi amici sono diventati i personaggi del Natale. Babbo Natale con la sua slitta, la regina delle nevi, il Krampus, la Befana, le renne, gli elfi della fabbrica dei giocattoli e il vecchio tirchio che odia le feste. E sotto l'albero c'è sempre un regalo." },
   rickmorty: { nome: "Rick & Morty", colore: "#97ce4c", simbolo: "🧪", desc: "Scienziati geniali e un po' pazzi, nipoti trascinati in avventure assurde e creature da mille universi diversi: i tuoi amici saltano da una dimensione all'altra. E ogni tanto, da un altro universo, arriva una loro variante a dare una mano." },
+  spongebob: { nome: "SpongeBob", colore: "#ffd93b", simbolo: "🧽", desc: "Una città in fondo al mare, tra coralli, alghe e bolle: i tuoi amici cucinano, fanno shopping, suonano, si allenano e combinano disastri sott'acqua. E chi gli sta davanti rischia di restare chiuso in una bolla." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1099,6 +1100,37 @@ const CARTE = [
     mosse: [m("Spada Laser", 0, 28), m("Grido del Gladiatore", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Arena Galattica", 5, 13, { colpi: 6 })] },
   { id: "giulitron", nome: "Giuli-Tron", serie: "rickmorty", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La ballerina robot: tutù al neon, articolazioni cromate e piroette così veloci che i colpi non riescono a prenderla.",
     mosse: [m("Piroetta Robotica", 0, 26), m("Passo di Danza", 2, 0, { eff: { tipo: "nebbia" } }), m("Gran Finale Cromato", 5, 76)] },
+  // ---------------- SpongeBob (nov 2026, foto di Lorenzo) ----------------
+  { id: "ritapuff", nome: "Ritapuff", serie: "spongebob", rarita: "leggendaria", stile: "DIF", ruolo: "difensore", frase: "L'istruttrice di guida del fondale: occhiali, fiocco rosso e una pazienza che finisce al primo semaforo. Quando si spaventa si gonfia come un pallone, e allora non la sposta più nessuno.",
+    mosse: [m("Paletta dello Stop", 0, 32), m("Si Gonfia", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Esame Bocciato", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "sponalice", nome: "SponAlice", serie: "spongebob", rarita: "leggendaria", stile: "VEL", ruolo: "capo", frase: "La cuoca più allegra del fondale: spatola in una mano, panino fumante nell'altra e un sorriso che non si spegne mai. Ai fornelli non la batte nessuno, e in battaglia nemmeno.",
+    mosse: [m("Colpo di Spatola", 0, 32), m("Panino Perfetto", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Servizio Lampo", 5, 16, { colpi: 6 })] },
+  { id: "samtrick", nome: "Samtrick", serie: "spongebob", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "La stella marina più rilassata del mare: costume a fiori, una fetta di pizza sempre in mano e zero pensieri in testa. Ma quando si alza, travolge tutto quello che trova.",
+    mosse: [m("Stellata", 0, 34), m("Pausa Pizza", 2, 0, { eff: { tipo: "cura", val: 35 } }), m("Schianto a Stella", 5, 98)] },
+  { id: "ludolandese", nome: "Ludolandese", serie: "spongebob", rarita: "epica", stile: "FOR", ruolo: "stregone", frase: "Il capitano fantasma dei sette mari: barba di fiamme verdi, sciabola ricurva e una risata che fa gelare il sangue a ogni marinaio.",
+    mosse: [m("Sciabola Spettrale", 0, 30), m("Maledizione Verde", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Nave Fantasma", 5, 88)] },
+  { id: "auraren", nome: "Auraren", serie: "spongebob", rarita: "epica", stile: "DIF", ruolo: "stratega", frase: "Il cervello elettronico del laboratorio: vive dentro uno schermo, fa i conti più veloce di chiunque e tiene d'occhio ogni piano segreto della città.",
+    mosse: [m("Scarica Elettrica", 0, 28), m("Ricalcolo", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Piano Perfetto", 5, 86)] },
+  { id: "alessandy", nome: "Alessandy", serie: "spongebob", rarita: "epica", stile: "VEL", ruolo: "tiratore", frase: "La scienziata subacquea: casco di vetro, tuta da esploratrice e un fucile a bolle sempre carico. In fondo al mare è la più tosta di tutti.",
+    mosse: [m("Raggio a Bolle", 0, 30, { penetra: 15 }), m("Bolla d'Aria", 2, 0, { eff: { tipo: "nebbia" } }), m("Esperimento Sottomarino", 5, 88, { penetra: 20 })] },
+  { id: "diegobass", nome: "Diegobass", serie: "spongebob", rarita: "epica", stile: "DIF", ruolo: "guaritore", frase: "L'ispettore dei panini: lente d'ingrandimento, cartellina dei voti e uno stomaco senza fondo. Assaggia tutto, e quello che gli piace finisce in un boccone.",
+    mosse: [m("Pancionata", 0, 28), m("Assaggio", 2, 0, { eff: { tipo: "cura", val: 35 } }), m("Voto Finale", 5, 84, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "squillollo", nome: "Squillollo", serie: "spongebob", rarita: "rara", stile: "VEL", ruolo: "imprevedibile", frase: "L'artista incompreso del fondale: basco rosso, clarinetto sempre in mano e un concerto che nessuno ha chiesto. Più suona, più gli altri scappano.",
+    mosse: [m("Nota Stonata", 0, 26), m("Assolo Infinito", 2, 20, { eff: { tipo: "stordisci", val: 25 } }), m("Concerto per Nessuno", 5, 13, { colpi: 6 })] },
+  { id: "maurilarry", nome: "Maurilarry", serie: "spongebob", rarita: "rara", stile: "FOR", ruolo: "picchiatore", frase: "L'aragosta della palestra sul fondale: chele enormi, catena d'oro e frullato di proteine marine. Ogni scusa è buona per mostrare i muscoli.",
+    mosse: [m("Chela Gigante", 0, 30), m("Serie di Flessioni", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Sollevamento Pesi", 5, 80)] },
+  { id: "senedoodle", nome: "Senedoodle", serie: "spongebob", rarita: "rara", stile: "DIF", ruolo: "stregone", frase: "Lo scarabocchio che ha preso vita: disegnato a matita, mezzo cancellato e con un piano di distruzione scritto in stampatello. Tutto quello che disegna si mette a muoversi.",
+    mosse: [m("Colpo di Matita", 0, 28), m("Gomma Magica", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Scarabocchio Vivente", 5, 80)] },
+  { id: "vikyplankton", nome: "Vikyplankton", serie: "spongebob", rarita: "rara", stile: "FOR", ruolo: "stratega", frase: "La piccolissima genia del male: dentro il suo robot gigante sembra enorme, fuori sta nel palmo di una mano. Ogni giorno ha un piano nuovo per conquistare il fondale, e non si arrende mai.",
+    mosse: [m("Pugno del Robot", 0, 28), m("Piano Malvagio", 0, 0, { eff: { tipo: "energia", val: 2 } }), m("Robot Gigante", 5, 80)] },
+  { id: "simokrabs", nome: "Simokrabs", serie: "spongebob", rarita: "comune", stile: "DIF", ruolo: "tank", frase: "Il granchio che conta le monete: chele rosse, cassa sempre aperta e un amore per i soldi che non finisce mai. Un centesimo perso per lui è una tragedia.",
+    mosse: [m("Chela Tirchia", 0, 26), m("Guscio Duro", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Pioggia di Monete", 5, 76)] },
+  { id: "giulperla", nome: "Giulperla", serie: "spongebob", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La balena della moda: borse firmate, occhiali a cuore e il centro commerciale come seconda casa. Grande grande, ma quando ci sono i saldi è più veloce di tutti.",
+    mosse: [m("Colpo di Borsetta", 0, 26), m("Saldi!", 2, 0, { eff: { tipo: "nebbia" } }), m("Shopping Sfrenato", 5, 76)] },
+  { id: "tizigary", nome: "Tizigary", serie: "spongebob", rarita: "comune", stile: "VEL", ruolo: "assassino", frase: "La lumaca sullo skateboard: guscio a spirale, occhi lunghi e un sorrisetto furbo. Dicono che le lumache siano lente: lui non l'ha mai saputo.",
+    mosse: [m("Colpo di Guscio", 0, 26), m("Bava Scivolosa", 2, 20, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Trick sullo Skate", 5, 76)] },
+  { id: "pipsman", nome: "Pipsman", serie: "spongebob", rarita: "comune", stile: "FOR", ruolo: "capo", frase: "Il supereroe del fondale: mantello viola, cintura con l'ancora e un esercito di cattivi da sistemare. Che poi i cattivi scappino sempre, è un altro discorso.",
+    mosse: [m("Pugno Eroico", 0, 26), m("Chiamata all'Azione", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Squadra degli Eroi", 5, 13, { colpi: 6 })] },
 ];
 
 
@@ -1207,6 +1239,9 @@ const PERSONE = {
   // Rick & Morty
   simorty: "Simone", rickollo: "Lorenzo", diesquanch: "Diego", pippoopy: "Pips", seneseeks: "Senè", alice9000: "Alice", vikyvoid: "Viky",
   samuzilla: "Samuele", tiziuccello: "Tiziano", aurorsummer: "Aurora", alenessia: "Alessia", ritellite: "Rita", maurizord: "Maurizio", ludonator: "Ludovico", giulitron: "Giulia",
+  // SpongeBob
+  ritapuff: "Rita", sponalice: "Alice", samtrick: "Samuele", ludolandese: "Ludovico", auraren: "Aurora", alessandy: "Alessia", diegobass: "Diego",
+  squillollo: "Lorenzo", maurilarry: "Maurizio", senedoodle: "Senè", vikyplankton: "Viky", simokrabs: "Simone", giulperla: "Giulia", tizigary: "Tiziano", pipsman: "Pips",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1221,7 +1256,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {
