@@ -111,6 +111,9 @@ const SINERGIE_BASE = {
   // Natale: regali. A fine turno, v% di probabilità che la loro carta in campo trovi un regalo sotto l'albero:
   // +1 energia alla squadra e cura il 10% dei PV. Esempio: v = 40 → in media 2 regali ogni 5 turni.
   natale: { tipo: "regali", v2: 15, v3: 25, v5: 40, testo: v => `regali: a fine turno, il ${v}% delle volte la loro carta in campo trova un regalo sotto l'albero: +1 energia e cura il 10% dei PV` },
+  // Rick & Morty: varianti. Dopo un attacco che va a segno, v% di probabilità che una variante della carta arrivi da un
+  // altro universo e colpisca ancora con metà della forza. Esempio: v = 50, attacco da 200 → una volta su due altri 100 danni.
+  rickmorty: { tipo: "varianti", v2: 22, v3: 38, v5: 52, testo: v => `varianti: dopo un loro attacco, il ${v}% delle volte arriva una loro variante da un altro universo e colpisce ancora con metà della forza` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -264,6 +267,7 @@ class Battaglia {
         else if (s.tipo === "bis") x.sin.bis = s.val;
         else if (s.tipo === "radiazioni") x.sin.radiazioni = s.val;
         else if (s.tipo === "regali") x.sin.regali = s.val;
+        else if (s.tipo === "varianti") x.sin.varianti = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -543,6 +547,13 @@ class Battaglia {
         const r = this.calcolaDanno(l, a, d, m, true), dmg = Math.max(1, Math.round(r.danno / 2));
         d.pv = Math.max(0, d.pv - dmg); totale += dmg;
         this._log(`Scopa! ${a.c.nome} rilancia: ${d.c.nome} perde altri ${dmg} PV.`, { lato: l, colpo: 1 - l, danno: dmg, stile: a.c.stile, efficace: r.stile });
+        if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
+      }
+      // Rick & Morty (sinergia e regola della Leggenda): una variante da un altro universo colpisce ancora a metà forza
+      if (a.sin && a.sin.varianti && totale > 0 && d.pv > 0 && a.pv > 0 && this.rng() < a.sin.varianti / 100) {
+        const extra = Math.max(1, Math.round(totale / 2));
+        d.pv = Math.max(0, d.pv - extra); totale += extra;
+        this._log(`Una variante di ${a.c.nome} arriva da un altro universo e colpisce ancora: ${extra} danni!`, { lato: l, colpo: 1 - l, danno: extra, stile: a.c.stile });
         if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
       }
       // graffito Vampiro: chi colpisce recupera una parte dei danni fatti (una volta per mossa, anche con più colpi)

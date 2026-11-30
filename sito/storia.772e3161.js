@@ -614,7 +614,25 @@ const STORIA = [
       { titolo: "Il palazzo di ghiaccio", nemici: ["nevalessia", "simokrampus", "giulifana", "diegorenna", "aurocometa"], liv: [1, 1], abilita: 0.95, monete: 380,
         parla: "nevalessia", frase: "La lista dei bambini buoni? L'ho congelata io. Ci sei anche tu… o almeno c'eri." },
       { titolo: "Il Polo Nord", boss: true, nemici: ["babbolollo", "nevalessia", "simokrampus", "diegorenna", "schiaccialudo"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
-        parla: "babbolollo", frase: "Oh oh oh! Sei arrivato fin qui per la lista? Prima vediamo se sei stato buono… sul campo.", vittoria: "Babbo Lollo scoppia a ridere, ti stringe la mano e ti mette nel sacco un regalo incartato d'oro: «Questo l'avevo preparato per te da un pezzo». Lo scarti sotto l'albero più grande del Polo Nord: dentro c'è un mappamondo di vetro che non riflette la neve… ma mondi diversi." }
+        parla: "babbolollo", frase: "Oh oh oh! Sei arrivato fin qui per la lista? Prima vediamo se sei stato buono… sul campo.", vittoria: "Babbo Lollo scoppia a ridere, ti stringe la mano e ti mette nel sacco un regalo incartato d'oro: «Questo l'avevo preparato per te da un pezzo». Lo scarti sotto l'albero più grande del Polo Nord: dentro c'è un telecomando strano, pieno di tasti numerati. Ne premi uno a caso… e l'aria davanti a te si strappa come un foglio di carta." }
+    ],
+  },
+  {
+    id: "c39", campo: "notte", titolo: "Il Multiverso", serie: "rickmorty", colore: "#97ce4c", simbolo: "🧪",
+    intro: "Lo strappo nell'aria ti porta fuori dal tuo universo. Dall'altra parte ce ne sono infiniti: uno pieno di robot, uno di mostri giganti, uno dove si fa festa da sempre e uno fatto solo di vuoto. In ognuno ci sono i tuoi amici, ma non proprio loro: versioni strane, geniali e un po' matte. Per tornare a casa devi arrivare alla cittadella degli scienziati, al centro di tutto.",
+    tappe: [
+      { titolo: "L'universo dei robot", nemici: ["giulitron", "maurizord", "ritellite", "ludonator", "aurorsummer"], liv: [1, 1], abilita: 0.9, monete: 340,
+        parla: "maurizord", frase: "Analisi completata: tu non sei un robot. Errore. Correggo." },
+      { titolo: "L'universo dei mostri", nemici: ["samuzilla", "alenessia", "maurizord", "giulitron", "ritellite"], liv: [1, 1], abilita: 0.92, monete: 350,
+        parla: "samuzilla", frase: "In questo universo sono io il più grande. Anche il più simpatico, se mi lasci distruggere un palazzo." },
+      { titolo: "Il garage del laboratorio", nemici: ["tiziuccello", "aurorsummer", "samuzilla", "ludonator", "alenessia"], liv: [1, 1], abilita: 0.93, monete: 360, bustina: "epica",
+        parla: "aurorsummer", frase: "Tranquillo, non ho bisogno che qualcuno mi salvi. Tu invece forse sì." },
+      { titolo: "La festa intergalattica", nemici: ["pippoopy", "seneseeks", "tiziuccello", "alenessia", "aurorsummer"], liv: [1, 1], abilita: 0.94, monete: 370,
+        parla: "pippoopy", frase: "Benvenuto, benvenuto! Prego, si accomodi: la festa è appena cominciata, e anche la battaglia." },
+      { titolo: "Il vuoto tra gli universi", nemici: ["vikyvoid", "alice9000", "diesquanch", "pippoopy", "seneseeks"], liv: [1, 1], abilita: 0.95, monete: 380,
+        parla: "vikyvoid", frase: "Qui non c'è niente. Né sopra, né sotto, né una strada per tornare. Tranne me." },
+      { titolo: "La cittadella degli scienziati", boss: true, nemici: ["simorty", "rickollo", "diesquanch", "vikyvoid", "alice9000"], liv: [1, 1], abilita: 0.97, monete: 680, bustina: "leggendaria",
+        parla: "simorty", frase: "Lo so, lo so: dovrei avere paura. Ce l'ho. Ma ci sono cento di me dietro di me, e loro no.", vittoria: "Simorty abbassa la guardia e scoppia a ridere, Rickollo sbuffa e ti lancia un intruglio verde: «Bevi, ti riporta a casa. Forse». Lo bevi, il multiverso gira come una trottola… e quando smette, nella tua mano c'è un mappamondo di vetro che non riflette la cittadella… ma mondi diversi." }
     ],
   },
   {

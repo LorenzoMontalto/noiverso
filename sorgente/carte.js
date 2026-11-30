@@ -37,6 +37,7 @@ const SERIE = {
   commedia: { nome: "Commedia dell'Arte", colore: "#e8b04a", simbolo: "🎭", desc: "Si apre il sipario: i tuoi amici sono diventati le maschere del teatro italiano. Arlecchino, Pulcinella, Colombina, Pantalone, Balanzone e tutta la compagnia, tra bastonate, inganni, serenate e innamorati. E quando la scena riesce bene, il pubblico chiede il bis." },
   alieni: { nome: "Invasione Aliena", colore: "#7dff5a", simbolo: "🛸", desc: "Anni '50, una tranquilla cittadina di provincia, e all'improvviso il cielo si riempie di dischi volanti. I tuoi amici sono diventati i protagonisti di un vecchio film di fantascienza: marziani, robot di latta, cervelli giganti, formiche atomiche, scienziati pazzi e piloti col jetpack. Attenti alle radiazioni." },
   natale: { nome: "Natale", colore: "#d8283a", simbolo: "🎄", desc: "Neve, lucine, camini e regali: i tuoi amici sono diventati i personaggi del Natale. Babbo Natale con la sua slitta, la regina delle nevi, il Krampus, la Befana, le renne, gli elfi della fabbrica dei giocattoli e il vecchio tirchio che odia le feste. E sotto l'albero c'è sempre un regalo." },
+  rickmorty: { nome: "Rick & Morty", colore: "#97ce4c", simbolo: "🧪", desc: "Scienziati geniali e un po' pazzi, nipoti trascinati in avventure assurde e creature da mille universi diversi: i tuoi amici saltano da una dimensione all'altra. E ogni tanto, da un altro universo, arriva una loro variante a dare una mano." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1067,6 +1068,37 @@ const CARTE = [
     mosse: [m("Piroetta", 0, 26), m("Lama sul Ghiaccio", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Trottola", 5, 13, { colpi: 6 })] },
   { id: "fioccoviky", nome: "Fioccoviky", serie: "natale", rarita: "comune", stile: "FOR", ruolo: "stregone", frase: "Lo spirito della neve: comanda i fiocchi, e quando si arrabbia arriva la tormenta.",
     mosse: [m("Fiocco Tagliente", 0, 26), m("Gelata", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Tormenta", 5, 13, { colpi: 6 })] },
+  // ---------------- Rick & Morty (nov 2026, foto di Lorenzo) ----------------
+  { id: "simorty", nome: "Simorty", serie: "rickmorty", rarita: "leggendaria", stile: "VEL", ruolo: "capo", frase: "Il ragazzo trascinato in mille avventure tra le dimensioni: ha paura di tutto, ma alla fine è sempre lui a salvare la situazione. E di Simorty, nel multiverso, ce ne sono a centinaia.",
+    mosse: [m("Calcio nel Vuoto", 0, 32), m("Esercito di Simorty", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Il Più Coraggioso del Multiverso", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "rickollo", nome: "Rickollo", serie: "rickmorty", rarita: "leggendaria", stile: "DIF", ruolo: "stregone", frase: "Lo scienziato più geniale (e più cinico) di tutti gli universi: camice macchiato, pistola a raggi in una mano e un intruglio verde fosforescente nell'altra.",
+    mosse: [m("Pistola a Raggi", 0, 32), m("Intruglio Verde", 2, 26, { eff: { tipo: "indebolisci", val: 35, turni: 2 } }), m("Esperimento Proibito", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "diesquanch", nome: "Diesquanch", serie: "rickmorty", rarita: "leggendaria", stile: "FOR", ruolo: "picchiatore", frase: "Il gattone alieno festaiolo: artigli lunghissimi, pelo arancione a strisce e una carica che quando si scatena non la ferma nessuno.",
+    mosse: [m("Graffio Felino", 0, 34), m("Ruggito Cosmico", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Artigli Infiniti", 5, 98)] },
+  { id: "pippoopy", nome: "Pippoopy", serie: "rickmorty", rarita: "epica", stile: "VEL", ruolo: "imprevedibile", frase: "Il gentiluomo giallo col cilindro e il bastone: elegantissimo, gentilissimo, sempre sul tappeto rosso. Nessuno si ricorda da quando è nel gruppo, ma c'è sempre stato.",
+    mosse: [m("Colpo di Bastone", 0, 28), m("Inchino Elegante", 2, 22, { eff: { tipo: "stordisci", val: 30 } }), m("Festa a Sorpresa", 5, 14, { colpi: 6 })] },
+  { id: "seneseeks", nome: "Seneseeks", serie: "rickmorty", rarita: "epica", stile: "DIF", ruolo: "stratega", frase: "L'aiutante blu che esce dalla scatola: nasce per fare un favore, e non si ferma finché non l'ha fatto. Se serve, ne chiama altri dieci.",
+    mosse: [m("Pacca sulla Spalla", 0, 28), m("Pronto ad Aiutare", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Missione Compiuta", 5, 86)] },
+  { id: "alice9000", nome: "Alice-9000", serie: "rickmorty", rarita: "epica", stile: "VEL", ruolo: "tiratore", frase: "L'androide scienziata del laboratorio: occhi azzurri luminosi, scanner in mano, e un raggio che ti radiografa prima ancora che tu ti muova.",
+    mosse: [m("Laser Oculare", 0, 30, { penetra: 15 }), m("Scansione", 2, 0, { eff: { tipo: "nebbia" } }), m("Protocollo 9000", 5, 88, { penetra: 20 })] },
+  { id: "vikyvoid", nome: "Vikyvoid", serie: "rickmorty", rarita: "epica", stile: "FOR", ruolo: "stregone", frase: "La signora del vuoto tra gli universi: tiene una galassia nel palmo della mano e con un gesto ti risucchia in un buco nero.",
+    mosse: [m("Tocco del Vuoto", 0, 30), m("Buco Nero", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Collasso Stellare", 5, 88)] },
+  { id: "samuzilla", nome: "Samuzilla", serie: "rickmorty", rarita: "rara", stile: "DIF", ruolo: "tank", frase: "Il lucertolone gigante di una dimensione di mostri: squame verdi, artigli enormi e un sorriso stampato in faccia mentre distrugge la città.",
+    mosse: [m("Codata", 0, 28), m("Pelle di Squame", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Ruggito Atomico", 5, 80)] },
+  { id: "tiziuccello", nome: "Tiziuccello", serie: "rickmorty", rarita: "rara", stile: "FOR", ruolo: "assassino", frase: "Il guerriero alato: piume, armatura e lo sguardo serio di chi ha combattuto in cento guerre spaziali. Parla poco, colpisce forte.",
+    mosse: [m("Artiglio Alato", 0, 30), m("Volo Radente", 2, 0, { eff: { tipo: "nebbia" } }), m("Lama di Piume", 5, 82)] },
+  { id: "aurorsummer", nome: "Aurorsummer", serie: "rickmorty", rarita: "rara", stile: "VEL", ruolo: "schivatore", frase: "La sorella grande ribelle: giubbotto rosa, blaster in mano e nessuna voglia di farsi salvare. I mostri alle spalle? Li ha già sistemati lei.",
+    mosse: [m("Colpo di Blaster", 0, 28), m("Scatto Ribelle", 2, 0, { eff: { tipo: "nebbia" } }), m("Fuoco a Volontà", 5, 80)] },
+  { id: "alenessia", nome: "Alenessia", serie: "rickmorty", rarita: "rara", stile: "DIF", ruolo: "guaritore", frase: "La regina aliena dei tentacoli: seduta sul trono, comanda un pianeta intero con il pensiero, e tutti i suoi sudditi la adorano.",
+    mosse: [m("Tentacolata", 0, 26), m("Mente Comune", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Regina dell'Alveare", 5, 80, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "ritellite", nome: "Ritellite", serie: "rickmorty", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "La ragazza satellite: pannelli solari al posto delle ali, antenne in testa, e dall'orbita vede tutto quello che succede sotto.",
+    mosse: [m("Segnale Disturbato", 0, 26), m("Pannelli Solari", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Raggio dall'Orbita", 5, 78)] },
+  { id: "maurizord", nome: "Maurizord", serie: "rickmorty", rarita: "comune", stile: "FOR", ruolo: "picchiatore", frase: "Il robot da combattimento con i reattori sulle spalle: tutto ferro, tutto pugni, e uno sguardo che dice «non ho tempo da perdere».",
+    mosse: [m("Pugno Meccanico", 0, 28), m("Turbo Reattori", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Schiacciata Corazzata", 5, 78)] },
+  { id: "ludonator", nome: "Ludonator", serie: "rickmorty", rarita: "comune", stile: "FOR", ruolo: "capo", frase: "Il gladiatore dell'arena galattica: braccio bionico, spada laser infuocata e un pubblico di alieni che urla il suo nome.",
+    mosse: [m("Spada Laser", 0, 28), m("Grido del Gladiatore", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Arena Galattica", 5, 13, { colpi: 6 })] },
+  { id: "giulitron", nome: "Giuli-Tron", serie: "rickmorty", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La ballerina robot: tutù al neon, articolazioni cromate e piroette così veloci che i colpi non riescono a prenderla.",
+    mosse: [m("Piroetta Robotica", 0, 26), m("Passo di Danza", 2, 0, { eff: { tipo: "nebbia" } }), m("Gran Finale Cromato", 5, 76)] },
 ];
 
 
@@ -1172,6 +1204,9 @@ const PERSONE = {
   // Natale
   babbolollo: "Lorenzo", nevalessia: "Alessia", simokrampus: "Simone", diegorenna: "Diego", giulifana: "Giulia", schiaccialudo: "Ludovico", aurocometa: "Aurora",
   tizielfo: "Tiziano", pupazzene: "Senè", ritaconfetto: "Rita", scroopips: "Pips", samuzenzero: "Samuele", maurizampogna: "Maurizio", pattinalice: "Alice", fioccoviky: "Viky",
+  // Rick & Morty
+  simorty: "Simone", rickollo: "Lorenzo", diesquanch: "Diego", pippoopy: "Pips", seneseeks: "Senè", alice9000: "Alice", vikyvoid: "Viky",
+  samuzilla: "Samuele", tiziuccello: "Tiziano", aurorsummer: "Aurora", alenessia: "Alessia", ritellite: "Rita", maurizord: "Maurizio", ludonator: "Ludovico", giulitron: "Giulia",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1186,7 +1221,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

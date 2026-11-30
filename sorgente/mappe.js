@@ -44,6 +44,7 @@ const MappeStoria = (() => {
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il Gran Teatro (Commedia dell'Arte)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // L'invasione (Invasione Aliena)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // La notte di Natale (Natale)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il Multiverso (Rick & Morty)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -147,6 +148,9 @@ const MappeStoria = (() => {
     [[110, 1150, "🏘", "Villaggio"], [420, 600, "🏭", "Fabbrica dei Giocattoli"], [760, 1150, "🕯", "Casa del Tirchio"], [1220, 260, "🎄", "Grande Albero"],
      [1690, 1100, "⛸", "Lago Ghiacciato"], [1690, 680, "❄", "Palazzo di Ghiaccio"], [1500, 340, "🦌", "Slitta e Renne"], [980, 690, "🎁", "Montagna di Regali"],
      [380, 400, "🌌", "Aurora Boreale"], [1300, 130, "🎅", "Casa di Babbo Natale"]],
+    [[110, 850, "🤖", "Universo dei Robot"], [610, 700, "🦎", "Universo dei Mostri"], [1180, 860, "🧪", "Il Garage"], [1250, 560, "✦", "Strappo"],
+     [1690, 1000, "🪩", "La Festa"], [1690, 470, "🕳", "Il Vuoto"], [1700, 230, "🪐", "Pianeta Lontano"], [420, 520, "✦", "Strappo"],
+     [140, 270, "🪐", "Pianetino"], [1300, 130, "🏙", "La Cittadella"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1390,6 +1394,54 @@ const MappeStoria = (() => {
     s += `<path d="${curva(via)}" stroke="#4a0a10" stroke-width="28" fill="none" stroke-linecap="round" opacity=".45"/><path d="${curva(via)}" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${curva(via)}" stroke="#d8283a" stroke-width="16" fill="none" stroke-dasharray="16 16"/>`;
     return s;
   }
+  function rickmorty(r) {
+    // il multiverso: spazio profondo con strappi viola tra gli universi; ogni tappa è una bolla-universo diversa
+    // (robot, mostri, garage-laboratorio, festa, vuoto) e in cima la cittadella degli scienziati su una roccia sospesa
+    let s = `<defs><radialGradient id="spazioRm" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#1a1238"/><stop offset=".7" stop-color="#0a0818"/><stop offset="1" stop-color="#040308"/></radialGradient>
+      <radialGradient id="bollaRm" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="bucoRm" cx=".5" cy=".5" r=".5"><stop offset=".35" stop-color="#000"/><stop offset=".55" stop-color="#ff9a3a"/><stop offset=".75" stop-color="#b06aff" stop-opacity=".6"/><stop offset="1" stop-color="#b06aff" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#spazioRm)"/>`;
+    for (let k = 0; k < 170; k++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * H)}" r="${(.6 + r() * 1.8).toFixed(1)}" fill="${r() < .15 ? "#b8ff7a" : "#fff"}" opacity="${(.3 + r() * .7).toFixed(2)}"/>`;
+    // nebulose
+    for (const [x, y, c] of [[300, 300, "#6a2aa8"], [1400, 900, "#1a6aa8"], [900, 650, "#2a8a6a"], [1600, 250, "#a82a6a"]]) s += `<ellipse cx="${x}" cy="${y}" rx="${260 + r() * 120}" ry="${140 + r() * 80}" fill="${c}" opacity=".18" transform="rotate(${f(r() * 60 - 30)} ${x} ${y})"/>`;
+    // strappi tra gli universi (fessure viola frastagliate)
+    const strappo = (x, y, h, rot) => { let p = `M${x},${y - h / 2}`; for (let k = 1; k <= 8; k++) p += ` L${f(x + (k % 2 ? 14 : -14) + (r() - .5) * 10)},${f(y - h / 2 + h * k / 8)}`; for (let k = 7; k >= 0; k--) p += ` L${f(x + (k % 2 ? 4 : -4))},${f(y - h / 2 + h * k / 8)}`;
+      return `<g transform="rotate(${rot} ${x} ${y})"><path d="${p}Z" fill="#e8c8ff" stroke="#b06aff" stroke-width="6" opacity=".9"/><path d="${p}Z" fill="none" stroke="#b06aff" stroke-width="22" opacity=".25"/></g>`; };
+    s += strappo(420, 640, 180, 20) + strappo(1250, 640, 200, -15) + strappo(1700, 760, 140, 10) + strappo(640, 330, 150, -30);
+    // una bolla-universo con dentro una scena
+    const bolla = (x, y, rr, fondo, dentro) => `<g><circle cx="${x}" cy="${y}" r="${rr + 10}" fill="none" stroke="#9ad8ff" stroke-width="3" opacity=".5"/><clipPath id="cl${x}${y}"><circle cx="${x}" cy="${y}" r="${rr}"/></clipPath>
+      <g clip-path="url(#cl${x}${y})"><rect x="${x - rr}" y="${y - rr}" width="${rr * 2}" height="${rr * 2}" fill="${fondo}"/>${dentro}</g><circle cx="${x}" cy="${y}" r="${rr}" fill="url(#bollaRm)" stroke="#e8f4ff" stroke-width="4"/></g>`;
+    // 1. universo dei robot: grattacieli di metallo con antenne e finestre azzurre
+    let robot = ""; for (let k = 0; k < 7; k++) { const x = 110 + k * 34, h = 60 + (k * 37) % 90; robot += `<rect x="${x}" y="${1080 - h}" width="28" height="${h + 80}" fill="#5a6a7a" stroke="#2a3a4a" stroke-width="2"/><rect x="${x + 12}" y="${1080 - h - 22}" width="4" height="22" fill="#9aa"/><circle cx="${x + 14}" cy="${1080 - h - 24}" r="4" fill="#ff4a4a"/>`; for (let yy = 1090 - h; yy < 1120; yy += 16) robot += `<rect x="${x + 6}" y="${yy}" width="6" height="6" fill="#6ad8ff"/><rect x="${x + 16}" y="${yy}" width="6" height="6" fill="#6ad8ff" opacity=".5"/>`; }
+    s += bolla(230, 1020, 130, "#1a2a3a", robot);
+    // 2. universo dei mostri: giungla viola e palazzi schiacciati da impronte giganti
+    let mostri = `<path d="M480,920 Q520,760 600,760 Q690,760 740,920Z" fill="#3a1a4a"/>`; for (let k = 0; k < 6; k++) mostri += `<path d="M${490 + k * 42},930 q10,-60 30,-80 q-6,40 8,80Z" fill="#5a2a8a"/>`;
+    mostri += `<rect x="560" y="880" width="30" height="50" fill="#7a7a8a" transform="rotate(-18 575 905)"/><rect x="610" y="890" width="26" height="40" fill="#6a6a7a" transform="rotate(14 623 910)"/>`;
+    for (const [x, y] of [[530, 830], [660, 860]]) mostri += `<g fill="#1a0a20"><ellipse cx="${x}" cy="${y}" rx="22" ry="30"/>${[-18, 0, 18].map(dx => `<ellipse cx="${x + dx}" cy="${y - 34}" rx="7" ry="10"/>`).join("")}</g>`;
+    s += bolla(610, 860, 130, "#2a0a3a", mostri);
+    // 3. il garage del laboratorio: banco da lavoro, ampolle verdi e attrezzi
+    let garage = `<rect x="900" y="1040" width="260" height="120" fill="#3a3a44"/><rect x="920" y="1010" width="220" height="16" fill="#8a5a2a"/><rect x="930" y="1026" width="10" height="80" fill="#6a4a2a"/><rect x="1120" y="1026" width="10" height="80" fill="#6a4a2a"/>`;
+    for (const [x, c] of [[960, "#b8ff7a"], [1000, "#6ad8ff"], [1040, "#ff8ad8"]]) garage += `<path d="M${x - 8},970 L${x - 8},990 L${x - 18},1010 L${x + 18},1010 L${x + 8},990 L${x + 8},970Z" fill="${c}" opacity=".85" stroke="#fff" stroke-width="2"/>`;
+    garage += `<path d="M1080,1010 l10,-40 l14,0 l-6,40Z" fill="#c8c8d8"/><circle cx="1097" cy="962" r="6" fill="#ffd04a"/>`;
+    s += bolla(1030, 1010, 130, "#1a1a22", garage);
+    // 4. la festa intergalattica: palla da discoteca, raggi colorati e coriandoli
+    let festa = `<circle cx="1450" cy="790" r="40" fill="#c8c8d8"/>`; for (let k = 0; k < 6; k++) festa += `<line x1="1410" y1="${770 + k * 8}" x2="1490" y2="${770 + k * 8}" stroke="#8a8a9a" stroke-width="2"/>`;
+    for (const [c, a] of [["#ff4a8a", -40], ["#4ad8ff", 0], ["#ffd04a", 40], ["#b8ff7a", 80]]) festa += `<path d="M1450,800 L${f(1450 + Math.sin(a * Math.PI / 180) * 200)},960 L${f(1450 + Math.sin((a + 15) * Math.PI / 180) * 200)},960Z" fill="${c}" opacity=".35"/>`;
+    for (let k = 0; k < 30; k++) festa += `<rect x="${f(1330 + r() * 240)}" y="${f(740 + r() * 230)}" width="8" height="5" fill="${["#ff4a8a", "#ffd04a", "#4ad8ff", "#b8ff7a"][k % 4]}" transform="rotate(${f(r() * 90)})" transform-origin="center"/>`;
+    s += bolla(1450, 850, 130, "#2a0a2a", festa);
+    // 5. il vuoto tra gli universi: un buco nero con il disco luminoso
+    s += bolla(1360, 470, 120, "#000", `<ellipse cx="1360" cy="470" rx="110" ry="34" fill="url(#bucoRm)"/><circle cx="1360" cy="470" r="38" fill="#000" stroke="#ff9a3a" stroke-width="3"/>`);
+    // 6. la cittadella degli scienziati su una roccia sospesa (in cima)
+    s += `<g transform="translate(1000 230)"><path d="M-200,40 L200,40 L120,130 L40,170 L-60,150 L-150,110Z" fill="#4a3a5a" stroke="#2a1a3a" stroke-width="4"/>
+      ${[[-150, 120], [-100, 200], [-40, 150], [20, 260], [80, 170], [140, 120]].map(([x, h]) => `<rect x="${x}" y="${40 - h}" width="44" height="${h}" fill="#c8d8e8" stroke="#5a6a8a" stroke-width="3"/><rect x="${x + 8}" y="${40 - h + 14}" width="28" height="${h - 30}" fill="#6ad8ff" opacity=".35"/><circle cx="${x + 22}" cy="${40 - h}" r="14" fill="#e8f4ff" stroke="#5a6a8a" stroke-width="3"/>`).join("")}
+      <ellipse cx="0" cy="40" rx="210" ry="18" fill="none" stroke="#b8ff7a" stroke-width="3" opacity=".6"/></g>`;
+    // pianetini sparsi
+    for (const [x, y, rr, c] of [[1700, 150, 34, "#ff8a5a"], [140, 180, 26, "#8a6aff"], [1780, 560, 20, "#5ad8a8"], [760, 1160, 22, "#ffd04a"]]) s += `<circle cx="${x}" cy="${y}" r="${rr}" fill="${c}"/><ellipse cx="${x}" cy="${y}" rx="${rr * 1.7}" ry="${rr * .35}" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>`;
+    // il percorso: una scia al neon che salta tra gli universi
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#0a0818" stroke-width="30" fill="none" stroke-linecap="round" opacity=".7"/><path d="${curva(via)}" stroke="#b8ff7a" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="4 18" opacity=".95"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1556,7 +1608,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1584,7 +1636,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"], ["#0a0818", "200,255,150"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);
