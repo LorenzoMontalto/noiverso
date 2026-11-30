@@ -111,9 +111,10 @@ const SINERGIE_BASE = {
   // Natale: regali. A fine turno, v% di probabilità che la loro carta in campo trovi un regalo sotto l'albero:
   // +1 energia alla squadra e cura il 10% dei PV. Esempio: v = 40 → in media 2 regali ogni 5 turni.
   natale: { tipo: "regali", v2: 15, v3: 25, v5: 40, testo: v => `regali: a fine turno, il ${v}% delle volte la loro carta in campo trova un regalo sotto l'albero: +1 energia e cura il 10% dei PV` },
-  // Rick & Morty: varianti. Dopo un attacco che va a segno, v% di probabilità che una variante della carta arrivi da un
-  // altro universo e colpisca ancora con metà della forza. Esempio: v = 50, attacco da 200 → una volta su due altri 100 danni.
-  rickmorty: { tipo: "varianti", v2: 22, v3: 38, v5: 52, testo: v => `varianti: dopo un loro attacco, il ${v}% delle volte arriva una loro variante da un altro universo e colpisce ancora con metà della forza` },
+  // Rick & Morty: scambio di universo. A fine turno, se la loro carta in campo sta peggio del nemico (in percentuale di PV),
+  // v% di probabilità che le due carte si scambino le percentuali di PV (una volta sola per carta in ogni battaglia).
+  // Esempio: la loro carta è al 30%, il nemico all'80% → dopo lo scambio lei è all'80% e il nemico al 30%.
+  rickmorty: { tipo: "scambio", v2: 15, v3: 25, v5: 40, testo: v => `scambio di universo: a fine turno, se la loro carta in campo ha meno PV del nemico (in percentuale), il ${v}% delle volte si scambiano le percentuali di PV (una volta sola per carta)` },
   // SpongeBob: bolle. Dopo un loro attacco che va a segno, v% di probabilità che il nemico resti chiuso in una bolla:
   // il suo prossimo attacco fa metà dei danni (poi la bolla scoppia). Esempio: v = 20, il nemico fa 200 → 1 volta su 5 il colpo dopo fa 100.
   spongebob: { tipo: "bolle", v2: 10, v3: 15, v5: 22, testo: v => `bolle: dopo un loro attacco, il ${v}% delle volte il nemico resta chiuso in una bolla e il suo prossimo attacco fa metà dei danni` },
@@ -270,7 +271,7 @@ class Battaglia {
         else if (s.tipo === "bis") x.sin.bis = s.val;
         else if (s.tipo === "radiazioni") x.sin.radiazioni = s.val;
         else if (s.tipo === "regali") x.sin.regali = s.val;
-        else if (s.tipo === "varianti") x.sin.varianti = s.val;
+        else if (s.tipo === "scambio") x.sin.scambio = s.val;
         else if (s.tipo === "bolle") x.sin.bolle = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
@@ -554,13 +555,6 @@ class Battaglia {
         this._log(`Scopa! ${a.c.nome} rilancia: ${d.c.nome} perde altri ${dmg} PV.`, { lato: l, colpo: 1 - l, danno: dmg, stile: a.c.stile, efficace: r.stile });
         if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
       }
-      // Rick & Morty (sinergia e regola della Leggenda): una variante da un altro universo colpisce ancora a metà forza
-      if (a.sin && a.sin.varianti && totale > 0 && d.pv > 0 && a.pv > 0 && this.rng() < a.sin.varianti / 100) {
-        const extra = Math.max(1, Math.round(totale / 2));
-        d.pv = Math.max(0, d.pv - extra); totale += extra;
-        this._log(`Una variante di ${a.c.nome} arriva da un altro universo e colpisce ancora: ${extra} danni!`, { lato: l, colpo: 1 - l, danno: extra, stile: a.c.stile });
-        if (d.pv <= 0) { koFatto = true; this._rialza(1 - l, d); }
-      }
       // SpongeBob (sinergia e regola della Leggenda): il nemico resta chiuso in una bolla, il suo prossimo attacco fa metà danni
       if (a.sin && a.sin.bolle && totale > 0 && d.pv > 0 && a.pv > 0 && !d.bolla && this.rng() < a.sin.bolle / 100) {
         d.bolla = true;
@@ -750,6 +744,16 @@ class Battaglia {
           L.energia = Math.min(ENERGIA_MAX, L.energia + 1);
           this._log(`🎁 ${a.c.nome} trova un regalo sotto l'albero: +1 energia.`, { lato: l, anim: "energia", su: l });
           if (a.pv < a.pvMax) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * .1)));
+        }
+        // Rick & Morty (sinergia e regola della Leggenda): scambio di universo, chi sta peggio prende le percentuali di PV del nemico
+        const o = this.attivo(1 - l);
+        if (a.sin && a.sin.scambio && !a.scambiato && a.pv > 0 && o && o.pv > 0 && a.pv / a.pvMax + .1 < o.pv / o.pvMax && this.rng() < a.sin.scambio / 100) {
+          const pa = a.pv / a.pvMax, po = o.pv / o.pvMax, primaO = o.pv, primaA = a.pv;
+          a.scambiato = true;
+          a.pv = Math.max(1, Math.round(a.pvMax * po)); o.pv = Math.max(1, Math.round(o.pvMax * pa));
+          this._log(`Scambio di universo! ${a.c.nome} e ${o.c.nome} si scambiano i PV: ${a.c.nome} passa al ${Math.round(po * 100)}%, ${o.c.nome} al ${Math.round(pa * 100)}%.`, { lato: l, anim: "potenzia", su: l });
+          this._log(`${a.c.nome} recupera ${a.pv - primaA} PV.`, { lato: l, cura: l, quanto: a.pv - primaA });
+          this._log(`${o.c.nome} perde ${primaO - o.pv} PV.`, { lato: l, colpo: 1 - l, danno: primaO - o.pv });
         }
         if (a.rigenera && a.pv > 0 && a.pv < a.pvMax && !a.stati.brucia) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * a.rigenera / 100)));
         if (a.sin && a.sin.rigenera && a.pv > 0 && a.pv < a.pvMax) this._cura(l, a, Math.max(1, Math.round(pvCura(a) * a.sin.rigenera / 100)));
