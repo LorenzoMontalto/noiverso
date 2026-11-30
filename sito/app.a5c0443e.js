@@ -411,6 +411,9 @@ function aggiungiXP(n) {
 //  CARTA (componente grafico)
 // ============================================================
 const PROB_OLO = 1 / 50;
+// nov 2026: una carta già al livello massimo (30) che non hai olografica, quando la ritrovi in una bustina esce olografica
+// 1 volta su 10 invece che 1 su 50 (5 volte più facile). Esempio: 10 doppioni di una carta al 30 → in media 1 olografica.
+const PROB_OLO_MAX = 1 / 10;
 // Leggendaria garantita: dopo 10 bustine di fila senza leggendarie, l'ultima carta dell'11ª è leggendaria.
 // Esempio: apri 10 bustine normali e non esce nessuna leggendaria → la prossima ne ha una sicura, e il conto riparte da 0.
 const PIETA = 10;
@@ -514,7 +517,9 @@ function htmlDettaglioCarta(id, opz = {}) {
   const verso = opz.verso, solo = !!opz.solo;
   const c = PER_ID[id], inf = infoCarta(id), liv = inf.liv || 1, lode = inf.lode, rar = rarCarta(id), s = statistiche(c, liv, lode, rar), r = RUOLI[c.ruolo];
   const copie = S.carte[id] || 0, vic = solo ? null : vicineAlbum(id);
-  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia. Ne esce una ogni 50 carte circa.</p>` : ""}
+  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia.</p>`
+            : !S.carte[c.id] ? "" : liv >= LIVELLO_MAX ? `<p class="olo-nota">✦ È al <b>livello massimo</b>: quando la ritrovi in una bustina esce <b>olografica 1 volta su 10</b> (di solito è 1 su 50). L'olografica dà +5% di PV e di danni.</p>`
+            : `<p class="nota">✦ Può uscire <b>olografica</b> (+5% di PV e di danni): 1 volta su 50, che diventa <b>1 su 10</b> quando questa carta è al livello ${LIVELLO_MAX}.</p>`}
           ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro e +10% di PV e di danni in battaglia.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare (+10% in battaglia): esce raramente quando la trovi in una bustina, sempre nella Bustina Ultra.</p>`) : ""}`;
   return `
     <div class="dettaglio${verso ? ` scorre-${verso}` : ""}">
@@ -1069,7 +1074,7 @@ function apriComeSiGioca() {
       ["🏆 Amici", "La <b>Classifica</b> del gruppo e il <b>Pass</b>"],
     ])}
     ${gruppo("Le carte", [
-      ["Bustine", `Ogni giorno ne ricevi una gratis; le altre le compri nel Negozio o arrivano dal pass e dalle missioni. Le apri da Carte › Bustine. Le carte sono Comuni, Rare, Epiche e Leggendarie; ogni tanto una esce olografica o in versione Ultra.`],
+      ["Bustine", `Ogni giorno ne ricevi una gratis; le altre le compri nel Negozio o arrivano dal pass e dalle missioni. Le apri da Carte › Bustine. Le carte sono Comuni, Rare, Epiche e Leggendarie; ogni tanto una esce olografica o in versione Ultra. Una carta che hai già al livello 30 esce olografica molto più spesso: 1 volta su 10 invece di 1 su 50.`],
       ["Potenziare", `Le carte salgono di livello solo se le potenzi tu, dal dettaglio della carta (il segno ▲ verde dice quando puoi). Ogni doppione dà potenziatori per quella carta: ${POT_DOPPIONE.comune} se è Comune, ${POT_DOPPIONE.rara} Rara, ${POT_DOPPIONE.epica} Epica, ${POT_DOPPIONE.leggendaria} Leggendaria. Ogni livello costa potenziatori e monete, sempre di più: da ${potPerLivello(1)} potenziatori e ${monetePerLivello(1)} monete per il livello 2 fino a ${potPerLivello(29)} e ${monetePerLivello(29)} per il 30. Ogni livello dà +2% a PV e danni.`],
       ["30 e lode", `Una carta al 30 fa esperienza in battaglia: dopo ${XP_LODE} XP prende la lode, che la potenzia di un altro 5%. I doppioni di una carta al 30 danno monete e frammenti ◈.`],
       ["Frammenti e maestria", "Con i frammenti ◈ crei le carte che ti mancano. Ogni carta ha 5 stelle di maestria da conquistare giocandola."],
@@ -1344,8 +1349,8 @@ function apriBustina(tipo) {
     else if (infoPrima.liv >= LIVELLO_MAX) { extra = MONETE_DOPPIONE_30[r]; S.monete += extra; framm = S.admin ? 0 : Frammenti.DA_DOPPIONE[r]; }
     else { pot = POT_DOPPIONE[r]; S.pot[id] = (S.pot[id] || 0) + pot; }
     const dopo = infoCarta(id);
-    // 1 carta su 50 esce olografica (se non ce l'hai già così)
-    const olo = !haOlo(id) && Math.random() < PROB_OLO;
+    // 1 carta su 50 esce olografica (se non ce l'hai già così); 1 su 10 se quella carta è già al livello massimo
+    const olo = !haOlo(id) && Math.random() < (prima > 0 && infoPrima.liv >= LIVELLO_MAX ? PROB_OLO_MAX : PROB_OLO);
     if (olo) { S.olo = Object.assign({}, S.olo, { [id]: true }); S.stats.olo = (S.stats.olo || 0) + 1; }
     // versione Ultra: solo per le carte che ce l'hanno; sicura nell'ultima carta della Bustina Ultra
     const garantita = T.versioneUltra && n === uscite.length - 1;
