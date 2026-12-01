@@ -46,6 +46,7 @@ const MappeStoria = (() => {
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // La notte di Natale (Natale)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il Multiverso (Rick & Morty)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il fondale (SpongeBob)
+    [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // La scuola delle fate (Winx)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -155,6 +156,9 @@ const MappeStoria = (() => {
     [[110, 850, "🏋", "La Palestra"], [610, 700, "🛍", "Centro Commerciale"], [1180, 860, "🍔", "Il Ristorante"], [1180, 620, "🐚", "Conchiglie"],
      [1690, 880, "🔬", "Il Laboratorio"], [1690, 470, "⚓", "Nave Fantasma"], [1700, 230, "🐟", "Banco di Pesci"], [420, 520, "🌿", "Foresta di Alghe"],
      [140, 270, "🐠", "Barriera"], [1300, 130, "🚦", "Scuola Guida"]],
+    [[110, 860, "🌸", "Giardino Incantato"], [610, 700, "🎵", "Sala della Musica"], [1180, 870, "⚙", "Laboratorio"], [1200, 640, "☁", "Isola delle Nuvole"],
+     [1690, 880, "🌊", "Castello Sommerso"], [1600, 430, "🌙", "Torre delle Ombre"], [1700, 300, "✨", "Polvere di Stelle"], [420, 520, "🦋", "Prato delle Farfalle"],
+     [140, 270, "⭐", "Belvedere"], [1300, 130, "🏰", "Castello di Cristallo"]],
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1509,6 +1513,52 @@ const MappeStoria = (() => {
     s += `<path d="${curva(via)}" stroke="#a8884a" stroke-width="34" fill="none" stroke-linecap="round" opacity=".5"/><path d="${curva(via)}" stroke="#fff6d8" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="4 18" opacity=".95"/>`;
     return s;
   }
+  function winx(r) {
+    // la scuola di magia tra le nuvole: cielo rosa e viola, isolette sospese, un castello di cristallo in cima; ogni tappa è un
+    // angolo della scuola (giardino incantato, sala della musica, laboratorio dei congegni, castello sommerso nel lago, torre delle ombre)
+    let s = `<defs><linearGradient id="cieloWx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a6a"/><stop offset=".45" stop-color="#b85ac8"/><stop offset="1" stop-color="#ffb8d8"/></linearGradient>
+      <radialGradient id="lunaWx" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff8e8"/><stop offset=".6" stop-color="#ffe8f8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe8f8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cristalloWx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f8ff"/><stop offset=".5" stop-color="#9ad8ff"/><stop offset="1" stop-color="#c89aff"/></linearGradient>
+      <linearGradient id="isolaWx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ad87a"/><stop offset=".25" stop-color="#4aa85a"/><stop offset=".3" stop-color="#8a6a5a"/><stop offset="1" stop-color="#4a3a4a" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lagoWx" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6ad8ff"/><stop offset="1" stop-color="#2a6ab8"/></radialGradient>
+      <radialGradient id="ombraWx" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#b86aff" stop-opacity=".6"/><stop offset="1" stop-color="#b86aff" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloWx)"/><circle cx="1680" cy="160" r="150" fill="url(#lunaWx)"/><circle cx="1680" cy="160" r="60" fill="#fff8e8" opacity=".9"/>`;
+    // stelline e scintille
+    for (let k = 0; k < 120; k++) { const x = r() * W, y = r() * H * .7, g = 1 + r() * 2.5; s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(g)}" fill="#fff" opacity="${(.3 + r() * .6).toFixed(2)}"/>`; }
+    for (let k = 0; k < 18; k++) { const x = r() * W, y = r() * H, g = 6 + r() * 8; s += `<path d="M${f(x)},${f(y - g)} L${f(x + g * .25)},${f(y - g * .25)} L${f(x + g)},${f(y)} L${f(x + g * .25)},${f(y + g * .25)} L${f(x)},${f(y + g)} L${f(x - g * .25)},${f(y + g * .25)} L${f(x - g)},${f(y)} L${f(x - g * .25)},${f(y - g * .25)}Z" fill="#fff6d0" opacity=".8"/>`; }
+    // nuvole morbide
+    const nuvola = (x, y, k) => `<g opacity=".85" fill="#fff0fa"><ellipse cx="${x}" cy="${y}" rx="${90 * k}" ry="${34 * k}"/><ellipse cx="${x - 50 * k}" cy="${y + 8 * k}" rx="${55 * k}" ry="${26 * k}"/><ellipse cx="${x + 55 * k}" cy="${y + 6 * k}" rx="${60 * k}" ry="${28 * k}"/><ellipse cx="${x + 10 * k}" cy="${y - 22 * k}" rx="${50 * k}" ry="${30 * k}"/></g>`;
+    for (const [x, y, k] of [[200, 160, 1], [620, 420, .8], [1500, 620, 1.1], [900, 1180, 1.4], [300, 1180, 1.2], [1700, 1150, 1.3], [1150, 580, .7], [120, 640, .9]]) s += nuvola(x, y, k);
+    // isolette sospese sotto ogni tappa
+    const isola = (x, y, w) => `<path d="M${x - w},${y} Q${x},${y - 26} ${x + w},${y} L${x + w * .6},${y + 40} L${x + w * .2},${y + 90} L${x},${y + 130} L${x - w * .3},${y + 80} L${x - w * .7},${y + 36}Z" fill="url(#isolaWx)"/>`;
+    for (const [x, y, w] of [[230, 1060, 140], [610, 900, 140], [1030, 1050, 150], [1450, 890, 150], [1360, 510, 140], [830, 330, 200]]) s += isola(x, y, w);
+    // 1. il giardino incantato: fiori giganti e funghi
+    s += `<g transform="translate(230 1020)">${[[-70, 0, "#ff6ac8"], [60, 6, "#ffd04a"], [0, -10, "#6ad8ff"]].map(([x, y, c]) => `<line x1="${x}" y1="${y + 30}" x2="${x}" y2="${y - 40}" stroke="#3a8a3a" stroke-width="6"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cx="${x + Math.cos(a * Math.PI / 180) * 18}" cy="${y - 40 + Math.sin(a * Math.PI / 180) * 18}" rx="16" ry="10" transform="rotate(${a} ${x + Math.cos(a * Math.PI / 180) * 18} ${y - 40 + Math.sin(a * Math.PI / 180) * 18})" fill="${c}"/>`).join("")}<circle cx="${x}" cy="${y - 40}" r="10" fill="#fff6d0"/>`).join("")}
+      <path d="M-120,30 Q-110,-6 -96,30Z" fill="#e8283e"/><circle cx="-112" cy="18" r="3" fill="#fff"/><path d="M100,30 Q112,0 126,30Z" fill="#e8283e"/></g>`;
+    // 2. la sala della musica: palco con le tende e le note
+    s += `<g transform="translate(610 860)"><rect x="-100" y="-80" width="200" height="110" rx="8" fill="#5a1a6a" stroke="#ffd04a" stroke-width="4"/><path d="M-100,-80 Q-60,-20 -100,30Z M100,-80 Q60,-20 100,30Z" fill="#d8283e"/>
+      <rect x="-110" y="26" width="220" height="12" fill="#ffd04a"/><circle cx="0" cy="-30" r="22" fill="#ffe8a8" opacity=".5"/>${[[-50, -60], [40, -70], [70, -40], [-30, -95]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="7" fill="#fff6d0"/><line x1="6" y1="0" x2="6" y2="-24" stroke="#fff6d0" stroke-width="3"/></g>`).join("")}</g>`;
+    // 3. il laboratorio dei congegni: cupola, ingranaggi e schermi
+    const ingr = (x, y, rr, c) => { let p = ""; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, q = k % 2 ? rr : rr * 1.25; p += `${k ? "L" : "M"}${f(x + Math.cos(a) * q)},${f(y + Math.sin(a) * q)}`; } return `<path d="${p}Z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${rr * .4}" fill="#2a1a3a"/>`; };
+    s += `<g transform="translate(1030 1010)"><rect x="-90" y="-60" width="180" height="90" rx="10" fill="#3a3a6a" stroke="#6ad8ff" stroke-width="4"/><path d="M-70,-60 A70,60 0 0 1 70,-60Z" fill="url(#cristalloWx)" opacity=".85"/>
+      <rect x="-60" y="-34" width="50" height="34" fill="#0a1a3a" stroke="#6ad8ff" stroke-width="2"/><path d="M-56,-14 L-44,-26 L-32,-18 L-18,-30" stroke="#6ad8ff" stroke-width="3" fill="none"/>${ingr(40, -14, 18, "#c8c8e8")}${ingr(78, -66, 14, "#ffd04a")}</g>`;
+    // 4. il castello sommerso nel lago
+    s += `<g transform="translate(1450 850)"><ellipse cx="0" cy="10" rx="150" ry="50" fill="url(#lagoWx)" stroke="#e8f8ff" stroke-width="3"/>
+      ${[[-50, 60], [0, 90], [50, 70]].map(([x, h]) => `<rect x="${x - 14}" y="${10 - h}" width="28" height="${h}" fill="#4a6aa8" opacity=".85"/><path d="M${x - 18},${10 - h} L${x},${-12 - h} L${x + 18},${10 - h}Z" fill="#2a3a8a"/>`).join("")}
+      <path d="M-150,12 Q-75,-6 0,12 T150,12 L150,60 L-150,60Z" fill="#6ad8ff" opacity=".45"/>${[[-90, -6], [80, -10], [110, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#e8f8ff" stroke-width="2"/>`).join("")}</g>`;
+    // 5. la torre delle ombre: guglia scura con un'aura viola
+    s += `<g transform="translate(1360 470)"><circle cy="-60" r="130" fill="url(#ombraWx)"/><path d="M-50,30 L-30,-140 L0,-210 L30,-140 L50,30Z" fill="#2a1438" stroke="#b86aff" stroke-width="3"/>
+      <path d="M-30,-140 L30,-140" stroke="#b86aff" stroke-width="3"/>${[[0, -170], [0, -100], [0, -40]].map(([x, y]) => `<rect x="${x - 8}" y="${y}" width="16" height="22" rx="8" fill="#b86aff"/>`).join("")}
+      <path d="M-50,30 L-80,-30 L-60,-20 L-74,-60 L-46,-26Z M50,30 L80,-30 L60,-20 L74,-60 L46,-26Z" fill="#3a1a4a"/></g>`;
+    // 6. il castello di cristallo in cima (il ballo finale)
+    s += `<g transform="translate(830 290)"><rect x="-150" y="-40" width="300" height="70" fill="url(#cristalloWx)" opacity=".9"/>
+      ${[[-130, 120, 30], [-70, 170, 34], [0, 230, 42], [70, 170, 34], [130, 120, 30]].map(([x, h, w]) => `<rect x="${x - w / 2}" y="${-40 - h}" width="${w}" height="${h}" fill="url(#cristalloWx)" stroke="#fff" stroke-width="2"/><path d="M${x - w / 2 - 6},${-40 - h} L${x},${-40 - h - w * 1.4} L${x + w / 2 + 6},${-40 - h}Z" fill="#ff8ad8" stroke="#fff" stroke-width="2"/><rect x="${x - 6}" y="${-40 - h + 20}" width="12" height="20" rx="6" fill="#fff6d0"/>`).join("")}
+      <path d="M-24,30 L-24,0 A24,24 0 0 1 24,0 L24,30Z" fill="#5a2a8a"/>${[-120, 120].map(x => `<path d="M${x},-210 l6,-14 l6,14 l14,6 l-14,6 l-6,14 l-6,-14 l-14,-6Z" fill="#fff6d0" opacity=".9"/>`).join("")}</g>`;
+    // il percorso: una scia di polvere di stelle tra le isole
+    const via = [[110, 1160], [230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]];
+    s += `<path d="${curva(via)}" stroke="#ffe8f8" stroke-width="34" fill="none" opacity=".25" stroke-linecap="round"/><path d="${curva(via)}" stroke="#fff6d0" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="2 20"/>`;
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1675,7 +1725,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, spongebob, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, spongebob, winx, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1703,7 +1753,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"], ["#0a0818", "200,255,150"], ["#0e3a5a", "200,240,255"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"], ["#0a0818", "200,255,150"], ["#0e3a5a", "200,240,255"], ["#3a1a6a", "255,220,250"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

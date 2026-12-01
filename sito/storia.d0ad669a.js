@@ -650,7 +650,25 @@ const STORIA = [
       { titolo: "La nave fantasma", nemici: ["ludolandese", "diegobass", "auraren", "alessandy", "squillollo"], liv: [1, 1], abilita: 0.95, monete: 390,
         parla: "ludolandese", frase: "Questa nave affonda da cent'anni e non tocca mai il fondo. Proprio come te tra poco." },
       { titolo: "La scuola guida degli abissi", boss: true, nemici: ["ritapuff", "sponalice", "samtrick", "ludolandese", "diegobass"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
-        parla: "ritapuff", frase: "Cintura allacciata, specchietti a posto, mani sul volante. Bene. Adesso ti boccio.", vittoria: "Ritapuff si sgonfia di colpo e ti firma il foglio rosa, SponAlice ti mette in mano un panino incartato «per il viaggio» e Samtrick ti saluta con la pizza. Apri l'incarto… e al posto del panino c'è un mappamondo di vetro che non riflette il mare… ma mondi diversi." }
+        parla: "ritapuff", frase: "Cintura allacciata, specchietti a posto, mani sul volante. Bene. Adesso ti boccio.", vittoria: "Ritapuff si sgonfia di colpo e ti firma il foglio rosa, SponAlice ti mette in mano un panino incartato «per il viaggio» e Samtrick ti saluta con la pizza. Apri l'incarto… e al posto del panino c'è una piccola ala di luce, che si apre, ti solleva dall'acqua e ti porta su, sopra le nuvole, fino a un castello sospeso nel cielo." }
+    ],
+  },
+  {
+    id: "c41", campo: "notte", titolo: "La scuola delle fate", serie: "winx", colore: "#ff6ad8", simbolo: "🧚",
+    intro: "L'ala di luce ti posa davanti a un castello che galleggia tra le nuvole: è una scuola di magia, con torri di cristallo, giardini incantati, un lago con un regno sommerso e una torre dove non batte mai il sole. Le fate, i cavalieri e gli stregoni qui sono i tuoi amici, con ali luccicanti, spade di energia e incantesimi.",
+    tappe: [
+      { titolo: "Il giardino incantato", nemici: ["ritafora", "senroxy", "alesmusa", "tizimmy", "diegannus"], liv: [1, 1], abilita: 0.9, monete: 350,
+        parla: "ritafora", frase: "Hai calpestato le mie margherite. Adesso i rampicanti ti spiegano le regole del giardino." },
+      { titolo: "La sala della musica", nemici: ["alesmusa", "alistella", "senroxy", "pipdark", "tizimmy"], liv: [1, 1], abilita: 0.92, monete: 360,
+        parla: "alesmusa", frase: "Prova microfono: uno, due, tre… perfetto. Adesso balli tu, che ti piaccia o no." },
+      { titolo: "Il laboratorio dei congegni", nemici: ["tizimmy", "lollotor", "pipdark", "maurix", "ritafora"], liv: [1, 1], abilita: 0.93, monete: 370, bustina: "epica",
+        parla: "tizimmy", frase: "Non toccare niente. Soprattutto quel pulsante rosso. Anzi, toccalo: voglio vedere cosa fa." },
+      { titolo: "Il castello sommerso", nemici: ["diegannus", "maurix", "simsky", "lollotor", "alistella"], liv: [1, 1], abilita: 0.94, monete: 380,
+        parla: "diegannus", frase: "Benvenuto nel mio regno. I tentacoli sono qui per salutarti… più o meno." },
+      { titolo: "La torre delle ombre", nemici: ["lollotor", "pipdark", "vikbloom", "sambrandon", "maurix"], liv: [1, 1], abilita: 0.95, monete: 390,
+        parla: "pipdark", frase: "Sei arrivato fino alla mia torre. Coraggioso. Ma prima: qualcuno ha portato da mangiare?" },
+      { titolo: "Il ballo delle fate", boss: true, nemici: ["aurisha", "giutecna", "ludoriven", "vikbloom", "simsky"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
+        parla: "aurisha", frase: "Le onde non si fermano davanti a nessuno. Vediamo se sai nuotare controcorrente.", vittoria: "Aurisha ti cura le ferite con una pioggia leggera, Giutecna ti scarica sul telefono la mappa di tutti i mondi e Ludoriven ti lancia la sua balestra «per ricordo». Guardi nel mirino, ma non c'è nessun bersaglio: c'è un mappamondo di vetro che non riflette il cielo… ma mondi diversi." }
     ],
   },
   {

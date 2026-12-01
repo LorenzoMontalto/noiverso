@@ -39,6 +39,7 @@ const SERIE = {
   natale: { nome: "Natale", colore: "#d8283a", simbolo: "🎄", desc: "Neve, lucine, camini e regali: i tuoi amici sono diventati i personaggi del Natale. Babbo Natale con la sua slitta, la regina delle nevi, il Krampus, la Befana, le renne, gli elfi della fabbrica dei giocattoli e il vecchio tirchio che odia le feste. E sotto l'albero c'è sempre un regalo." },
   rickmorty: { nome: "Rick & Morty", colore: "#97ce4c", simbolo: "🧪", desc: "Scienziati geniali e un po' pazzi, nipoti trascinati in avventure assurde e creature da mille universi diversi: i tuoi amici saltano da una dimensione all'altra. E quando le cose si mettono male, a volte scambiano il proprio universo con quello del nemico." },
   spongebob: { nome: "SpongeBob", colore: "#ffd93b", simbolo: "🧽", desc: "Una città in fondo al mare, tra coralli, alghe e bolle: i tuoi amici cucinano, fanno shopping, suonano, si allenano e combinano disastri sott'acqua. E chi gli sta davanti rischia di restare chiuso in una bolla." },
+  winx: { nome: "Winx", colore: "#ff6ad8", simbolo: "🧚", desc: "Fate, cavalieri e stregoni in una scuola di magia sospesa tra le nuvole: ali di luce, incantesimi e spade di energia. E quando usano il loro colpo più forte, si trasformano." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1131,6 +1132,37 @@ const CARTE = [
     mosse: [m("Colpo di Guscio", 0, 26), m("Bava Scivolosa", 2, 20, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Trick sullo Skate", 5, 76)] },
   { id: "pipsman", nome: "Pipsman", serie: "spongebob", rarita: "comune", stile: "FOR", ruolo: "capo", frase: "Il supereroe del fondale: mantello viola, cintura con l'ancora e un esercito di cattivi da sistemare. Che poi i cattivi scappino sempre, è un altro discorso.",
     mosse: [m("Pugno Eroico", 0, 26), m("Chiamata all'Azione", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Squadra degli Eroi", 5, 13, { colpi: 6 })] },
+  // ---------------- Winx (dic 2026, foto di Lorenzo) ----------------
+  { id: "aurisha", nome: "Aurisha", serie: "winx", rarita: "leggendaria", stile: "DIF", ruolo: "guaritore", frase: "La fata delle onde: ali come l'acqua di una cascata, capelli che fluttuano anche fuori dal mare e un cavalluccio marino come compagno di viaggio. Dove passa lei, le ferite si chiudono.",
+    mosse: [m("Onda di Cristallo", 0, 30), m("Pioggia che Guarisce", 2, 0, { eff: { tipo: "cura", val: 40 } }), m("Vortice degli Abissi", 5, 90, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "giutecna", nome: "Giutecna", serie: "winx", rarita: "leggendaria", stile: "VEL", ruolo: "stratega", frase: "La fata della tecnologia: visore sulla fronte, schermi di luce che si aprono con un gesto e nessun sistema che le resista. Un clic, e il piano del nemico va in crash.",
+    mosse: [m("Impulso Digitale", 0, 30), m("Sovraccarico", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Sistema Fuori Controllo", 5, 90, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "ludoriven", nome: "Ludoriven", serie: "winx", rarita: "leggendaria", stile: "FOR", ruolo: "assassino", frase: "Il cavaliere più sfrontato della scuola: giacca viola, sorriso storto e una balestra a raggi sempre a portata di mano. Fa il misterioso, ma in battaglia è il primo a buttarsi.",
+    mosse: [m("Freccia d'Energia", 0, 34), m("Mossa Furtiva", 2, 0, { eff: { tipo: "nebbia" } }), m("Colpo nell'Ombra", 5, 96, { penetra: 15 })] },
+  { id: "sambrandon", nome: "Sambrandon", serie: "winx", rarita: "epica", stile: "FOR", ruolo: "picchiatore", frase: "Il cavaliere dal mantello verde: spada di energia smeraldo, cintura piena di gadget e una mano sempre dietro la testa per fare il simpatico. Ma quando sguaina la spada, smette di scherzare.",
+    mosse: [m("Fendente Smeraldo", 0, 30), m("Guardia Alta", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Lama di Luce Verde", 5, 88)] },
+  { id: "simsky", nome: "Simsky", serie: "winx", rarita: "epica", stile: "DIF", ruolo: "capo", frase: "Il principe in armatura blu: spada di ghiaccio, mantello al vento e una corona che non gli serve per farsi seguire. Parla poco, ma la squadra lo segue ovunque.",
+    mosse: [m("Spada di Ghiaccio", 0, 28), m("Ordine del Principe", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Carica Reale", 5, 86)] },
+  { id: "vikbloom", nome: "Vikbloom", serie: "winx", rarita: "epica", stile: "FOR", ruolo: "stregone", frase: "La fata del fuoco: capelli come fiamme, ali dorate e un drago di fuoco che le dorme nel cuore. Quando si arrabbia, si alza la temperatura di tutto il campo.",
+    mosse: [m("Scintilla", 0, 30), m("Fiamma del Drago", 2, 22, { eff: { tipo: "brucia", val: 5, turni: 3 } }), m("Drago di Fuoco", 5, 88)] },
+  { id: "maurix", nome: "Maurix", serie: "winx", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "Il gigante delle catene: muscoli d'acciaio, cintura d'oro e catene incantate che nessuno riesce a spezzare. Lo mandano avanti quando serve un muro.",
+    mosse: [m("Catena Rotante", 0, 28), m("Pelle di Ferro", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Stretta d'Acciaio", 5, 84, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "lollotor", nome: "Lollotor", serie: "winx", rarita: "rara", stile: "VEL", ruolo: "stregone", frase: "Lo stregone delle ombre viola: mantello nero, anelli che brillano e una sfera di magia sempre accesa nel palmo. Non si capisce mai da che parte stia, ed è proprio questo il bello.",
+    mosse: [m("Sfera Oscura", 0, 28), m("Incantesimo Viola", 2, 22, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Vortice d'Ombra", 5, 80)] },
+  { id: "alistella", nome: "Alistella", serie: "winx", rarita: "rara", stile: "VEL", ruolo: "tiratore", frase: "La fata del sole e della luna: scettro d'oro, corona di raggi e un sorriso da principessa. Di giorno acceca con la luce, di notte brilla come una stella.",
+    mosse: [m("Raggio di Sole", 0, 28, { penetra: 15 }), m("Luce Accecante", 2, 0, { eff: { tipo: "nebbia" } }), m("Stella Cadente", 5, 82, { penetra: 20 })] },
+  { id: "ritafora", nome: "Ritafora", serie: "winx", rarita: "rara", stile: "DIF", ruolo: "difensore", frase: "La fata della natura: fiori tra i capelli, ali di petali e piante che crescono dove posa i piedi. Gentile con tutti, tranne con chi calpesta le aiuole.",
+    mosse: [m("Frustata di Rovi", 0, 26), m("Muro di Rampicanti", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Pianta Carnivora", 5, 80)] },
+  { id: "pipdark", nome: "Pipdark", serie: "winx", rarita: "rara", stile: "FOR", ruolo: "imprevedibile", frase: "Il signore oscuro col mantello rosso: occhiali, trono di pietra e un drago d'ombra alle spalle. Minaccia tutti con voce cavernosa… poi chiede se qualcuno ha fame.",
+    mosse: [m("Artiglio d'Ombra", 0, 28), m("Risata Malvagia", 2, 20, { eff: { tipo: "stordisci", val: 25 } }), m("Drago delle Tenebre", 5, 13, { colpi: 6 })] },
+  { id: "tizimmy", nome: "Tizimmy", serie: "winx", rarita: "comune", stile: "DIF", ruolo: "stratega", frase: "Il genio dei congegni: occhiali da laboratorio, zaino pieno di cavi e un robottino che lo segue ovunque. Ripara tutto in un attimo… se prima non esplode.",
+    mosse: [m("Chiave Inglese", 0, 26), m("Ricarica Rapida", 0, 0, { eff: { tipo: "energia", val: 2 } }), m("Conto alla Rovescia", 5, 76)] },
+  { id: "senroxy", nome: "Senroxy", serie: "winx", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La fata degli animali: capelli ricci pieni di foglie, ali verdi e un esercito di animaletti che corre al suo richiamo. Parla con gli uccelli, e loro le rispondono.",
+    mosse: [m("Branco Selvaggio", 0, 26), m("Agile come un Gatto", 2, 0, { eff: { tipo: "nebbia" } }), m("Richiamo della Foresta", 5, 76)] },
+  { id: "diegannus", nome: "Diegannus", serie: "winx", rarita: "comune", stile: "FOR", ruolo: "capo", frase: "Il signore degli abissi: tridente, mantello viola e tentacoli che spuntano dal suo castello sommerso. Comanda le creature del mare… quando hanno voglia di ascoltarlo.",
+    mosse: [m("Colpo di Tridente", 0, 26), m("Richiamo degli Abissi", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Tentacoli dal Profondo", 5, 13, { colpi: 6 })] },
+  { id: "alesmusa", nome: "Alesmusa", serie: "winx", rarita: "comune", stile: "VEL", ruolo: "imprevedibile", frase: "La fata della musica: cuffie al collo, microfono in mano e note che volano come farfalle. Quando canta, anche i mostri si mettono a ballare.",
+    mosse: [m("Nota Acuta", 0, 26), m("Assolo Ipnotico", 2, 18, { eff: { tipo: "stordisci", val: 25 } }), m("Concerto Magico", 5, 13, { colpi: 6 })] },
 ];
 
 
@@ -1242,6 +1274,9 @@ const PERSONE = {
   // SpongeBob
   ritapuff: "Rita", sponalice: "Alice", samtrick: "Samuele", ludolandese: "Ludovico", auraren: "Aurora", alessandy: "Alessia", diegobass: "Diego",
   squillollo: "Lorenzo", maurilarry: "Maurizio", senedoodle: "Senè", vikyplankton: "Viky", simokrabs: "Simone", giulperla: "Giulia", tizigary: "Tiziano", pipsman: "Pips",
+  // Winx
+  aurisha: "Aurora", giutecna: "Giulia", ludoriven: "Ludovico", sambrandon: "Samuele", simsky: "Simone", vikbloom: "Viky", maurix: "Maurizio",
+  lollotor: "Lorenzo", alistella: "Alice", ritafora: "Rita", pipdark: "Pips", tizimmy: "Tiziano", senroxy: "Senè", diegannus: "Diego", alesmusa: "Alessia",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1256,7 +1291,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

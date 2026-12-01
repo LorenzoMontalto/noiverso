@@ -118,6 +118,9 @@ const SINERGIE_BASE = {
   // SpongeBob: bolle. Dopo un loro attacco che va a segno, v% di probabilità che il nemico resti chiuso in una bolla:
   // il suo prossimo attacco fa metà dei danni (poi la bolla scoppia). Esempio: v = 20, il nemico fa 200 → 1 volta su 5 il colpo dopo fa 100.
   spongebob: { tipo: "bolle", v2: 10, v3: 15, v5: 22, testo: v => `bolle: dopo un loro attacco, il ${v}% delle volte il nemico resta chiuso in una bolla e il suo prossimo attacco fa metà dei danni` },
+  // Winx: trasformazione. La prima volta che una loro carta usa la mossa da 5 energia si trasforma (prima di colpire):
+  // da lì fino alla fine della battaglia fa +v% di danni e ne subisce v/2% in meno. Esempio v = 9: colpo da 100 → 109, colpo preso da 100 → 95,5.
+  winx: { tipo: "trasforma", v2: 4, v3: 6, v5: 9, testo: v => `trasformazione: la prima volta che una loro carta usa la mossa da 5 energia si trasforma e per il resto della battaglia fa +${v}% di danni e ne subisce il ${String(v / 2).replace(".", ",")}% in meno` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -273,6 +276,7 @@ class Battaglia {
         else if (s.tipo === "regali") x.sin.regali = s.val;
         else if (s.tipo === "scambio") x.sin.scambio = s.val;
         else if (s.tipo === "bolle") x.sin.bolle = s.val;
+        else if (s.tipo === "trasforma") x.sin.trasforma = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -414,6 +418,8 @@ class Battaglia {
     if (a.pronta && a.sin && a.sin.duello) dmg *= 1 + a.sin.duello / 100;   // sinergia Far West: estrazione rapida
     if (d.carica) dmg *= 0.7;
     if (a.bolla) dmg *= 0.5;   // SpongeBob: chiuso in una bolla, il colpo arriva smorzato
+    if (a.trasf) dmg *= 1 + a.trasf / 100;   // Winx: trasformata, colpisce più forte…
+    if (d.trasf) dmg *= 1 - d.trasf / 200;   // …e incassa meno
     return { danno: Math.max(1, Math.round(dmg)), crit, stile, parato };
   }
 
@@ -511,6 +517,8 @@ class Battaglia {
     // Commedia dell'Arte (sinergia e regola della Leggenda): il bis, l'energia della mossa torna indietro
     const bis = a.sin && a.sin.bis && m.costo >= 2 && this.rng() < a.sin.bis / 100;
     this._log(`${a.c.nome} usa ${m.nome}!`, { lato: l, anim: "attacco", id: a.id, mossa: a.c.mosse.indexOf(m), nome: m.nome, costo: m.costo, stile: a.c.stile, pot: m.pot, colpi: m.colpi || 1, eff: (m.eff || {}).tipo || "" });
+    // Winx (sinergia e regola della Leggenda): la prima mossa da 5 energia la trasforma, prima di colpire
+    if (m.costo >= 5 && a.sin && a.sin.trasforma && !a.trasf) { a.trasf = a.sin.trasforma; this._log(`${a.c.nome} si trasforma! Ali di luce: +${a.trasf}% di danni per il resto della battaglia.`, { lato: l, anim: "potenzia", su: l }); }
     if (bis) { L.energia = Math.min(ENERGIA_MAX, L.energia + m.costo); this._log(`Bis! Il pubblico applaude ${a.c.nome}: ${m.costo} energia tornano indietro.`, { lato: l, anim: "energia", su: l }); }
     const e = m.eff || {};
     const SUL_BERSAGLIO = ["brucia", "stordisci", "indebolisci", "ruba"];
