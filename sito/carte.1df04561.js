@@ -1326,15 +1326,15 @@ const potPerLivello = L => 3 + Math.floor(L / 2);
 // nov 2026 (29): ancora +50% (1,5 × 1,5 = 2,25) perché con tante serie nuove servono molte più monete. Questa volta anche
 // Arena, Notte, Scalata, carte 30 e lode, tutorial e premi della classifica (+50% ciascuno, dove sono definiti).
 // Esempio: tappa della storia da 150 → 340 (prima 225).
-// dic 2026: le monete erano troppe, quindi torna a 1 (i valori scritti nel codice, senza aumenti). Il conto (controlli/economia.js):
-//  · COSTO di tutta la collezione (480 carte trovate e portate al 30): circa 7.500 Bustine da 100, cioè 530-590.000 monete
-//    (tolto quello che restituiscono i doppioni al 30) + 583.000 di potenziamenti (1.215 a carta) = circa 1,1-1,2 milioni;
-//  · ENTRATE di un giocatore che gioca un'ora al giorno (accessi, 3 missioni, settimanali, sfida del giorno, boss del giorno
-//    e 15 vittorie nelle Sfide a livello Boss) ≈ 2.950 monete al giorno + circa 1.300 di bustine regalate, più circa 300.000
-//    monete una volta sola da storia, Leggenda e scrigni;
-//  · con 2,25 tutta la collezione al massimo arrivava in circa 55 giorni, con 1 in circa 200 (6-7 mesi): le monete tornano a
-//    servire, e una serie nuova (15 carte ≈ 35.000 monete) si completa in circa una settimana di gioco.
-const PIU_MONETE = 1;
+// dic 2026: ricalcolato sul costo di tutto il gioco (il conto è in controlli/economia.js), giocando un'ora al giorno:
+//  · COSTO: trovare le 480 carte e portarle al 30 ≈ 1.170.000 monete (circa 7.500 Bustine da 100, tolto quello che restituiscono
+//    i doppioni al 30, + 1.215 monete di potenziamenti a carta) e portarle tutte a leggendaria con le ascese ≈ 1.080.000
+//    (con i prezzi delle ascese dimezzati, sotto): in tutto circa 2,25 milioni;
+//  · ENTRATE con 1,5: accessi, 3 missioni, settimanali, sfida e boss del giorno e 15 vittorie nelle Sfide a livello Boss
+//    ≈ 4.400 monete al giorno + circa 1.300 di bustine regalate, più circa 450.000 una volta sola (storia, Leggenda, scrigni);
+//  · così la collezione al 30 arriva in circa 4 mesi e tutto, ascese comprese, in circa 10 mesi
+//    (con 2,25 e le ascese di prima: collezione in 2 mesi, ascese in 11; con 1: collezione in 7 mesi, ascese in 2 anni).
+const PIU_MONETE = 1.5;
 const piuMonete = n => Math.round((+n || 0) * PIU_MONETE / 5) * 5;
 
 // ---------------- Ascesa ----------------
@@ -1345,7 +1345,9 @@ const piuMonete = n => Math.round((+n || 0) * PIU_MONETE / 5) * 5;
 // salita fino a leggendaria, al 30 vale 1,30 × 1,58 = 2,05 come una leggendaria trovata nelle bustine.
 // I doppioni continuano a dare i potenziatori della rarità di partenza (una comune dà sempre 10 potenziatori).
 // costo per salire DA questa rarità. nov 2026: raddoppiato (era 500 / 1000 / 2000) perché ora l'ascesa non fa più ripartire dal livello 1
-const ASCESA_MONETE = { comune: 1000, rara: 2000, epica: 4000 };
+// dic 2026: di nuovo 500 / 1.000 / 2.000 (erano raddoppiati a novembre): con tutte le carte fatte salire a leggendaria
+// costavano 2.155.000 monete, quasi il doppio del resto della collezione. Ora sono 1.077.500.
+const ASCESA_MONETE = { comune: 500, rara: 1000, epica: 2000 };
 const ASCESA_MONETE_PRIMA = { comune: 500, rara: 1000, epica: 2000 };   // i prezzi di prima, per i rimborsi delle ascese vecchie
 // ordine delle rarità negli elenchi: il Jolly (fuori da ORDINE_RARITA, quindi -1) va tra epica e leggendaria
 const rangoRarita = r => r === "jolly" ? 2.5 : ORDINE_RARITA.indexOf(r);

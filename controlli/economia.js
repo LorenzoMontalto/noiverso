@@ -37,4 +37,9 @@ console.log(`Carte: ${carte.length} · per portarne una dal 1 al 30: ${monLiv} m
 console.log(`Bustine da 100 per trovarle tutte e avere i potenziatori: ${bustine} · spesa netta ${nettoBustine.toLocaleString("it-IT")} · costo totale ${costo.toLocaleString("it-IT")}`);
 console.log(`Con PIU_MONETE = ${PIU_MONETE}: ${Math.round(giornoBase * PIU_MONETE)} monete al giorno + ${Math.round(bustineRegalate)} di bustine regalate · una volta sola ${Math.round(unaVolta * PIU_MONETE).toLocaleString("it-IT")}`);
 console.log(`Giorni (un'ora al giorno) per avere tutta la collezione al massimo: ${Math.round((costo - unaVolta * PIU_MONETE) / (giornoBase * PIU_MONETE + bustineRegalate))}`);
+// ascese: ogni comune, rara ed epica portata fino a leggendaria (comune 1.000 + 2.000 + 4.000, rara 2.000 + 4.000, epica 4.000)
+const A = ctx.ASCESA_MONETE, ascese = carte.reduce((s, c) => s + ({ comune: A.comune + A.rara + A.epica, rara: A.rara + A.epica, epica: A.epica }[c.rarita] || 0), 0);
+const giorni = (f, tot) => Math.round((tot - unaVolta * f) / (giornoBase * f + bustineRegalate));
+console.log(`Ascese di tutte le carte fino a leggendaria: ${ascese.toLocaleString("it-IT")} · costo con le ascese ${(costo + ascese).toLocaleString("it-IT")}`);
+console.log(`Giorni con le ascese (un'ora al giorno): ${giorni(PIU_MONETE, costo + ascese)}`);
 console.log(`Una bustina con tutte le carte al 30 restituisce in media ${resa.toFixed(1)} monete (Bustina 100, di serie 150)`);
