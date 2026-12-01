@@ -1219,7 +1219,8 @@ begin
     when t = 'stelle-30' then coalesce((select sum(value::int) from jsonb_each_text(coalesce(d->'storia'->'stelle', '{}'::jsonb)) where value ~ '^[0-9]+$'), 0) >= 30
     when t = 'ultra-1' then exists (select 1 from jsonb_each_text(coalesce(d->'ultra', '{}'::jsonb)) e(k, v) where v = 'true')
     when t = 'stelle-120' then coalesce((select sum(value::int) from jsonb_each_text(coalesce(d->'storia'->'stelle', '{}'::jsonb)) where value ~ '^[0-9]+$'), 0) >= 120
-    when t = 'pass-50' then coalesce((d->'pass'->>'xp')::int, 0) >= 50 * 200
+    -- dic 2026: il pass riparte da 0 ogni stagione; record = gli XP più alti di una stagione passata
+    when t = 'pass-50' then greatest(coalesce((d->'pass'->>'xp')::int, 0), coalesce((d->'pass'->>'record')::int, 0)) >= 50 * 200
     when t = 'accessi-7' then coalesce((st->>'serieMax')::int, 0) >= 7
     when t = 'notte-1' then coalesce((st->>'notti')::int, 0) >= 1
     when t = 'notte-boss' then coalesce((st->>'notteMax')::int, 0) >= 5
@@ -1964,6 +1965,6 @@ grant execute on function public.registra_enigma(date, integer), public.classifi
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '4024b86e8b'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select 'd3cf28dbb8'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

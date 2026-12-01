@@ -21,6 +21,10 @@ const Cosmetici = (() => {
     "cornice-diamante":  { tipo: "cornice", nome: "Cornice Diamante", da: "Grado Diamante in una stagione" },
     "cornice-leggenda":  { tipo: "cornice", nome: "Cornice Leggenda", da: "Grado Leggenda in una stagione" },
     "cornice-neve":      { tipo: "cornice", nome: "Cornice di Neve", da: "Calendario dell'Avvento (8 dicembre)" },
+    // dic 2026: esclusivi del pass «Natale in città» (stagione 2): solo a dicembre 2026, poi non si trovano più
+    "cornice-ghirlanda": { tipo: "cornice", nome: "Cornice Ghirlanda", da: "Pass «Natale in città», livello 25 (dicembre 2026)" },
+    "nome-cometa":       { tipo: "nome", nome: "Nome Stella Cometa", da: "Pass «Natale in città», livello 45 (dicembre 2026)" },
+    "sfondo-villaggio":  { tipo: "sfondo", nome: "Sfondo Villaggio innevato", da: "Pass «Natale in città», livello 85 (dicembre 2026)" },
     // colore del nome
     "nome-neon":         { tipo: "nome", nome: "Nome Neon", prezzo: 900 },
     "nome-dorato":       { tipo: "nome", nome: "Nome Dorato", prezzo: 1500 },
@@ -58,6 +62,7 @@ const Cosmetici = (() => {
     "cc-prisma":         { tipo: "carta", nome: "Cornice carta Prisma", prezzo: 2400, desc: "Arcobaleno che gira e un riflesso che attraversa la carta." },
     "cc-reale":          { tipo: "carta", nome: "Cornice carta Reale", prezzo: 3000, desc: "Velluto viola, filo d'oro e la corona in cima." },
     "cc-natale":         { tipo: "carta", nome: "Cornice carta di Natale", da: "Calendario dell'Avvento (24 dicembre)" },
+    "cc-lucine":         { tipo: "carta", nome: "Cornice carta Lucine", da: "Pass «Natale in città», livello 65 (dicembre 2026)", desc: "Un filo di lucine colorate che si accendono a turno." },
     "cc-leggenda":       { tipo: "carta", nome: "Cornice carta Leggenda", da: "Storia · Livello Leggenda (boss finale)", desc: "Oro e porpora, con la corona: per chi ha finito il Livello Leggenda." },
     "cc-fiamme":         { tipo: "carta", nome: "Cornice carta di Fiamme", da: "Livello giocatore 35" },
     "cc-galassia":       { tipo: "carta", nome: "Cornice carta Galassia", da: "Livello giocatore 55" },
@@ -631,8 +636,10 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-jolly", MINECRAFT = "2026-12-minecraft", NINJAGO = "2026-12-ninjago", WINX = "2026-12-winx", MINIGIOCHI = "2026-12-minigiochi", MONETE = "2026-12-monete", OLO30 = "2026-11-olo30", SPONGEBOB = "2026-11-spongebob", RICKMORTY = "2026-11-rickmorty", GRAFFITI2 = "2026-11-graffiti2", NATALE = "2026-11-natale", ALIENI = "2026-11-alieni", COMMEDIA = "2026-11-commedia", LV200 = "2026-11-lv200", ARCADE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
+  const VERSIONE = "2026-12-pass-natale", JOLLY = "2026-12-jolly", MINECRAFT = "2026-12-minecraft", NINJAGO = "2026-12-ninjago", WINX = "2026-12-winx", MINIGIOCHI = "2026-12-minigiochi", MONETE = "2026-12-monete", OLO30 = "2026-11-olo30", SPONGEBOB = "2026-11-spongebob", RICKMORTY = "2026-11-rickmorty", GRAFFITI2 = "2026-11-graffiti2", NATALE = "2026-11-natale", ALIENI = "2026-11-alieni", COMMEDIA = "2026-11-commedia", LV200 = "2026-11-lv200", ARCADE = "2026-11-arcade", NORRENA = "2026-11-norrena", SOGNI = "2026-11-sogni", FOLK = "2026-11-folklore", PIRATI = "2026-11-pirati", BOSS = "2026-11-boss", ENIGMA = "2026-11-enigma", PRIMA = "2026-11-album";
   const NUOVE = [
+    { ico: "🎄", titolo: "Pass di Natale: «Natale in città»", testo: "Da dicembre il pass battaglia cambia ogni mese. Questa è la stagione 2, a tema natalizio: villaggio sotto la neve, premi impacchettati come regali e 4 premi esclusivi che ci sono solo questo mese (livello 25 Cornice Ghirlanda, 45 Nome Stella Cometa, 65 Cornice carta Lucine, 85 Sfondo Villaggio innevato). Il pass riparte dal livello 0: i premi della stagione 1 che avevi raggiunto ma non preso te li ho dati in automatico." },
+    { ico: "🃏", titolo: "Dettaglio delle carte in una schermata", testo: "Il dettaglio di una carta ora si vede tutto senza scorrere: su computer in tre colonne, con la maestria subito sotto la foto; su telefono la foto in alto e sotto le schede Info, Mosse, Livello, Maestria e Cornice." },
     { ico: "🃏", titolo: "Jolly molto più forti", testo: "I Jolly ora sono forti come una leggendaria (prima erano tra rara ed epica) e hanno mosse più potenti. E i tre modi cambiano: 🧩 Rinforzo vale 2 carte della sinergia, quindi 3 carte di una serie + il Jolly bastano per la sinergia piena; 🦎 Camaleonte sceglie il tipo e conta 1 carta in tutte le serie della squadra; 🎉 Imbucato, entrando, ruba 3 energia al nemico e gli toglie i potenziamenti." },
     { ico: "⛏", titolo: "Nuova serie: Minecraft", testo: "15 carte da un mondo fatto di cubi: Maurigolem (anche Ultra), Pipblaze, Giulipper, Simender, Senèleton, Lollother, Alicex e tutti gli altri. La loro sinergia è l'Armatura: ogni 2 turni in campo una loro carta si costruisce un pezzo d'armatura (fino a 4) e incassa sempre meno danni. E c'è un capitolo nuovo, «Il mondo a blocchi», con la sua regola nella Leggenda." },
     { ico: "⛩", titolo: "Nuova serie: Ninjago", testo: "15 carte da una città di mattoncini: Diegarmadon (anche Ultra), Ludorro, Tizcole, Simoyd, Sam-Wu, Pipthor, Ritaxal e tutti gli altri. La loro sinergia è il Monastero: a fine turno le loro carte in panchina si allenano e recuperano PV. E c'è un capitolo nuovo, «Il monastero dei ninja», con la sua regola nella Leggenda." },
@@ -675,7 +682,7 @@ const Novita = (() => {
     if (!$("#modale").hidden || (typeof B !== "undefined" && B)) return;
     if (!(S.stats.vittorie + S.stats.sconfitte)) { S.novita = VERSIONE; return; }   // chi è appena arrivato le scopre col tutorial
     // chi aveva già visto quelle dell'Enigma vede solo il boss; chi non aveva visto le novità di prima le vede dopo queste
-    SCHEDE = S.novita === MINECRAFT ? NUOVE.slice(0, 1) : S.novita === NINJAGO ? NUOVE.slice(0, 2) : S.novita === WINX ? NUOVE.slice(0, 3) : S.novita === MINIGIOCHI ? NUOVE.slice(0, 4) : S.novita === MONETE ? NUOVE.slice(0, 5) : S.novita === OLO30 ? NUOVE.slice(0, 6) : S.novita === SPONGEBOB ? NUOVE.slice(0, 7) : S.novita === RICKMORTY ? NUOVE.slice(0, 8) : S.novita === GRAFFITI2 ? NUOVE.slice(0, 9) : S.novita === NATALE ? NUOVE.slice(0, 10) : S.novita === ALIENI ? NUOVE.slice(0, 11) : S.novita === COMMEDIA ? NUOVE.slice(0, 12) : S.novita === LV200 ? NUOVE.slice(0, 13) : S.novita === ARCADE ? NUOVE.slice(0, 14) : S.novita === NORRENA ? NUOVE.slice(0, 16) : S.novita === SOGNI ? NUOVE.slice(0, 17) : S.novita === FOLK ? NUOVE.slice(0, 18) : S.novita === PIRATI ? NUOVE.slice(0, 19) : S.novita === BOSS ? NUOVE.slice(0, 20) : S.novita === ENIGMA ? NUOVE.slice(0, 21) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
+    SCHEDE = S.novita === JOLLY ? NUOVE.slice(0, 2) : S.novita === MINECRAFT ? NUOVE.slice(0, 3) : S.novita === NINJAGO ? NUOVE.slice(0, 4) : S.novita === WINX ? NUOVE.slice(0, 5) : S.novita === MINIGIOCHI ? NUOVE.slice(0, 6) : S.novita === MONETE ? NUOVE.slice(0, 7) : S.novita === OLO30 ? NUOVE.slice(0, 8) : S.novita === SPONGEBOB ? NUOVE.slice(0, 9) : S.novita === RICKMORTY ? NUOVE.slice(0, 10) : S.novita === GRAFFITI2 ? NUOVE.slice(0, 11) : S.novita === NATALE ? NUOVE.slice(0, 12) : S.novita === ALIENI ? NUOVE.slice(0, 13) : S.novita === COMMEDIA ? NUOVE.slice(0, 14) : S.novita === LV200 ? NUOVE.slice(0, 15) : S.novita === ARCADE ? NUOVE.slice(0, 16) : S.novita === NORRENA ? NUOVE.slice(0, 18) : S.novita === SOGNI ? NUOVE.slice(0, 19) : S.novita === FOLK ? NUOVE.slice(0, 20) : S.novita === PIRATI ? NUOVE.slice(0, 21) : S.novita === BOSS ? NUOVE.slice(0, 22) : S.novita === ENIGMA ? NUOVE.slice(0, 23) : NUOVE.concat(S.novita === PRIMA ? [] : VECCHIE);
     i = 0; mostra();
   }
   function mostra() {

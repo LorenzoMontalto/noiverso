@@ -845,6 +845,56 @@ h1.neon { font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: .95; margin-bottom
 .scrigno-ico i { position: absolute; left: -2px; right: -2px; top: -12px; height: 16px; border-radius: 10px 10px 2px 2px; background: linear-gradient(#c88a3a, #8a5420); border: 2px solid var(--oro); transform-origin: 0 100%; }
 .scrigno-ico b { font-family: var(--display); color: #fff1bd; text-shadow: 0 0 8px var(--oro); font-size: 1rem; position: relative; top: 2px; }
 .nodo.bonus.pronto .scrigno-ico { animation: scrigno-salta 1.2s ease-in-out infinite; }
+/* dic 2026: stagione «Natale in città». Lucine sopra il titolo, villaggio innevato al posto dei palazzi, neve che cade,
+   strada di zucchero (bianca e rossa), i punti dei livelli come palline dell'albero, e i premi ancora chiusi impacchettati come regali */
+.pass.tema-natale .pass-testa { position: relative; padding-top: 26px; }
+.pass.tema-natale .pass-testa > .av-luci { height: 20px; }
+.pass.tema-natale .stemma-giro { background: conic-gradient(from 0deg, #e8243c, #fff, #2fbf5a, #ffd23a, #e8243c); }
+.pass.tema-natale .pass-stemma::after { content: "❄"; position: absolute; top: -10px; right: -8px; font-size: 1.4rem; color: #fff; text-shadow: 0 0 10px #8fd8ff; animation: ruota 9s linear infinite; }
+.pass.tema-natale .pass-info h2 { background: linear-gradient(90deg, #ff4a5a, #fff 30%, #4ad88a 50%, #fff 70%, #ff4a5a) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 0 10px rgba(255, 74, 90, .45)); animation: av-nome 6s linear infinite; }
+.pass.tema-natale .xp-barra i { background: repeating-linear-gradient(-45deg, #e8243c 0 8px, #fff 8px 16px); box-shadow: 0 0 12px rgba(232, 36, 60, .6); }
+.pass.tema-natale .pass-pista { border-color: rgba(160, 210, 255, .3);
+  background: radial-gradient(circle at 1.4px 1.4px, rgba(255, 255, 255, .9) 0 1.3px, transparent 1.8px) 0 0 / 46px 52px,
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .7) 0 1px, transparent 1.4px) 13px 7px / 31px 37px,
+    radial-gradient(circle at 2px 2px, rgba(255, 255, 255, .55) 0 1.8px, transparent 2.4px) 22px 19px / 71px 63px,
+    radial-gradient(120px 120px at 88% 18%, rgba(255, 246, 208, .9) 0 22px, rgba(255, 246, 208, .18) 24px, transparent 70px),
+    linear-gradient(#050b22, #0f2350 58%, #16305e); animation: pass-neve 9s linear infinite; }
+@keyframes pass-neve { to { background-position: 18px 52px, 0 44px, 40px 82px, 0 0, 0 0; } }
+.pass.tema-natale .pista-cielo { opacity: 1; }
+.vil-colli { fill: #1a2c55; } .vil-case { fill: #241a38; } .vil-tetti { fill: #3a1c2c; } .vil-alberi { fill: #0f3a2a; }
+.vil-neve { fill: #eaf4ff; } .vil-terra { fill: #dfeaf8; } .vil-fumo { fill: rgba(220, 230, 255, .14); }
+.vil-finestre { fill: #ffcf6a; animation: finestre 4s steps(2) infinite; filter: drop-shadow(0 0 4px rgba(255, 190, 80, .9)); }
+.pass.tema-natale .strada { background: #e8f1fb; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4) inset, 0 0 12px rgba(200, 225, 255, .35); }
+.pass.tema-natale .strada-luce { background: repeating-linear-gradient(-45deg, #e8243c 0 9px, #fff 9px 18px); box-shadow: 0 0 16px rgba(232, 36, 60, .8), 0 0 28px rgba(255, 210, 120, .4); }
+.pass.tema-natale .nodo-punto { border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #ffffff9a 0 3px, transparent 7px), radial-gradient(circle at 50% 55%, #5a6a8a, #2a3350); color: #fff; overflow: visible; }
+.pass.tema-natale .nodo-punto::before { content: ""; position: absolute; top: -5px; left: 50%; width: 9px; height: 6px; transform: translateX(-50%); border-radius: 2px 2px 0 0; background: linear-gradient(#ffe9a0, #c99a2e); }
+.pass.tema-natale .nodo.pronto .nodo-punto, .pass.tema-natale .nodo.preso .nodo-punto { background: radial-gradient(circle at 35% 30%, #fff 0 3px, transparent 7px), radial-gradient(circle at 50% 55%, #ff5a6a, #b0102a); box-shadow: 0 0 12px rgba(255, 70, 90, .8); }
+.pass.tema-natale .nodo:nth-child(3n) .nodo-punto { --x: 1; }
+.pass.tema-natale .nodo.preso:nth-child(3n) .nodo-punto, .pass.tema-natale .nodo.pronto:nth-child(3n) .nodo-punto { background: radial-gradient(circle at 35% 30%, #fff 0 3px, transparent 7px), radial-gradient(circle at 50% 55%, #4ae08a, #10753a); box-shadow: 0 0 12px rgba(74, 224, 138, .8); }
+.pass.tema-natale .nodo.preso:nth-child(3n+1) .nodo-punto, .pass.tema-natale .nodo.pronto:nth-child(3n+1) .nodo-punto { background: radial-gradient(circle at 35% 30%, #fff 0 3px, transparent 7px), radial-gradient(circle at 50% 55%, #ffe07a, #b8860b); box-shadow: 0 0 12px rgba(255, 210, 90, .8); color: #2a1a00; }
+.pass.tema-natale .premio, .pass.tema-natale .premio-doppio { background: linear-gradient(170deg, #1d2a4a, #0f1428); border-color: rgba(160, 210, 255, .25); }
+/* i premi ancora chiusi sono regali: carta rossa, nastro dorato a croce e il fiocco */
+.pass.tema-natale .nodo.bloccato:not(.esclusivo) .premio { filter: brightness(.82) saturate(.8);
+  background: linear-gradient(90deg, transparent calc(50% - 5px), #e9c25a calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)),
+    linear-gradient(transparent 36%, #e9c25a 36% calc(36% + 9px), transparent calc(36% + 9px)),
+    repeating-linear-gradient(45deg, #9a1428 0 10px, #861022 10px 20px); border-color: #c99a2e; }
+.pass.tema-natale .nodo.bloccato:not(.esclusivo) .premio::before { content: "🎀"; position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 1.35rem; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+.pass.tema-natale .nodo.bloccato:not(.esclusivo) .premio > * { opacity: .35; }
+.pass.tema-natale .nodo.bloccato .premio .premio-stato, .pass.tema-natale .nodo.bloccato .premio .premio-tag { opacity: 1; color: #fff3d0; }
+.nodo.esclusivo.bloccato .premio { filter: brightness(.85); }   /* l'esclusivo non è impacchettato: si vede cosa vincerai */
+.pass.tema-natale .nodo.scelta.bloccato .premio-doppio { filter: brightness(.82); background: linear-gradient(transparent 0 0), repeating-linear-gradient(45deg, #1a5a32 0 10px, #144a2a 10px 20px); border-color: #c99a2e; }
+/* premio esclusivo della stagione: più grande, bordo che gira e l'etichetta */
+.nodo.esclusivo .premio { width: 124px; height: 150px; margin-top: -18px; border: 2px solid transparent;
+  background: linear-gradient(170deg, #2a1830, #120c1a) padding-box, conic-gradient(from var(--giro, 0deg), #ff4a5a, #ffd23a, #4ad88a, #5ab8ff, #ff4a5a) border-box; }
+.nodo.esclusivo .premio { animation: giro-ultra 4s linear infinite; }
+.nodo.esclusivo.pronto .premio { box-shadow: 0 0 28px rgba(255, 210, 90, .65); animation: giro-ultra 4s linear infinite, fluttua 2.2s ease-in-out infinite; }
+.premio-tag { position: absolute; z-index: 2; top: -8px; left: 50%; transform: translateX(-50%); font: 800 .58rem/1 var(--corpo); letter-spacing: .1em; text-transform: uppercase; color: #1b1206; background: linear-gradient(90deg, #ffd23a, #fff0b0, #ffd23a); padding: 3px 7px; border-radius: 999px; white-space: nowrap; }
+.ico-cosm { display: grid; place-items: center; width: 64px; height: 64px; margin-top: 8px; }
+.ico-cosm .mini-carta { position: relative; display: block; width: 40px; height: 56px; border-radius: 6px; background: linear-gradient(160deg, #3a2a44, #1a1222); overflow: hidden; }
+.ico-cosm .mini-carta .cc-telaio { border-width: 5px; } .ico-cosm .cornice-avatar .avatar { width: 34px; }
+.ico-cosm-nome b { font-size: 1.9rem; font-weight: 900; } .ico-cosm .mini-sfondo { width: 60px; height: 42px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); }
+@media (prefers-reduced-motion: reduce) { .pass.tema-natale .pass-pista, .pass.tema-natale .pass-info h2, .pass.tema-natale .pass-stemma::after { animation: none; } }
 @keyframes scrigno-salta { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-6px) rotate(-6deg); } 60% { transform: translateY(0) rotate(5deg); } }
 .bonus-rivela { text-align: center; display: grid; gap: 8px; justify-items: center; padding: 6px 4px; }
 .scrigno-grande { position: relative; height: 200px; display: grid; place-items: end center; width: 220px; }
@@ -3272,6 +3322,28 @@ body.trascinando, body.trascinando * { cursor: grabbing !important; }
 .cc-orn.cc-natale::after { content: "🎄"; right: 6px; bottom: 5px; font-size: .95rem; filter: drop-shadow(0 0 4px rgba(255, 210, 122, .8)); }
 .carta.piccola .cc-orn.cc-natale::after { font-size: .75rem; }
 @keyframes cc-nevica { to { background-position: 0 100%; } }
+/* dic 2026: cosmetici esclusivi del pass «Natale in città» */
+.cosm-cornice-ghirlanda .avatar { border-color: #2a9a4a; box-shadow: 0 0 0 3px #145a2a, 0 0 0 4px #e8384a, 0 0 14px rgba(80, 220, 120, .55); }
+.cornice-avatar.cosm-cornice-ghirlanda { position: relative; }
+.cornice-avatar.cosm-cornice-ghirlanda::after { content: "🎀"; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: .85em; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.cosm-nome-cometa { background: linear-gradient(100deg, #ffc94a 0 38%, #fffbe8 48%, #ffffff 50%, #fffbe8 52%, #ffc94a 62% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 5px rgba(255, 210, 100, .65)); animation: cometa-scia 2.8s linear infinite; }
+@keyframes cometa-scia { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.cosm-sfondo-villaggio { background:
+  radial-gradient(circle at 20% 15%, #fff 0 1px, transparent 1.6px) 0 0 / 31px 29px, radial-gradient(circle at 70% 40%, #fff 0 .9px, transparent 1.4px) 0 0 / 23px 37px,
+  radial-gradient(circle at 88% 18%, #fff6d0 0 16px, rgba(255, 246, 208, .25) 18px, transparent 40px),
+  radial-gradient(60% 22% at 22% 104%, #eef6ff 0 70%, transparent 71%), radial-gradient(70% 26% at 78% 106%, #dcebff 0 70%, transparent 71%),
+  linear-gradient(transparent 70%, rgba(255, 200, 110, .14) 70% 72%, transparent 72%), linear-gradient(180deg, #050b22, #102552 62%, #1d3a6e); }
+.cc-telaio.cc-lucine { border-width: 7px; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  --l1: radial-gradient(circle, #ff3b4e 0 2.4px, transparent 3px); --l2: radial-gradient(circle, #ffd23a 0 2.4px, transparent 3px); --l3: radial-gradient(circle, #3ae07a 0 2.4px, transparent 3px);
+  background: var(--l1) 0 0 / 39px 7px repeat-x, var(--l2) 13px 0 / 39px 7px repeat-x, var(--l3) 26px 0 / 39px 7px repeat-x,
+    var(--l1) 6px 100% / 39px 7px repeat-x, var(--l2) 19px 100% / 39px 7px repeat-x, var(--l3) 32px 100% / 39px 7px repeat-x,
+    var(--l2) 0 10px / 7px 39px repeat-y, var(--l3) 0 23px / 7px 39px repeat-y, var(--l1) 0 36px / 7px 39px repeat-y,
+    var(--l3) 100% 4px / 7px 39px repeat-y, var(--l1) 100% 17px / 7px 39px repeat-y, var(--l2) 100% 30px / 7px 39px repeat-y,
+    linear-gradient(#123a22, #0b2716) border-box;
+  background-origin: border-box; animation: cc-lucine 1.8s steps(1) infinite; }
+@keyframes cc-lucine { 0% { filter: none; } 33% { filter: hue-rotate(120deg) brightness(1.15); } 66% { filter: hue-rotate(240deg); } }
+.cc-orn.cc-lucine { box-shadow: inset 0 0 14px rgba(255, 210, 110, .45); }
 @media (prefers-reduced-motion: reduce) { .cc-telaio, .cc-orn, .cc-orn::before, .cc-orn::after { animation: none !important; } }
 /* il reparto delle cornici nel negozio */
 .cc-vetrina .carta { width: 118px; }

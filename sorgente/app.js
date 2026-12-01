@@ -50,7 +50,18 @@ const SCONTO_OFFERTA = .3;
 
 // Pass battaglia: 100 livelli. Ogni 10 livelli scegli tu tra due premi.
 // Finito il pass, ogni 500 XP in più si apre uno scrigno a sorpresa (all'infinito).
-const PASS = { stagione: 1, nome: "Notte in città", livelli: 100, xpLivello: 200, xpBonus: 500 };
+// dic 2026: le stagioni. Ogni mese un pass nuovo con il suo tema: vale l'ultima stagione già cominciata (se il mese dopo
+// non ce n'è una nuova, si continua con quella). Quando cambia stagione il pass riparte da 0 e i premi raggiunti e non
+// presi della vecchia arrivano da soli (cambioStagionePass). esclusivi = livello → cosmetico che c'è solo in quella stagione.
+const STAGIONI_PASS = [
+  { stagione: 1, da: "2000-01-01", nome: "Notte in città", tema: "citta", mese: "" },
+  { stagione: 2, da: "2026-12-01", nome: "Natale in città", tema: "natale", mese: "dicembre 2026",
+    esclusivi: { 25: "cornice-ghirlanda", 45: "nome-cometa", 65: "cc-lucine", 85: "sfondo-villaggio" } },
+];
+const PASS = Object.assign({ livelli: 100, xpLivello: 200, xpBonus: 500 }, (() => {
+  const d = new Date(), qui = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return STAGIONI_PASS.filter(x => x.da <= qui).pop();
+})());
 const NOMI_BUSTINE = { normale: ["Bustina", "Bustine"], epica: ["Bustina Epica", "Bustine Epiche"], leggendaria: ["Bustina Leggendaria", "Bustine Leggendarie"], ultra: ["Bustina Ultra", "Bustine Ultra"] };
 // Premi a scelta: [opzione A, opzione B]. pot = potenziatori da dare a una carta che scegli tu.
 const SCELTE_PASS = {
@@ -67,13 +78,15 @@ const SCELTE_PASS = {
 };
 function testoPremio(p) {
   const parti = [];
+  if (p.cosm && typeof Cosmetici !== "undefined" && Cosmetici.CAT[p.cosm]) parti.push(Cosmetici.CAT[p.cosm].nome);
   if (p.monete) parti.push(`${p.monete} monete`);
   for (const [t, n] of Object.entries(p.bustine || {})) if (n) parti.push(NOMI_BUSTINE[t] ? `${n > 1 ? n + " " : ""}${NOMI_BUSTINE[t][n > 1 ? 1 : 0]}` : `${n > 1 ? n + " × " : ""}${TIPI_BUSTINA[t] ? TIPI_BUSTINA[t].nome : t}`);
   if (p.frammenti) parti.push(`${p.frammenti} frammenti ◈`);
   if (p.pot) parti.push(p.casuale ? `+${p.pot} potenziatori${p.carta ? " a " + PER_ID[p.carta].nome : ""}` : `+${p.pot} potenziatori a una carta a scelta`);
   return parti.join(" + ");
 }
-function premioPass(l) {
+function premioPass(l, st = PASS) {
+  if (st.esclusivi && st.esclusivi[l]) return { cosm: st.esclusivi[l], bustine: { epica: 1 } };   // premio esclusivo della stagione
   if (SCELTE_PASS[l]) return { scelta: SCELTE_PASS[l] };
   if (l % 5 === 0) return { bustine: { epica: 1 } };
   if (l % 3 === 0) return { bustine: { normale: 1 } };
@@ -106,7 +119,7 @@ function statoNuovo() {
     inventario: { benvenuto: 1, normale: 0, epica: 0, leggendaria: 0 },
     ultimoGiorno: "",
     stats: { vittorie: 0, sconfitte: 0, punti: 0, bustine: 0 },
-    pass: { xp: 0, riscossi: [], scelte: {}, bonus: 0, potInSospeso: 0 },
+    pass: { stagione: PASS.stagione, xp: 0, riscossi: [], scelte: {}, bonus: 0, potInSospeso: 0 },
     storia: { stelle: {}, scrigni: [] },
     leggenda: { stelle: {}, scrigni: [], visti: [] },
     tutorial: { fatto: false },
@@ -2414,6 +2427,12 @@ function vistaModo(id) {
 
 // ---------- PASS BATTAGLIA ----------
 function iconaPremio(p) {
+  if (p.cosm && typeof Cosmetici !== "undefined" && Cosmetici.CAT[p.cosm]) {   // anteprima del cosmetico esclusivo
+    const t = Cosmetici.CAT[p.cosm].tipo;
+    return `<span class="ico-cosm ico-cosm-${t}">${t === "carta" ? `<span class="mini-carta">${Cosmetici.htmlTelaio(p.cosm)}</span>`
+      : t === "cornice" ? `<span class="cornice-avatar cosm-${p.cosm}"><span class="avatar"></span></span>`
+      : t === "nome" ? `<b class="cosm-${p.cosm}">Aa</b>` : `<span class="mini-sfondo cosm-${p.cosm}"></span>`}</span>`;
+  }
   if (p.pot) return `<span class="ico-pot"><b>+${p.pot}</b></span>`;
   if (p.monete && !p.bustine) return `<span class="ico-monete"><i></i><i></i><i></i></span>`;
   const tipi = Object.keys(p.bustine || {}), tot = tipi.reduce((a, t) => a + p.bustine[t], 0);
@@ -2427,11 +2446,12 @@ function vistaPass() {
   const r = daRiscuotere(), bonus = bonusDisponibili();
   const daScegliere = Object.keys(SCELTE_PASS).map(Number).filter(l => l <= lv && !S.pass.riscossi.includes(l));
   return `
-  <section class="pass">
+  <section class="pass tema-${PASS.tema}">
     <div class="pass-testa">
+      ${PASS.tema === "natale" ? `<div class="av-luci" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div>` : ""}
       <div class="pass-stemma" aria-hidden="true"><div class="stemma-giro"></div><span>${lv}</span></div>
       <div class="pass-info">
-        <p class="serie-nome">Pass battaglia · Stagione ${PASS.stagione} · ${PASS.livelli} livelli</p>
+        <p class="serie-nome">Pass battaglia · Stagione ${PASS.stagione}${PASS.mese ? ` · ${PASS.mese}` : ""} · ${PASS.livelli} livelli</p>
         <h2 class="neon">${esc(PASS.nome)}</h2>
         <div class="xp"><div class="xp-barra"><i style="--p:${pct}%"></i></div>
           <small>${max ? `Pass completato! Prossimo scrigno a sorpresa: ${xpIn} / ${PASS.xpBonus} XP` : `${xpIn} / ${PASS.xpLivello} XP al livello ${lv + 1}`}</small></div>
@@ -2439,10 +2459,11 @@ function vistaPass() {
       <button class="btn oro" data-fx="coriandoli" data-azione="riscuoti-tutto" ${r - bonus - daScegliere.length > 0 ? "" : "disabled"}>${r - bonus - daScegliere.length > 0 ? `Riscuoti tutto (${r - bonus - daScegliere.length})` : "Niente da riscuotere"}</button>
     </div>
     <p class="nota">Vittorie: da ${ridXP(60)} a ${ridXP(200)} XP in base all'avversario · Sconfitta: ${XP_SCONFITTA} XP · Bustina aperta: ${XP_BUSTINA} XP · Le <b>sfide del pass</b> qui sotto danno molti più XP · Ogni 10 livelli scegli tu il premio.
+      ${PASS.esclusivi ? `<br>🎁 Ai livelli ${Object.keys(PASS.esclusivi).join(", ")} ci sono <b>premi esclusivi</b> di questa stagione: cosmetici che non si trovano da nessun'altra parte. Quando arriva la stagione nuova il pass riparte da 0, e i premi raggiunti che non hai preso te li do io.` : ""}
       ${daScegliere.length ? `<b class="oro-testo">Hai ${daScegliere.length === 1 ? "un premio" : daScegliere.length + " premi"} da scegliere (livello ${daScegliere.join(", ")}).</b>` : ""}</p>
     ${SfidePass.htmlPass()}
     <div class="pass-pista" id="pass-pista">
-      <div class="pista-cielo" id="pista-cielo">${skyline()}</div>
+      <div class="pista-cielo" id="pista-cielo">${PASS.tema === "natale" ? villaggio() : skyline()}</div>
       <div class="pista">
         <div class="strada"><i class="strada-luce" id="strada-luce"></i></div>
         ${Array.from({ length: PASS.livelli }, (_, k) => {
@@ -2460,9 +2481,9 @@ function vistaPass() {
             </div>`;
           }
           const grande = p.bustine && (p.bustine.leggendaria || p.bustine.epica);
-          return `<div class="nodo ${stato}${grande ? " grande" : ""}${l === lv + 1 ? " prossimo" : ""}" style="--i:${Math.min(k, 24)}">
+          return `<div class="nodo ${stato}${grande ? " grande" : ""}${p.cosm ? " esclusivo" : ""}${l === lv + 1 ? " prossimo" : ""}" style="--i:${Math.min(k, 24)}">
             <button class="premio" data-inclina ${stato === "pronto" ? `data-fx="coriandoli" data-riscuoti="${l}"` : "disabled"} aria-label="Livello ${l}: ${esc(testoPremio(p))}${preso ? ", già riscosso" : libero ? ", da riscuotere" : ", bloccato"}">
-              ${iconaPremio(p)}
+              ${p.cosm ? `<span class="premio-tag">Esclusivo</span>` : ""}${iconaPremio(p)}
               <span class="premio-testo">${esc(testoPremio(p))}</span>
               <span class="premio-stato">${preso ? "Riscosso" : libero ? "Riscuoti" : `Lv ${l}`}</span>
             </button>
@@ -2499,6 +2520,37 @@ function skyline() {
   return (_skyline = `<svg viewBox="0 0 9000 260" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><g class="palazzi">${palazzi}</g><g class="finestre">${finestre}</g></svg>`);
 }
 
+// dic 2026: per la stagione di Natale, al posto dei palazzi un villaggio sotto la neve (case con il tetto innevato,
+// finestre accese, comignoli, abeti e colline), sempre lo stesso disegno
+let _villaggio = "";
+function villaggio() {
+  if (_villaggio) return _villaggio;
+  let seme = 11; const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647, f = n => n.toFixed(0);
+  let colli = "M0 260", case_ = "", tetti = "", neve = "", fin = "", alberi = "", fumo = "";
+  for (let x = 0; x <= 9000; x += 300) colli += ` Q${f(x + 150)} ${f(150 + rnd() * 50)} ${f(x + 300)} ${f(175 + rnd() * 30)}`;
+  colli += " L9000 260 Z";
+  let x = 20;
+  while (x < 8900) {
+    if (rnd() < .38) {   // un abete (a tre piani) con la neve sulle punte
+      const h = 60 + rnd() * 60, w = h * .55, b = 248;
+      for (let k = 0; k < 3; k++) { const y0 = b - h * (k / 3), y1 = b - h * ((k + 1.4) / 3), ww = w * (1 - k * .25);
+        alberi += `<polygon points="${f(x - ww / 2)},${f(y0)} ${f(x + ww / 2)},${f(y0)} ${f(x)},${f(y1)}"/>`;
+        neve += `<polygon points="${f(x - ww * .16)},${f(y1 + (y0 - y1) * .3)} ${f(x + ww * .16)},${f(y1 + (y0 - y1) * .3)} ${f(x)},${f(y1)}"/>`; }
+      x += w * .7 + rnd() * 20;
+    } else {             // una casetta: muro, tetto a punta con la neve, comignolo, finestre gialle
+      const w = 60 + rnd() * 50, h = 40 + rnd() * 45, b = 250, t = 26 + rnd() * 22, y = b - h;
+      case_ += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"/>`;
+      if (rnd() < .7) { const cx = x + w * .7; case_ += `<rect x="${f(cx)}" y="${f(y - t * .9)}" width="9" height="${f(t * .7)}"/>`; fumo += `<circle cx="${f(cx + 4)}" cy="${f(y - t - 6)}" r="5"/><circle cx="${f(cx + 10)}" cy="${f(y - t - 18)}" r="7"/>`; }
+      tetti += `<polygon points="${f(x - 8)},${f(y + 2)} ${f(x + w + 8)},${f(y + 2)} ${f(x + w / 2)},${f(y - t)}"/>`;
+      neve += `<polygon points="${f(x - 10)},${f(y + 3)} ${f(x + w / 2)},${f(y - t - 3)} ${f(x + w + 10)},${f(y + 3)} ${f(x + w + 4)},${f(y + 8)} ${f(x + w / 2)},${f(y - t + 6)} ${f(x - 4)},${f(y + 8)}"/>`;
+      for (let fy = y + 10; fy < b - 16; fy += 20) for (let fx = x + 10; fx < x + w - 14; fx += 22) if (rnd() < .6) fin += `<rect x="${f(fx)}" y="${f(fy)}" width="10" height="11" rx="1"/>`;
+      x += w + 14 + rnd() * 30;
+    }
+  }
+  return (_villaggio = `<svg viewBox="0 0 9000 260" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
+    <path class="vil-colli" d="${colli}"/><g class="vil-fumo">${fumo}</g><g class="vil-case">${case_}</g><g class="vil-tetti">${tetti}</g><g class="vil-alberi">${alberi}</g>
+    <g class="vil-neve">${neve}</g><g class="vil-finestre">${fin}</g><rect class="vil-terra" x="0" y="246" width="9000" height="14"/></svg>`);
+}
 function dopoPass() {
   const pista = $("#pass-pista"), cielo = $("#pista-cielo");
   if (!pista) return;
@@ -2520,12 +2572,37 @@ function daiPremio(p) {
   if (p.monete) { S.monete += p.monete; r.monete += p.monete; }
   for (const [t, n] of Object.entries(p.bustine || {})) { S.inventario[t] = (S.inventario[t] || 0) + n; r.bustine += n; }
   if (p.frammenti) Frammenti.aggiungi(p.frammenti, false);   // Lunga Notte all'alba, Scalata dal piano 20
+  if (p.cosm && typeof Cosmetici !== "undefined") Cosmetici.sblocca(p.cosm);   // cosmetico esclusivo del pass
   if (p.pot && p.casuale) {
     const ok = possedute().filter(c => infoCarta(c.id).liv < LIVELLO_MAX);
     if (ok.length) { const c = ok[Math.floor(Math.random() * ok.length)]; S.pot[c.id] = (S.pot[c.id] || 0) + p.pot; p.carta = c.id; }
     else { S.monete += p.pot * 10; r.monete += p.pot * 10; p.pot = 0; p.monete = (p.monete || 0) + 250; }
   } else if (p.pot) S.pass.potInSospeso = (S.pass.potInSospeso || 0) + p.pot;
   return r;
+}
+// Nuova stagione del pass: i premi raggiunti e non presi della vecchia (e gli scrigni a sorpresa già pronti, fino a 20)
+// arrivano da soli; dei premi a scelta prendi il primo (le bustine). Poi il pass riparte da 0.
+// Esempio: stagione 1 finita al livello 37 con i premi presi fino al 30 → arrivano i premi dal 31 al 37.
+function cambioStagionePass() {
+  const vecchia = S.pass.stagione || 1;
+  if (vecchia >= PASS.stagione) return;
+  const st = STAGIONI_PASS.find(x => x.stagione === vecchia) || STAGIONI_PASS[0];
+  const lv = livelloPass(), tot = { monete: 0, bustine: 0 }; let premi = 0;
+  if (!S.admin) {
+    for (let l = 1; l <= lv; l++) if (!S.pass.riscossi.includes(l)) {
+      const p = premioPass(l, st), r = daiPremio(p.scelta ? { ...p.scelta[0] } : { ...p });
+      tot.monete += r.monete; tot.bustine += r.bustine; premi++;
+    }
+    for (let i = Math.min(20, bonusDisponibili()); i > 0; i--) { const r = daiPremio(premioCasuale()); tot.monete += r.monete; tot.bustine += r.bustine; premi++; }
+  }
+  const vecchio = S.pass;
+  S.pass = { stagione: PASS.stagione, xp: 0, riscossi: [], scelte: {}, bonus: 0, potInSospeso: vecchio.potInSospeso || 0,
+    record: Math.max(vecchio.record || 0, vecchio.xp || 0), finite: Object.assign({}, vecchio.finite, { [vecchia]: lv }) };
+  const cosa = [tot.monete ? `${tot.monete.toLocaleString("it-IT")} monete` : "", tot.bustine ? `${tot.bustine} ${tot.bustine === 1 ? "bustina" : "bustine"}` : ""].filter(Boolean).join(" e ");
+  setTimeout(() => { try {
+    mostraAvviso(`🎟 Nuova stagione del pass: «${PASS.nome}»! Riparte dal livello 0.`);
+    if (premi) setTimeout(() => mostraAvviso(`Della stagione «${st.nome}» (finita al livello ${lv}) avevi ${premi} ${premi === 1 ? "premio" : "premi"} da prendere: te li ho dati io${cosa ? ` (${cosa})` : ""}.`), 2300);
+  } catch (e) {} }, 2500);
 }
 async function animaPremio(r, origine) {
   const anim = [];
@@ -4806,7 +4883,7 @@ function applicaSalvataggio(salvato) {
     S = Object.assign(n, salvato, {
       stats: Object.assign(n.stats, salvato.stats || {}),
       inventario: Object.assign({ benvenuto: 0, normale: 0, epica: 0, leggendaria: 0 }, salvato.inventario || {}),
-      pass: Object.assign(n.pass, salvato.pass || {}),
+      pass: Object.assign(n.pass, { stagione: 1 }, salvato.pass || {}),   // un salvataggio senza stagione è della stagione 1
       profilo: Object.assign(n.profilo, salvato.profilo || {}),
       impostazioni: Object.assign(n.impostazioni, salvato.impostazioni || {}),
       storia: { stelle: Object.assign({}, (salvato.storia || {}).stelle), scrigni: [...((salvato.storia || {}).scrigni || [])], visti: [...((salvato.storia || {}).visti || [])] },
@@ -4858,6 +4935,7 @@ function applicaSalvataggio(salvato) {
     if (S.profilo && S.profilo.avatar && !(S.carte[S.profilo.avatar] > 0)) S.profilo = Object.assign({}, S.profilo, { avatar: "" });
     S.pass.riscossi = [...new Set((S.pass.riscossi || []).map(Number))];
     S.pass.scelte = Object.assign({}, S.pass.scelte || {});
+    cambioStagionePass();
   }
   if (Archivio.modo !== "cloud" && Archivio.profiloLocale && !S.profilo.nome) {
     const p = Profili.leggi().lista.find(x => x.id === Archivio.profiloLocale);

@@ -34,7 +34,7 @@ const Trofei = (() => {
       { id: "stelle-30", nome: "Narratore", desc: "Prendi 30 stelle nella storia", titolo: "Narratore", premio: 250, prog: stelleTot, max: 30 },
       { id: "ultra-1", nome: "Tocco Ultra", desc: "Trova la versione Ultra di una carta", titolo: "Ultra", premio: 500, prog: () => CARTE.filter(c => haUltra(c.id)).length, max: 1 },
       { id: "stelle-120", nome: "Giramondo", desc: "Prendi 120 stelle nella storia", titolo: "Giramondo", premio: 600, prog: stelleTot, max: 120 },
-      { id: "pass-50", nome: "Fedelissimo", desc: "Arriva al livello 50 del pass", titolo: "Fedelissimo", premio: 300, prog: livelloPass, max: 50 },
+      { id: "pass-50", nome: "Fedelissimo", desc: "Arriva al livello 50 del pass (in una stagione qualsiasi)", titolo: "Fedelissimo", premio: 300, prog: () => Math.max(livelloPass(), Math.floor((S.pass.record || 0) / PASS.xpLivello)), max: 50 },
       { id: "accessi-7", nome: "Sempre presente", desc: "Riscuoti il premio di accesso 7 giorni di fila", titolo: "Sempre presente", premio: 200, prog: () => st("serieMax"), max: 7 },
       // nov 2026: Lunga Notte e Scalata
       { id: "notte-1", nome: "Prima uscita", desc: "Finisci una Lunga Notte", titolo: "Nottambulo", premio: 100, prog: () => st("notti"), max: 1 },
