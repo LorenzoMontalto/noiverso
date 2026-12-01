@@ -4806,6 +4806,29 @@ function applicaSalvataggio(salvato) {
       }
       S.asc = asc; S.rarNov26 = true;
     }
+    // dic 2026: le Ascese costano di nuovo 500 / 1.000 / 2.000 (dal 24 novembre al 1° dicembre costavano il doppio).
+    // Chi ne ha fatte riceve la differenza: per ogni passo di Ascesa quanto costa adesso (era il doppio, quindi la metà
+    // del pagato). Esempio: una comune salita fino a epica (comune→rara e rara→epica) → 500 + 1.000 = 1.500 monete.
+    // Le Ascese del primo giorno (23-24 novembre) costavano già così, ma allora la carta ripartiva dal livello 1: le
+    // conto lo stesso. Il server rifiuta salti di più di 50.000 monete in un salvataggio: oltre i 45.000 il resto
+    // arriva alle aperture successive.
+    if (!S.rimborsoAscDic26 && !S.admin) {
+      let tot = 0;
+      for (const [id, passi] of Object.entries(S.asc || {})) {
+        const c = PER_ID[id], i0 = c ? ORDINE_RARITA.indexOf(c.rarita) : -1; if (i0 < 0 || !(passi > 0)) continue;
+        for (let k = i0; k < Math.min(3, i0 + passi); k++) tot += ASCESA_MONETE[ORDINE_RARITA[k]] || 0;
+      }
+      S.rimborsoAscResto = tot; S.rimborsoAscDic26 = true;
+      if (tot > 0) S.rimborsoAscTot = tot;
+    }
+    if (S.rimborsoAscResto > 0 && !S.admin) {
+      const ora = Math.min(S.rimborsoAscResto, 45000, Math.max(0, 999000 - (S.monete || 0)));
+      if (ora > 0) {
+        S.monete = (S.monete || 0) + ora; S.rimborsoAscResto -= ora;
+        const resto = S.rimborsoAscResto;
+        setTimeout(() => { try { mostraAvviso(`🪙 Le Ascese ora costano la metà: per quelle che avevi già fatto ti restituisco la differenza, ${ora.toLocaleString("it-IT")} monete${resto > 0 ? ` (le altre ${resto.toLocaleString("it-IT")} alla prossima apertura)` : ""}.`); } catch (e) {} }, 2500);
+      }
+    }
     // recupero: una carta con un livello è stata trovata in una bustina, anche se la collezione non l'ha registrata
     for (const id of Object.keys(S.liv || {})) if (PER_ID[id] && !(S.carte[id] > 0)) S.carte[id] = 1;
     // l'avatar deve essere una carta che hai trovato (chi l'aveva scelto prima della regola lo riscegli dal profilo)
