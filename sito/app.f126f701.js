@@ -784,6 +784,7 @@ function apriModale(html, opz = {}) {
 }
 function chiudiModale() {
   const eraApertura = !!$("#modale-corpo .apertura2d"), eraOrdine = !!$("#modale-corpo .ordine-entrata");
+  if ($("#modale-corpo .mini-gioco")) { try { Minigiochi.ferma(); } catch (e) {} if (typeof B === "undefined" || !B) schermoIntero(false); }   // dic 2026: i minigiochi sono a schermo intero
   $("#modale").hidden = true; $("#modale-corpo").innerHTML = "";
   if (eraApertura) { SerieCompleta.svuota(); Trofei.controlla(); setTimeout(() => { if ($("#modale").hidden && $("#apertura").hidden) mostraAvviso.libera(); }, 300); }   // chiusa la bustina: annunci rimandati (e la serie, se non avevi girato tutto)
   // chiusa la scelta della squadra senza scegliere: niente battaglia, si esce dallo schermo intero
