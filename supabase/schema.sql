@@ -1963,8 +1963,138 @@ $$;
 revoke all on function public.registra_enigma(date, integer), public.classifica_enigma(date) from public, anon;
 grant execute on function public.registra_enigma(date, integer), public.classifica_enigma(date) to authenticated;
 
+-- ---------------- Chat (dic 2026) ----------------
+-- Una chat pubblica (a = null: la leggono tutti i giocatori) e chat private tra due giocatori (a = l'altro).
+-- Si scrive e si legge SOLO con le funzioni qui sotto (la tabella è chiusa): il testo è al massimo 400 caratteri,
+-- non più di 5 messaggi ogni 10 secondi, e chi è silenziato dall'admin non può scrivere fino alla scadenza.
+-- Un messaggio lo può cancellare chi l'ha scritto o l'admin (resta nella tabella con cancellato = true).
+create table if not exists public.chat (
+  id        bigint generated always as identity primary key,
+  da        uuid not null references auth.users (id) on delete cascade,
+  a         uuid references auth.users (id) on delete cascade,
+  testo     text not null check (char_length(testo) between 1 and 400),
+  creato    timestamptz not null default now(),
+  cancellato boolean not null default false
+);
+create index if not exists chat_pubblica on public.chat (id) where a is null;
+create index if not exists chat_a on public.chat (a, id);
+create index if not exists chat_da on public.chat (da, id);
+alter table public.chat enable row level security;
+revoke all on public.chat from anon, authenticated;
+-- fin dove ognuno ha letto ogni conversazione ('pubblica' o l'id dell'altro giocatore)
+create table if not exists public.chat_letti (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  canale  text not null,
+  ultimo  bigint not null default 0,
+  primary key (user_id, canale)
+);
+alter table public.chat_letti enable row level security;
+revoke all on public.chat_letti from anon, authenticated;
+create table if not exists public.chat_silenziati (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  fino    timestamptz not null
+);
+alter table public.chat_silenziati enable row level security;
+revoke all on public.chat_silenziati from anon, authenticated;
+
+-- il messaggio come lo vede il gioco: con nome, avatar e colore del nome di chi scrive
+create or replace function public.chat_json(c public.chat) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', c.id, 'da', c.da, 'a', c.a, 'testo', case when c.cancellato then '' else c.testo end, 'cancellato', c.cancellato,
+    'creato', c.creato, 'nome', coalesce(nullif(s.dati->'profilo'->>'nome', ''), 'Giocatore'),
+    'avatar', coalesce(s.dati->'profilo'->>'avatar', ''), 'colore', coalesce(s.dati->'cosm'->>'nome', ''),
+    'admin', exists (select 1 from public.amministratori m where m.user_id = c.da))
+  from (select 1) x left join public.salvataggi s on s.user_id = c.da and s.slot = 'partita';
+$$;
+revoke all on function public.chat_json(public.chat) from public, anon, authenticated;
+
+create or replace function public.scrivi_chat(testo text, a uuid default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); t text := btrim(coalesce(testo, '')); c public.chat;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if t = '' then raise exception 'Il messaggio è vuoto'; end if;
+  if char_length(t) > 400 then raise exception 'Massimo 400 caratteri'; end if;
+  if scrivi_chat.a = me then raise exception 'Non puoi scrivere a te stesso'; end if;
+  if scrivi_chat.a is not null and not exists (select 1 from public.salvataggi where user_id = scrivi_chat.a and slot = 'partita') then raise exception 'Giocatore non trovato'; end if;
+  if exists (select 1 from public.chat_silenziati where user_id = me and fino > now()) then raise exception 'Per un po'' non puoi scrivere in chat'; end if;
+  if (select count(*) from public.chat where da = me and creato > now() - interval '10 seconds') >= 5 then raise exception 'Piano! Aspetta qualche secondo'; end if;
+  insert into public.chat (da, a, testo) values (me, scrivi_chat.a, t) returning * into c;
+  insert into public.chat_letti (user_id, canale, ultimo) values (me, coalesce(scrivi_chat.a::text, 'pubblica'), c.id)
+    on conflict (user_id, canale) do update set ultimo = greatest(chat_letti.ultimo, excluded.ultimo);
+  return public.chat_json(c);
+end $$;
+
+-- gli ultimi 60 messaggi di una conversazione ('pubblica' o l'id dell'altro), o quelli prima di «prima» (per scorrere indietro)
+create or replace function public.leggi_chat(canale text, prima bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid(); altro uuid;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if canale <> 'pubblica' then altro := canale::uuid; end if;
+  return coalesce((select jsonb_agg(public.chat_json(x) order by x.id) from (
+    select * from public.chat c
+    where (case when altro is null then c.a is null else (c.da = me and c.a = altro) or (c.da = altro and c.a = me) end)
+      and (prima is null or c.id < prima)
+    order by c.id desc limit 60) x), '[]'::jsonb);
+end $$;
+
+-- le conversazioni: la pubblica e le private, con l'ultimo messaggio e quanti non hai ancora letto
+create or replace function public.chat_conversazioni() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  return jsonb_build_object(
+    'pubblica', (select count(*) from public.chat c where c.a is null and c.da <> me and not c.cancellato
+       and c.id > coalesce((select ultimo from public.chat_letti where user_id = me and canale = 'pubblica'), 0)),
+    'ultima_pubblica', (select max(id) from public.chat where a is null),
+    'private', coalesce((select jsonb_agg(jsonb_build_object('id', k.altro, 'nome', coalesce(nullif(s.dati->'profilo'->>'nome', ''), 'Giocatore'),
+        'avatar', coalesce(s.dati->'profilo'->>'avatar', ''), 'ultimo', k.ultimo, 'testo', case when u.cancellato then '' else left(u.testo, 80) end, 'mio', u.da = me, 'creato', u.creato,
+        'nuovi', (select count(*) from public.chat c where c.da = k.altro and c.a = me and not c.cancellato
+           and c.id > coalesce((select ultimo from public.chat_letti l where l.user_id = me and l.canale = k.altro::text), 0)))
+       order by k.ultimo desc)
+     from (select case when c.da = me then c.a else c.da end as altro, max(c.id) as ultimo from public.chat c
+           where c.a is not null and (c.da = me or c.a = me) group by 1 order by 2 desc limit 50) k
+     join public.chat u on u.id = k.ultimo
+     left join public.salvataggi s on s.user_id = k.altro and s.slot = 'partita'), '[]'::jsonb));
+end $$;
+
+create or replace function public.segna_chat_letta(canale text, ultimo bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if canale <> 'pubblica' and canale !~ '^[0-9a-f-]{36}$' then raise exception 'Conversazione non valida'; end if;
+  insert into public.chat_letti (user_id, canale, ultimo) values (me, canale, coalesce(ultimo, 0))
+    on conflict (user_id, canale) do update set ultimo = greatest(chat_letti.ultimo, excluded.ultimo);
+end $$;
+
+-- cancella un messaggio: il tuo, oppure qualsiasi se sei l'admin
+create or replace function public.cancella_chat(id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  update public.chat c set cancellato = true where c.id = cancella_chat.id and (c.da = me or public.sono_admin());
+end $$;
+
+-- solo l'admin: chi non può scrivere in chat per qualche ora (0 = di nuovo libero)
+create or replace function public.silenzia_chat(u uuid, ore integer) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.sono_admin() then raise exception 'Solo l''admin'; end if;
+  if coalesce(ore, 0) <= 0 then delete from public.chat_silenziati where user_id = u;
+  else insert into public.chat_silenziati (user_id, fino) values (u, now() + make_interval(hours => least(ore, 24 * 365)))
+    on conflict (user_id) do update set fino = excluded.fino; end if;
+end $$;
+revoke all on function public.scrivi_chat(text, uuid), public.leggi_chat(text, bigint), public.chat_conversazioni(), public.segna_chat_letta(text, bigint),
+  public.cancella_chat(bigint), public.silenzia_chat(uuid, integer) from public, anon;
+grant execute on function public.scrivi_chat(text, uuid), public.leggi_chat(text, bigint), public.chat_conversazioni(), public.segna_chat_letta(text, bigint),
+  public.cancella_chat(bigint), public.silenzia_chat(uuid, integer) to authenticated;
+
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select 'd3cf28dbb8'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select '0e1c5014c4'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

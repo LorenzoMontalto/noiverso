@@ -129,6 +129,23 @@
             s.tabelle.codici_usati.push({ user_id: uid(), codice: c }); scrivi(s);
             return { data: { ...k.premio, codice: c }, error: null };
           }
+          // chat (dic 2026): come le funzioni di schema.sql
+          T.chat = T.chat || []; T.chat_letti = T.chat_letti || {};
+          const cj = c => { const d = dati(c.da); return { ...c, testo: c.cancellato ? "" : c.testo, nome: (d.profilo || {}).nome || "Giocatore", avatar: (d.profilo || {}).avatar || "", colore: (d.cosm || {}).nome || "", admin: s.tabelle.amministratori.some(a => a.user_id === c.da) }; };
+          const letto = (u, k) => T.chat_letti[u + "|" + k] || 0;
+          if (nome === "scrivi_chat") { const t = String(args.testo || "").trim(); if (!t) return no("Il messaggio è vuoto"); if (t.length > 400) return no("Massimo 400 caratteri");
+            if (T.chat.filter(c => c.da === me && Date.now() - Date.parse(c.creato) < 10000).length >= 5) return no("Piano! Aspetta qualche secondo");
+            const c = { id: T.chat.length + 1, da: me, a: args.a || null, testo: t, creato: new Date().toISOString(), cancellato: false }; T.chat.push(c);
+            T.chat_letti[me + "|" + (c.a || "pubblica")] = c.id; scrivi(s); return { data: cj(c), error: null }; }
+          if (nome === "leggi_chat") { const k = args.canale; const r = T.chat.filter(c => (k === "pubblica" ? !c.a : (c.da === me && c.a === k) || (c.da === k && c.a === me)) && (!args.prima || c.id < args.prima));
+            return { data: r.slice(-60).map(cj), error: null }; }
+          if (nome === "chat_conversazioni") { const m = {}; T.chat.filter(c => c.a && (c.da === me || c.a === me)).forEach(c => { m[c.da === me ? c.a : c.da] = c; });
+            return { data: { pubblica: T.chat.filter(c => !c.a && c.da !== me && !c.cancellato && c.id > letto(me, "pubblica")).length,
+              private: Object.entries(m).sort((x, y) => y[1].id - x[1].id).map(([k, c]) => ({ id: k, nome: (dati(k).profilo || {}).nome || "Giocatore", avatar: (dati(k).profilo || {}).avatar || "", ultimo: c.id, testo: c.cancellato ? "" : c.testo.slice(0, 80), mio: c.da === me, creato: c.creato,
+                nuovi: T.chat.filter(x => x.da === k && x.a === me && !x.cancellato && x.id > letto(me, k)).length })) }, error: null }; }
+          if (nome === "segna_chat_letta") { const k = me + "|" + args.canale; T.chat_letti[k] = Math.max(T.chat_letti[k] || 0, args.ultimo || 0); scrivi(s); return { data: null, error: null }; }
+          if (nome === "cancella_chat") { const c = T.chat.find(x => x.id === args.id && (x.da === me || s.tabelle.amministratori.some(a => a.user_id === me))); if (c) c.cancellato = true; scrivi(s); return { data: null, error: null }; }
+          if (nome === "silenzia_chat") return { data: null, error: null };
           if (nome === "chiudi_partita_vivo") { T.partite_vivo = T.partite_vivo || []; let p = T.partite_vivo.find(x => x.id === args.partita);
             if (!p) { p = { id: args.partita, a: args.sono_a ? me : args.avversario, b: args.sono_a ? args.avversario : me, stato: "attesa" }; T.partite_vivo.push(p); }
             const lato = args.sono_a ? "a" : "b"; if (p["detto_" + lato]) return { data: { stato: p.stato }, error: null };

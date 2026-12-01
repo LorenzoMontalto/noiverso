@@ -36,6 +36,12 @@ async def giro(b, nome, w, h, mobile):
     if await J("!!document.querySelector('[data-tut=\"esci\"]')"): await pg.click('[data-tut="esci"]'); await pg.wait_for_timeout(1000)
     await J("chiudiModale()")
     controlla(f"[{nome}] il gioco parte e mostra la home", await J("vista === 'strada' && !!document.querySelector('#vista .continua')"))
+    # chat (dic 2026): il tasto c'è, si apre, si scrive in pubblica e il messaggio compare
+    await pg.wait_for_timeout(5500)
+    await J("Chat.apri()"); await pg.wait_for_timeout(800)
+    await pg.fill("#chat-testo", "Ciao dal controllo " + nome); await J("document.querySelector('[data-chat-manda]').click()"); await pg.wait_for_timeout(900)
+    controlla(f"[{nome}] chat: il messaggio scritto compare", await J("[...document.querySelectorAll('#chat-pannello .chat-msg.mio p')].some(p => p.textContent.includes('Ciao dal controllo'))"))
+    await J("Chat.chiudi()")
     # bustina: apertura, Skippa, riepilogo
     await J("S.inventario.normale = (S.inventario.normale || 0) + 2; salva(); vai('bustine')"); await pg.wait_for_timeout(800)
     await pg.click('[data-apri="normale"]'); await pg.wait_for_timeout(3500)
