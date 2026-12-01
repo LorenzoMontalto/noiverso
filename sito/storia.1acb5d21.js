@@ -668,7 +668,25 @@ const STORIA = [
       { titolo: "La torre delle ombre", nemici: ["lollotor", "pipdark", "vikbloom", "sambrandon", "maurix"], liv: [1, 1], abilita: 0.95, monete: 390,
         parla: "pipdark", frase: "Sei arrivato fino alla mia torre. Coraggioso. Ma prima: qualcuno ha portato da mangiare?" },
       { titolo: "Il ballo delle fate", boss: true, nemici: ["aurisha", "giutecna", "ludoriven", "vikbloom", "simsky"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
-        parla: "aurisha", frase: "Le onde non si fermano davanti a nessuno. Vediamo se sai nuotare controcorrente.", vittoria: "Aurisha ti cura le ferite con una pioggia leggera, Giutecna ti scarica sul telefono la mappa di tutti i mondi e Ludoriven ti lancia la sua balestra «per ricordo». Guardi nel mirino, ma non c'è nessun bersaglio: c'è un mappamondo di vetro che non riflette il cielo… ma mondi diversi." }
+        parla: "aurisha", frase: "Le onde non si fermano davanti a nessuno. Vediamo se sai nuotare controcorrente.", vittoria: "Aurisha ti cura le ferite con una pioggia leggera, Giutecna ti scarica sul telefono la mappa di tutti i mondi e Ludoriven ti lancia la sua balestra «per ricordo». Guardi nel mirino: in fondo, piccolissima, c'è una città fatta tutta di mattoncini colorati. Lo sguardo ti risucchia dentro, e atterri in piedi su una strada di mattoncini gialli." }
+    ],
+  },
+  {
+    id: "c42", campo: "tempio", titolo: "Il monastero dei ninja", serie: "ninjago", colore: "#e8283e", simbolo: "⛩",
+    intro: "Atterri in una città costruita tutta di mattoncini colorati: tetti a pagoda, ciliegi in fiore, una fabbrica di robot, un tempio di serpenti e, in cima alle montagne, un monastero dove si allenano i ninja. I tuoi amici qui sono ninja degli elementi, maestri, principesse e serpenti, e ognuno vuole metterti alla prova.",
+    tappe: [
+      { titolo: "Il villaggio di mattoncini", nemici: ["maurareth", "aurakita", "giuvania", "vikyrumi", "alinya"], liv: [1, 1], abilita: 0.9, monete: 350,
+        parla: "maurareth", frase: "Benvenuto nel mio dojo! La prima lezione è gratis. La seconda la paghi in mattoncini." },
+      { titolo: "Il palazzo della principessa", nemici: ["giuvania", "vikyrumi", "alessylor", "lollkai", "aurakita"], liv: [1, 1], abilita: 0.92, monete: 360,
+        parla: "giuvania", frase: "Nessuno entra nel mio palazzo senza permesso. Soldati, caricate la catapulta." },
+      { titolo: "La fabbrica dei robot", nemici: ["ritaxal", "alinya", "lollkai", "senpheera", "maurareth"], liv: [1, 1], abilita: 0.93, monete: 370, bustina: "epica",
+        parla: "ritaxal", frase: "Scansione completata: probabilità di vittoria tua, molto bassa. Probabilità che tu ci provi lo stesso, altissima." },
+      { titolo: "Il tempio dei serpenti", nemici: ["senpheera", "pipthor", "alessylor", "vikyrumi", "ritaxal"], liv: [1, 1], abilita: 0.94, monete: 380,
+        parla: "pipthor", frase: "Amico mio! Vieni, avvicinati… ancora un passo… ancora uno… perfetto." },
+      { titolo: "Il monastero tra le montagne", nemici: ["samwu", "simoyd", "ludorro", "lollkai", "alinya"], liv: [1, 1], abilita: 0.95, monete: 390,
+        parla: "samwu", frase: "Siediti, prendi un tè. Poi combattiamo. Il tè prima, sempre." },
+      { titolo: "La fortezza oscura", boss: true, nemici: ["diegarmadon", "tizcole", "ludorro", "simoyd", "samwu"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
+        parla: "diegarmadon", frase: "Quattro braccia, un trono e un esercito. Tu hai solo due braccia: fai un po' tu i conti.", vittoria: "Diegarmadon incrocia tutte e quattro le braccia e ti fa un inchino, Tizcole ti dà una pacca che quasi ti smonta e Ludorro ti lascia il suo vento chiuso in una bottiglietta. La stappi… e il vento ti porta in mano un mappamondo di vetro che non riflette i mattoncini… ma mondi diversi." }
     ],
   },
   {

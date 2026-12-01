@@ -1,9 +1,9 @@
 // Service worker di Noiverso: fa partire il gioco in fretta e tiene in memoria codice e immagini.
 // La pagina principale arriva sempre dalla rete (così gli aggiornamenti arrivano subito);
 // i file con il codice hanno nel nome un'impronta, quindi una volta scaricati non cambiano più.
-const VERSIONE = "0b339f99";
+const VERSIONE = "13d0f89c";
 const CACHE = "noiverso-" + VERSIONE;
-const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.1b8af3fb.js", "motore.dea5107b.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.23e3aca8.js", "mappe.65ecf270.js", "storia.d0ad669a.js", "leggenda.e525946b.js", "tutorial.ab2d40b7.js", "missioni.6364ec7a.js", "sociale.e8b55d70.js", "collezione.8ac3e272.js", "graffiti.533ff509.js", "zaino.ba1e8b12.js", "online.d6b0d3ac.js", "reazioni.4a0e6db8.js", "eventi.c1c333f4.js", "progressi.f149e498.js", "extra.c9e641ab.js", "avvento.9724c2e2.js", "notte.a4bbb3c7.js", "scalata.19826e99.js", "giorno.0f249344.js", "minigiochi.f609bd35.js", "app.695c3a6f.js", "supabase-ponte.7c0d3cac.js", "immagini.1e35aa5a.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
+const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.a83cb4e4.js", "motore.01beeae8.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.e53fd8af.js", "mappe.b742acd0.js", "storia.1acb5d21.js", "leggenda.687f10af.js", "tutorial.ab2d40b7.js", "missioni.6364ec7a.js", "sociale.e8b55d70.js", "collezione.29048a61.js", "graffiti.533ff509.js", "zaino.ba1e8b12.js", "online.d6b0d3ac.js", "reazioni.4a0e6db8.js", "eventi.0f856a0a.js", "progressi.f149e498.js", "extra.45a94e67.js", "avvento.9724c2e2.js", "notte.a4bbb3c7.js", "scalata.19826e99.js", "giorno.0f249344.js", "minigiochi.f609bd35.js", "app.7df2a21b.js", "supabase-ponte.7c0d3cac.js", "immagini.1e35aa5a.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));

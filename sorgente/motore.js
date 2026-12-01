@@ -121,6 +121,9 @@ const SINERGIE_BASE = {
   // Winx: trasformazione. La prima volta che una loro carta usa la mossa da 5 energia si trasforma (prima di colpire):
   // da lì fino alla fine della battaglia fa +v% di danni e ne subisce v/2% in meno. Esempio v = 9: colpo da 100 → 109, colpo preso da 100 → 95,5.
   winx: { tipo: "trasforma", v2: 4, v3: 6, v5: 9, testo: v => `trasformazione: la prima volta che una loro carta usa la mossa da 5 energia si trasforma e per il resto della battaglia fa +${v}% di danni e ne subisce il ${String(v / 2).replace(".", ",")}% in meno` },
+  // Ninjago: monastero. A fine turno le loro carte in PANCHINA (vive, non quella in campo) si allenano e recuperano il v% dei PV massimi.
+  // Esempio v = 8: una carta da 600 PV ferma in panchina per 5 turni recupera 5 × 48 = 240 PV.
+  ninjago: { tipo: "monastero", v2: 4, v3: 5, v5: 8, testo: v => `monastero: a fine turno le loro carte in panchina si allenano e recuperano il ${v}% dei PV massimi` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -277,6 +280,7 @@ class Battaglia {
         else if (s.tipo === "scambio") x.sin.scambio = s.val;
         else if (s.tipo === "bolle") x.sin.bolle = s.val;
         else if (s.tipo === "trasforma") x.sin.trasforma = s.val;
+        else if (s.tipo === "monastero") x.sin.monastero = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -732,6 +736,17 @@ class Battaglia {
     for (const l of [0, 1]) { const a = this.attivo(l); if (a.nebbia && this.turno >= (a.nebbiaFino ?? this.turno)) { a.nebbia = false; this._log(`${a.c.nome} torna visibile.`, { lato: l }); } }
     for (const l of [0, 1]) {
       const L = this.lati[l], a = this.attivo(l);
+      // Ninjago (sinergia e regola della Leggenda): in panchina si allenano e recuperano PV (stesse riduzioni delle altre cure)
+      let monastero = 0;
+      for (const x of L.squadra) {
+        if (x === a || x.pv <= 0 || x.pv >= x.pvMax || !(x.sin && x.sin.monastero)) continue;
+        let n = pvCura(x) * x.sin.monastero / 100;
+        if (this.campo === "tempio") n *= 2;
+        const aglio = this.gv(1 - l, "aglio"); if (aglio) n *= 1 - aglio / 100;
+        if (this.turno >= TURNO_SIRENE) n /= 2;
+        const prima = x.pv; x.pv = Math.min(x.pvMax, x.pv + Math.max(1, Math.round(n))); monastero += x.pv - prima;
+      }
+      if (monastero > 0) this._log(`In panchina si allenano al monastero: +${monastero} PV alla squadra.`, { lato: l });
       if (a.pv > 0) {
         const b = a.stati.brucia;
         if (b) {

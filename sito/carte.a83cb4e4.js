@@ -40,6 +40,7 @@ const SERIE = {
   rickmorty: { nome: "Rick & Morty", colore: "#97ce4c", simbolo: "🧪", desc: "Scienziati geniali e un po' pazzi, nipoti trascinati in avventure assurde e creature da mille universi diversi: i tuoi amici saltano da una dimensione all'altra. E quando le cose si mettono male, a volte scambiano il proprio universo con quello del nemico." },
   spongebob: { nome: "SpongeBob", colore: "#ffd93b", simbolo: "🧽", desc: "Una città in fondo al mare, tra coralli, alghe e bolle: i tuoi amici cucinano, fanno shopping, suonano, si allenano e combinano disastri sott'acqua. E chi gli sta davanti rischia di restare chiuso in una bolla." },
   winx: { nome: "Winx", colore: "#ff6ad8", simbolo: "🧚", desc: "Fate, cavalieri e stregoni in una scuola di magia sospesa tra le nuvole: ali di luce, incantesimi e spade di energia. E quando usano il loro colpo più forte, si trasformano." },
+  ninjago: { nome: "Ninjago", colore: "#e8283e", simbolo: "⛩", desc: "Ninja degli elementi in una città di mattoncini: fuoco, acqua, terra, vento e serpenti che strisciano nell'ombra. E quando non combattono si allenano al monastero: le carte in panchina recuperano le forze." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1163,6 +1164,37 @@ const CARTE = [
     mosse: [m("Colpo di Tridente", 0, 26), m("Richiamo degli Abissi", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Tentacoli dal Profondo", 5, 13, { colpi: 6 })] },
   { id: "alesmusa", nome: "Alesmusa", serie: "winx", rarita: "comune", stile: "VEL", ruolo: "imprevedibile", frase: "La fata della musica: cuffie al collo, microfono in mano e note che volano come farfalle. Quando canta, anche i mostri si mettono a ballare.",
     mosse: [m("Nota Acuta", 0, 26), m("Assolo Ipnotico", 2, 18, { eff: { tipo: "stordisci", val: 25 } }), m("Concerto Magico", 5, 13, { colpi: 6 })] },
+  // ---------------- Ninjago (dic 2026, foto di Lorenzo) ----------------
+  { id: "diegarmadon", nome: "Diegarmadon", serie: "ninjago", rarita: "leggendaria", stile: "FOR", ruolo: "capo", frase: "Il signore oscuro con quattro braccia: armatura nera, trono di pietra e un esercito di guerrieri pronti a un suo cenno. Quattro braccia vogliono dire quattro pugni alla volta.",
+    mosse: [m("Quattro Pugni", 0, 34), m("Ordine all'Esercito", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Furia Oscura", 5, 16, { colpi: 6 })] },
+  { id: "ludorro", nome: "Ludorro", serie: "ninjago", rarita: "leggendaria", stile: "VEL", ruolo: "assassino", frase: "Il maestro del vento tornato dall'aldilà: mantello verde spettrale, spada ricurva e tornado che si alzano dove passa. Quando sorride, conviene tenersi forte.",
+    mosse: [m("Lama del Vento", 0, 32), m("Corpo di Nebbia", 2, 0, { eff: { tipo: "nebbia" } }), m("Uragano Spettrale", 5, 96, { penetra: 15 })] },
+  { id: "tizcole", nome: "Tizcole", serie: "ninjago", rarita: "leggendaria", stile: "DIF", ruolo: "tank", frase: "Il ninja della terra: spalle larghe, martello pesante e una palestra tutta sua. Quando pianta i piedi per terra, è più facile spostare una montagna.",
+    mosse: [m("Pugno di Roccia", 0, 32), m("Corazza di Pietra", 2, 0, { eff: { tipo: "scudo", val: 55 } }), m("Terremoto", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "simoyd", nome: "Simoyd", serie: "ninjago", rarita: "epica", stile: "VEL", ruolo: "stregone", frase: "Il ninja verde: spada di energia, sguardo deciso e un drago di luce che gli si arrotola intorno. Il più giovane del gruppo, ma quando si concentra illumina tutto.",
+    mosse: [m("Sfera d'Energia", 0, 30), m("Energia Verde", 2, 24, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Drago di Luce", 5, 88)] },
+  { id: "samwu", nome: "Sam-Wu", serie: "ninjago", rarita: "epica", stile: "DIF", ruolo: "guaritore", frase: "Il vecchio maestro: cappello di paglia, barba bianca e una tazza di tè sempre in mano. Sembra che stia dormendo, ma ha già capito tutto.",
+    mosse: [m("Colpo di Bastone", 0, 28), m("Tè Calmante", 2, 0, { eff: { tipo: "cura", val: 35 } }), m("Lezione del Maestro", 5, 84, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "pipthor", nome: "Pipthor", serie: "ninjago", rarita: "epica", stile: "VEL", ruolo: "stratega", frase: "Il serpente più astuto: coda lunghissima, bastone col cobra e una pergamena con mille piani. Promette sempre di essere tuo amico, e non lo è mai.",
+    mosse: [m("Morso del Cobra", 0, 28), m("Pergamena Segreta", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Spire Infinite", 5, 86)] },
+  { id: "ritaxal", nome: "Ritaxal", serie: "ninjago", rarita: "epica", stile: "DIF", ruolo: "difensore", frase: "La ninja robot: armatura bianca e rosa, visore olografico e un sistema di difesa che non dorme mai. Calcola la tua mossa prima ancora che tu la pensi.",
+    mosse: [m("Lama Laser", 0, 28), m("Scudo Olografico", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Protocollo d'Attacco", 5, 84)] },
+  { id: "alessylor", nome: "Alessylor", serie: "ninjago", rarita: "rara", stile: "DIF", ruolo: "imprevedibile", frase: "La ninja color ambra: occhiali, sorriso furbo e il potere di copiare quello degli altri. Ti tocca una volta, e poi combatte con le tue armi.",
+    mosse: [m("Pugno d'Ambra", 0, 26), m("Copia il Potere", 2, 20, { eff: { tipo: "stordisci", val: 25 } }), m("Tutti gli Elementi", 5, 13, { colpi: 6 })] },
+  { id: "senpheera", nome: "Senpheera", serie: "ninjago", rarita: "rara", stile: "FOR", ruolo: "stregone", frase: "La strega dei serpenti: corona dorata, bastone con la gemma verde e una coda che sbuca dal mantello. I suoi incantesimi strisciano.",
+    mosse: [m("Frusta di Serpente", 0, 28), m("Veleno Antico", 2, 22, { eff: { tipo: "brucia", val: 4, turni: 2 } }), m("Muro di Serpenti", 5, 80)] },
+  { id: "lollkai", nome: "Lollkai", serie: "ninjago", rarita: "rara", stile: "FOR", ruolo: "picchiatore", frase: "Il ninja del fuoco: mantello rosso, carattere bollente e un drago di fiamme alle spalle. Prima colpisce, poi pensa… quando si ricorda.",
+    mosse: [m("Pugno di Fuoco", 0, 30), m("Fiamma Interiore", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Vortice di Fiamme", 5, 80)] },
+  { id: "alinya", nome: "Alinya", serie: "ninjago", rarita: "rara", stile: "VEL", ruolo: "tiratore", frase: "La ninja dell'acqua: armatura blu, due spade sulla schiena e onde che obbediscono a un suo gesto. Silenziosa, precisa e sempre un passo avanti.",
+    mosse: [m("Getto d'Acqua", 0, 28, { penetra: 15 }), m("Muro d'Onda", 2, 0, { eff: { tipo: "nebbia" } }), m("Maremoto", 5, 82, { penetra: 20 })] },
+  { id: "aurakita", nome: "Aurakita", serie: "ninjago", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La guerriera del ghiaccio: pelliccia bianca, un lupo di neve al fianco e passi che non lasciano impronte. Ti accorgi di lei solo quando hai già freddo.",
+    mosse: [m("Artiglio di Ghiaccio", 0, 26), m("Passo del Lupo", 2, 0, { eff: { tipo: "nebbia" } }), m("Bufera di Neve", 5, 76)] },
+  { id: "giuvania", nome: "Giuvania", serie: "ninjago", rarita: "comune", stile: "DIF", ruolo: "capo", frase: "La principessa guerriera: corona, scudo con lo stemma e una catapulta pronta dietro le mura. Comanda con un sorriso, ma guai a chi non obbedisce.",
+    mosse: [m("Colpo di Scudo", 0, 26), m("Avanti, Soldati!", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Pioggia di Catapulte", 5, 13, { colpi: 6 })] },
+  { id: "maurareth", nome: "Maurareth", serie: "ninjago", rarita: "comune", stile: "FOR", ruolo: "imprevedibile", frase: "Il ninja marrone: nunchaku d'oro, cintura nera (comprata) e un dojo tutto suo. Nessuno l'ha mai visto vincere, ma si allena come un campione.",
+    mosse: [m("Nunchaku", 0, 26), m("Mossa Segreta", 2, 18, { eff: { tipo: "stordisci", val: 25 } }), m("Mille Colpi", 5, 13, { colpi: 6 })] },
+  { id: "vikyrumi", nome: "Vikyrumi", serie: "ninjago", rarita: "comune", stile: "FOR", ruolo: "assassino", frase: "La principessa mascherata: maschera bianca, kimono viola e una mappa con una croce sopra. Sorride come una principessa e colpisce come un'ombra.",
+    mosse: [m("Lama Silenziosa", 0, 28), m("Maschera", 2, 0, { eff: { tipo: "nebbia" } }), m("Colpo dalla Folla", 5, 76)] },
 ];
 
 
@@ -1277,6 +1309,9 @@ const PERSONE = {
   // Winx
   aurisha: "Aurora", giutecna: "Giulia", ludoriven: "Ludovico", sambrandon: "Samuele", simsky: "Simone", vikbloom: "Viky", maurix: "Maurizio",
   lollotor: "Lorenzo", alistella: "Alice", ritafora: "Rita", pipdark: "Pips", tizimmy: "Tiziano", senroxy: "Senè", diegannus: "Diego", alesmusa: "Alessia",
+  // Ninjago
+  diegarmadon: "Diego", ludorro: "Ludovico", tizcole: "Tiziano", simoyd: "Simone", samwu: "Samuele", pipthor: "Pips", ritaxal: "Rita",
+  alessylor: "Alessia", senpheera: "Senè", lollkai: "Lorenzo", alinya: "Alice", aurakita: "Aurora", giuvania: "Giulia", maurareth: "Maurizio", vikyrumi: "Viky",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1291,7 +1326,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {
