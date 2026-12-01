@@ -29,8 +29,9 @@ const bustine = Math.round(prove.reduce((a, p) => a + p.n, 0) / N), nettoBustine
 const costo = nettoBustine + carte.length * monLiv;
 // una volta sola (valori base, prima di PIU_MONETE)
 let unaVolta = 0; STORIA.forEach((cap, k) => { cap.tappe.forEach((t, i) => { const g = k * 6 + i; unaVolta += (t.moneteBase || t.monete) + Math.round((100 + 2 * g) / 10) * 10 * (t.boss ? 2 : 1); }); unaVolta += (100 + 50 * k) + (200 + 40 * k) + (400 + 40 * k); });
-// un giorno con un'ora di gioco (valori base): accessi (media dei 7 giorni), 3 missioni, settimanali, sfida del giorno, boss del giorno, 15 vittorie a livello Boss
-const giornoBase = (100 + 150 + 200) / 7 + 3 * 92.5 + 1.5 * 300 / 7 + 150 + 600 + 15 * 120;
+// un giorno con un'ora di gioco (valori base): accessi (media dei 7 giorni), 3 missioni, settimanali, sfida del giorno, boss del giorno,
+// 15 vittorie a livello Boss e (dic 2026) i minigiochi con tutti i premi presi e risultati medi (circa 500, vedi minigiochi.js)
+const giornoBase = (100 + 150 + 200) / 7 + 3 * 92.5 + 1.5 * 300 / 7 + 150 + 600 + 15 * 120 + 500;
 const bustineRegalate = (100 + 150 + 450 + 300) / 7 + 100 + (300 + 450 + 300) / 7 + 900;   // accessi, bonus missioni, settimanali, boss del giorno (in monete)
 const resa = 3 * RAR.reduce((s, r) => s + R[r].peso / 100 * M30[r], 0) + RAR.reduce((s, r) => s + R[r].peso4 / 100 * M30[r], 0);
 console.log(`Carte: ${carte.length} · per portarne una dal 1 al 30: ${monLiv} monete e ${potLiv} potenziatori`);

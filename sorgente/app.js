@@ -864,8 +864,8 @@ const Riepilogo = {
 // nov 2026: il menu ha 5 sezioni (Home, Gioca, Carte, Negozio, Amici). Le pagine restano quelle di prima, ma ognuna sta
 // dentro una sezione: «Gioca» è la griglia delle modalità, e ogni modalità ha la sua pagina (modo-…) con «‹ Tutte le modalità».
 const MODI_PAGINA = ["modo-storia", "modo-leggenda", "modo-computer", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
-const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "notte", "scalata", ...MODI_PAGINA];
-const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "notte", "scalata", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
+const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "notte", "scalata", "minigiochi", ...MODI_PAGINA];
+const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "notte", "scalata", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
 const VISTA_NAV = v => Object.keys(GRUPPI).find(g => GRUPPI[g].includes(v)) || v;
 const ultimaDelGruppo = {};
 // toccando «Carte» o «Amici» si torna alla pagina dove eri rimasto (Carte apre le Bustine se ce n'è qualcuna da aprire)
@@ -981,7 +981,7 @@ function spostaIndicatore() {
   if (b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, negozio: vistaNegozio, album: vistaAlbum, squadra: vistaSquadra, sfida: vistaSfida, pass: vistaPass, classifica: vistaClassifica, admin: vistaAdmin, storia: vistaStoria, notte: () => Notte.html(), scalata: () => Scalata.html(), leggenda: () => vistaStoria(true), ...Object.fromEntries(MODI_PAGINA.map(v => [v, () => vistaModo(v.slice(5))])) });
+const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, negozio: vistaNegozio, album: vistaAlbum, squadra: vistaSquadra, sfida: vistaSfida, pass: vistaPass, classifica: vistaClassifica, admin: vistaAdmin, storia: vistaStoria, notte: () => Notte.html(), scalata: () => Scalata.html(), minigiochi: () => Minigiochi.html(), leggenda: () => vistaStoria(true), ...Object.fromEntries(MODI_PAGINA.map(v => [v, () => vistaModo(v.slice(5))])) });
 let ultimaVistaDisegnata = "";
 function disegna() {
   aggiornaTesta();
@@ -2263,7 +2263,7 @@ function vistaSfida() {
   return `<section class="gioca">
     <div class="titolo-riga"><h2>Gioca</h2></div>
     ${htmlPrimaPartita()}
-    ${GR.map(([g, tit, nota]) => { const l = t.filter(x => x.g === g); return l.length ? `<h3 class="gioca-gruppo">${tit}</h3>${nota ? `<p class="nota gioca-nota">${nota}</p>` : ""}<div class="tessere">${l.map(tessera).join("")}</div>` : ""; }).join("")}
+    ${GR.map(([g, tit, nota]) => { const l = t.filter(x => x.g === g); return l.length ? `<h3 class="gioca-gruppo">${tit}</h3>${nota ? `<p class="nota gioca-nota">${nota}</p>` : ""}<div class="tessere">${l.map(tessera).join("")}</div>${g === "inizia" ? Minigiochi.banner() : ""}` : ""; }).join("")}
   </section>`;
 }
 // nov 2026: ogni modalità si apre con una copertina a tema: sfondo disegnato, titolo al centro, «Come si gioca» piccolo

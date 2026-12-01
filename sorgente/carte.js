@@ -1334,6 +1334,7 @@ const potPerLivello = L => 3 + Math.floor(L / 2);
 //    ≈ 4.400 monete al giorno + circa 1.300 di bustine regalate, più circa 450.000 una volta sola (storia, Leggenda, scrigni);
 //  · così la collezione al 30 arriva in circa 4 mesi e tutto, ascese comprese, in circa 10 mesi
 //    (con 2,25 e le ascese di prima: collezione in 2 mesi, ascese in 11; con 1: collezione in 7 mesi, ascese in 2 anni).
+//  · con i Minigiochi (dic 2026, circa 750 monete al giorno in più con tutti i premi presi): collezione in circa 3,5 mesi, tutto in circa 9.
 const PIU_MONETE = 1.5;
 const piuMonete = n => Math.round((+n || 0) * PIU_MONETE / 5) * 5;
 
