@@ -521,25 +521,39 @@ function htmlDettaglioCarta(id, opz = {}) {
             : !S.carte[c.id] ? "" : liv >= LIVELLO_MAX ? `<p class="olo-nota">✦ È al <b>livello massimo</b>: quando la ritrovi in una bustina esce <b>olografica 1 volta su 10</b> (di solito è 1 su 50). L'olografica dà +5% di PV e di danni.</p>`
             : `<p class="nota">✦ Può uscire <b>olografica</b> (+5% di PV e di danni): 1 volta su 50, che diventa <b>1 su 10</b> quando questa carta è al livello ${LIVELLO_MAX}.</p>`}
           ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro e +10% di PV e di danni in battaglia.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare (+10% in battaglia): esce raramente quando la trovi in una bustina, sempre nella Bustina Ultra.</p>`) : ""}`;
+  const maestria = Maestria.htmlDettaglio(id), cornice = solo ? "" : Cosmetici.htmlSceltaCarta(id);
+  // dic 2026: tutto in una schermata. Su computer tre colonne (foto e maestria | chi è e mosse | livello e cornice);
+  // su telefono la foto piccola in alto accanto al nome, e sotto le schede Info · Mosse · Livello · Maestria.
+  const pagine = [["info", "Info"], ["mosse", "Mosse"], ["livello", "Livello"]].concat(maestria ? [["maestria", "Maestria"]] : [], cornice ? [["cornice", "Cornice"]] : []);
+  const pag = pagine.some(([k]) => k === pagDettaglio) ? pagDettaglio : "info";
   return `
-    <div class="dettaglio${verso ? ` scorre-${verso}` : ""}">
+    <div class="dettaglio dett3${verso ? ` scorre-${verso}` : ""}" data-pag="${pag}">
       <div class="dettaglio-sx">
         <div class="dettaglio-carta" data-inclina data-foto="${id}" role="button" tabindex="0" title="Tocca per vedere la foto intera" aria-label="Vedi la foto di ${esc(c.nome)} a tutto schermo">${htmlCarta(c, { liv, olo: haOlo(id), ultra: haUltra(id), rar, piena: true, stelle: S.admin || !S.carte[id] ? 0 : Maestria.stelle(id) })}</div>
         <p class="nota centro foto-hint">🔍 Tocca la foto per vederla intera</p>
+        ${maestria ? `<div class="dett-p dett-p-maestria">${maestria}</div>` : ""}
       </div>
-      <div class="dettaglio-testo">
+      <div class="dett-centro">
+      <div class="dett-testa">
         <p class="serie-nome">${esc(SERIE[c.serie].nome)}${vic ? ` · <b>${vic.i + 1}/${vic.n}</b>` : ""}</p>
         <h2>${esc(c.nome)}</h2>
         <p class="frase">${esc(c.frase)}</p>
-        ${!solo && copie && vista === "album" && !B ? `<button class="btn piccolo dett-confronta" data-azione="album-confronta" data-id="${id}">⚖ Confronta con un'altra carta</button>` : ""}
+        ${!solo && copie && vista === "album" && !B ? `<button class="btn piccolo dett-confronta" data-azione="album-confronta" data-id="${id}">⚖ Confronta</button>` : ""}
+      </div>
+      <div class="dett-schede" role="tablist">${pagine.map(([k, n]) => `<button type="button" role="tab" data-dett-pag="${k}" aria-selected="${k === pag}">${n}</button>`).join("")}</div>
+      <div class="dett-p dett-p-info">
         <div class="ruolo-box"><b>${esc(r.nome)}</b><span>${esc(r.cosa)}</span><p>${esc(r.passiva)}</p></div>
         ${htmlStatGriglia(c, s)}
         ${htmlBonusRarita(rar === c.rarita ? c : Object.assign({}, c, { rarita: rar }))}${rar !== c.rarita ? `<p class="nota">⬆ Salita di rarità: in origine era ${esc(RARITA[c.rarita].nome.toLowerCase())}.</p>` : ""}
         ${htmlTipo(c)}
         ${squadreDi(id).length ? `<p class="passiva"><b>⚑ In squadra:</b> ${squadreDi(id).map(n => esc(S.squadre[n - 1].nome || `Squadra ${n}`) + (n === (S.attiva || 0) + 1 ? " (quella che usi adesso)" : "")).join(", ")}.</p>` : ""}
-        <ul class="mosse-lista">
-          ${c.mosse.map(mo => `<li><span class="costo">${mo.costo}⚡</span><b>${esc(mo.nome)}</b><small>${esc(descrMossa(mo))}</small></li>`).join("")}
-        </ul>
+      </div>
+      <ul class="dett-p dett-p-mosse mosse-lista">
+        ${c.mosse.map(mo => `<li><span class="costo">${mo.costo}⚡</span><b>${esc(mo.nome)}</b><small>${esc(descrMossa(mo))}</small></li>`).join("")}
+      </ul>
+      </div>
+      <div class="dett-dx">
+      <div class="dett-p dett-p-livello">
         ${solo ? `<p class="nota">${lode ? "Livello 30 e lode" : `Livello ${liv}`}</p>${noteVersioni}` : `<div class="livello-box ${lode ? "lode" : ""}" id="livello-box">
           <div class="livello-riga"><b>${lode ? "Livello 30 e lode" : `Livello ${liv}`}</b><span>${lode ? "+5% a PV e danni" : liv < LIVELLO_MAX ? `Potenziatori ${inf.pot}/${inf.servePot}` : `Lode: ${inf.dentro}/${inf.serve} XP`}</span></div>
           <div class="xp-barra ${liv < LIVELLO_MAX ? "pot" : ""}"><i style="--p:${lode ? 100 : Math.round(inf.dentro / inf.serve * 100)}%"></i></div>
@@ -555,14 +569,22 @@ function htmlDettaglioCarta(id, opz = {}) {
           ${htmlAscesa(id)}
           ${noteVersioni}
           <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui scende in campo dà da 1 a 5 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e ${JOLLY_MONETE} monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui scende in campo da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
-        </div>
         </div>`}
-        ${Maestria.htmlDettaglio(id)}${solo ? "" : Cosmetici.htmlSceltaCarta(id)}
+      </div>
+      ${cornice ? `<div class="dett-p dett-p-cornice">${cornice}</div>` : ""}
       </div>
     </div>`;
 }
+// la scheda aperta su telefono (Info, Mosse, Livello, Maestria): resta quella anche scorrendo tra le carte o potenziando
+var pagDettaglio = "info";
+addEventListener("click", e => {
+  const b = e.target.closest("[data-dett-pag]"); if (!b) return;
+  const d = b.closest(".dettaglio"); pagDettaglio = d.dataset.pag = b.dataset.dettPag;
+  d.querySelectorAll("[data-dett-pag]").forEach(x => x.setAttribute("aria-selected", x === b));
+});
 function apriDettaglio(id, verso) {
   const vic = vicineAlbum(id);
+  if ($("#modale").hidden || !$("#modale-corpo .dett3")) pagDettaglio = "info";   // aprendo da zero si parte da Info
   apriModale(htmlDettaglioCarta(id, { verso }), { senzaEntrata: !!verso });
   // le frecce stanno fuori dalla scatola (che scorre), ferme ai lati dello schermo
   if (vic) {

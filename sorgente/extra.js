@@ -149,11 +149,11 @@ const Cosmetici = (() => {
 // Ogni carta ha 5 obiettivi suoi. Ogni obiettivo raggiunto è una stella: monete, potenziatori, punti Fama e, alla quinta, la Cornice del Maestro per quella carta.
 const Maestria = (() => {
   const OBIETTIVI = [
-    { k: "v", n: 3,    testo: "Vinci 3 battaglie con questa carta scesa in campo", monete: piuMonete(25),  pot: 5,  fama: 10 },
-    { k: "d", n: 1500, testo: "Fai 1.500 danni con questa carta", monete: piuMonete(50), pot: 10, fama: 20 },
-    { k: "o", n: 10,   testo: "Manda KO 10 carte nemiche con questa carta", monete: piuMonete(75), pot: 15, fama: 30 },
-    { k: "f", n: 10,   testo: "Usa 10 volte la sua mossa finale", monete: piuMonete(100), pot: 20, fama: 40 },
-    { k: "v", n: 25,   testo: "Vinci 25 battaglie con questa carta scesa in campo", monete: piuMonete(150), pot: 30, fama: 60, frammenti: 30 },
+    { k: "v", n: 3,    testo: "Vinci 3 battaglie con questa carta scesa in campo", breve: "Vinci 3 battaglie", monete: piuMonete(25),  pot: 5,  fama: 10 },
+    { k: "d", n: 1500, testo: "Fai 1.500 danni con questa carta", breve: "Fai 1.500 danni", monete: piuMonete(50), pot: 10, fama: 20 },
+    { k: "o", n: 10,   testo: "Manda KO 10 carte nemiche con questa carta", breve: "Manda KO 10 nemici", monete: piuMonete(75), pot: 15, fama: 30 },
+    { k: "f", n: 10,   testo: "Usa 10 volte la sua mossa finale", breve: "Fai 10 mosse finali", monete: piuMonete(100), pot: 20, fama: 40 },
+    { k: "v", n: 25,   testo: "Vinci 25 battaglie con questa carta scesa in campo", breve: "Vinci 25 battaglie", monete: piuMonete(150), pot: 30, fama: 60, frammenti: 30 },
   ];
   const dati = id => (S.maestria && S.maestria[id]) || { v: 0, d: 0, o: 0, f: 0, presi: [] };
   const stelle = id => dati(id).presi.length;
@@ -185,13 +185,15 @@ const Maestria = (() => {
     }
     avvisi.slice(0, 3).forEach((t, i) => setTimeout(() => mostraAvviso(t), 2600 + i * 2200));
   }
+  // dic 2026: compatta, sotto la foto della carta: ogni obiettivo su una riga con la barra di avanzamento come sfondo
   function htmlDettaglio(id) {
     if (!S.carte[id] || S.admin) return "";
     const m = dati(id);
-    return `<div class="maestria-box"><b>Maestria ${"★".repeat(m.presi.length)}${"☆".repeat(OBIETTIVI.length - m.presi.length)}</b>
-      <ul>${OBIETTIVI.map((ob, i) => { const v = Math.min(ob.n, m[ob.k]), ok = m.presi.includes(i);
-        return `<li class="${ok ? "fatto" : ""}"><span>${ok ? "★" : "☆"} ${esc(ob.testo)}</span><small>${ok ? "fatto" : `${v.toLocaleString("it-IT")} / ${ob.n.toLocaleString("it-IT")}`} · +${ob.pot} ▲ e +${ob.monete} monete${ob.frammenti ? ` e ${ob.frammenti} ◈` : ""}</small></li>`; }).join("")}</ul>
-      <p class="nota">Le stelle si prendono da sole giocando: contano le battaglie in cui questa carta è scesa in campo. Ogni stella dà potenziatori ▲ per questa carta (80 in tutto); se è già al 30 li ricevi in monete, 5 l'uno. Con 5 stelle questa carta sblocca la Cornice del Maestro, che è solo sua.</p></div>`;
+    return `<div class="maestria-box"><div class="mae-testa"><b>Maestria</b><span>${"★".repeat(m.presi.length)}<i>${"★".repeat(OBIETTIVI.length - m.presi.length)}</i></span></div>
+      <ul>${OBIETTIVI.map((ob, i) => { const v = Math.min(ob.n, m[ob.k] || 0), ok = m.presi.includes(i), p = ok ? 100 : Math.round(v / ob.n * 100);
+        return `<li class="${ok ? "fatto" : ""}" style="--p:${p}%" title="${esc(ob.testo)}"><span>${ok ? "★" : "☆"} ${esc(ob.breve)}</span>
+          <small>+${ob.pot}▲ +${ob.monete}🪙${ob.frammenti ? ` +${ob.frammenti}◈` : ""}</small><em>${ok ? "✓ fatto" : `${v.toLocaleString("it-IT")}/${ob.n.toLocaleString("it-IT")}`}</em></li>`; }).join("")}</ul>
+      <p class="nota">Si prendono giocando con questa carta in campo. I ▲ sono per lei (al 30 diventano monete). 5 stelle: Cornice del Maestro, solo sua.</p></div>`;
   }
   return { OBIETTIVI, stelle, totaleStelle, fineBattaglia, htmlDettaglio };
 })();

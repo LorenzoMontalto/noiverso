@@ -1497,6 +1497,102 @@ body.in-accesso { overflow: hidden; }
 @keyframes dett-da-dx { from { opacity: 0; transform: translateX(40px); } } @keyframes dett-da-sx { from { opacity: 0; transform: translateX(-40px); } }
 @media (max-width: 1000px) { .dett-freccia { width: 44px; height: 44px; font-size: 1.8rem; top: auto; bottom: 14px; transform: none; } .dett-freccia:hover { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .dettaglio.scorre-dx, .dettaglio.scorre-sx { animation: none; } }
+/* dic 2026: il dettaglio di una carta sta tutto in una schermata, senza scorrere.
+   Computer: tre colonne (foto e maestria | chi è, statistiche e mosse | livello e cornice).
+   Telefono e tablet: foto piccola accanto al nome e sotto le schede Info · Mosse · Livello · Maestria. */
+.modale-scatola:has(.dett3) { max-width: 1240px; padding: 18px 20px; }
+@media (min-width: 1000px) { #modale:has(> .dett-freccia) .modale-scatola:has(.dett3) { max-width: min(1240px, calc(100vw - 150px)); } }
+#modale:has(.dett3) > .dett-freccia.sx { left: max(8px, calc(50% - 620px - 66px)); } #modale:has(.dett3) > .dett-freccia.dx { right: max(8px, calc(50% - 620px - 66px)); }
+.dettaglio.dett3 { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.dett3 .dett-dx { padding-top: 34px; }   /* lascia libero l'angolo della ✕ */
+.dett3 .dettaglio-sx, .dett3 .dett-centro, .dett3 .dett-dx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
+.dett3 .dett-schede { display: none; }
+.dett3 .foto-hint { margin: -2px 0 0; font-size: .72rem; }
+.dett3 .serie-nome { margin: 0; }
+.dett3 h2 { font-size: 1.55rem; margin: 0; line-height: 1.15; padding-right: 34px; }
+.dett3 .frase { margin: 2px 0 0; font-size: .86rem; line-height: 1.4; }
+.dett3 .dett-confronta { margin: 2px 0 0; justify-self: start; }
+.dett3 .dett-testa { display: grid; gap: 2px; }
+.dett3 .dett-p-info { display: grid; gap: 8px; }
+.dett3 .ruolo-box { margin: 0; padding: 7px 12px; } .dett3 .ruolo-box p { font-size: .84rem; } .dett3 .ruolo-box b { font-size: 1rem; }
+.dett3 .stat-griglia { margin: 0; gap: 6px; grid-template-columns: repeat(4, 1fr); } .dett3 .stat-griglia div { padding: 5px 4px; }
+.dett3 .stat-griglia b { font-size: 1.12rem; } .dett3 .stat-griglia span { font-size: .72rem; }
+.dett3 .bonus-rarita { margin: 0; font-size: .78rem; }
+.dett3 .passiva { margin: 0; font-size: .82rem; line-height: 1.4; }
+.dett3 .dett-p-info > .nota { margin: 0; font-size: .78rem; }
+.dett3 .mosse-lista { margin: 0; gap: 5px; }
+.dett3 .mosse-lista li { grid-template-columns: 40px 1fr; column-gap: 8px; align-items: center; padding: 6px 10px 6px 6px; }
+.dett3 .mosse-lista li b { font-size: .92rem; } .dett3 .mosse-lista li small { font-size: .76rem; line-height: 1.3; }
+.dett3 .mosse-lista .costo { grid-row: span 2; align-self: stretch; display: grid; place-items: center; border-radius: 8px; font-weight: 800; font-size: .88rem;
+  color: var(--s-VEL); background: color-mix(in srgb, var(--s-VEL) 14%, transparent); }
+.dett3 .livello-box { padding: 9px 12px; gap: 5px; font-size: .88rem; }
+.dett3 .livello-box .prossimo { margin: 0; font-size: .76rem; }
+.dett3 .livello-box .nota, .dett3 .livello-box .olo-nota, .dett3 .livello-box .ultra-nota { font-size: .76rem; line-height: 1.35; margin: 0; }
+.dett3 .livello-box .btn { padding-block: 8px; }
+.dett3 .ascesa-box { margin-top: 2px; padding: 8px 12px; } .dett3 .ascesa-box p { margin: 3px 0 6px; font-size: .8rem; }
+.dett3 .dett-p-livello > .nota, .dett3 .dett-p-livello > p { margin: 0; font-size: .8rem; }
+.dett3 .dett-p-livello { display: grid; gap: 6px; }
+.dett3 .cc-scelta { margin: 0; } .dett3 .cc-scelta .nota { font-size: .76rem; margin: 4px 0 0; } .dett3 .cc-scelta .filtri { margin: 0; gap: 5px; }
+.dett3 .cc-scelta .chip { padding: 4px 10px; font-size: .8rem; }
+/* maestria compatta, sotto la foto: una riga per obiettivo, con la barra di avanzamento come sfondo */
+.dett3 .maestria-box { margin: 0; padding: 8px 10px; }
+.mae-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mae-testa b { color: var(--oro); letter-spacing: .05em; font-size: .92rem; } .mae-testa span { color: var(--oro); letter-spacing: 1px; white-space: nowrap; font-size: .88rem; } .mae-testa i { font-style: normal; opacity: .25; }
+.dett3 .maestria-box ul { margin: 6px 0; gap: 4px; }
+.dett3 .maestria-box li { position: relative; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; align-items: baseline; padding: 3px 7px; border-radius: 7px; overflow: hidden; font-size: .76rem;
+  background: linear-gradient(90deg, rgba(242, 193, 78, .18) var(--p), rgba(255, 255, 255, .04) var(--p)); }
+.dett3 .maestria-box li em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .72rem; color: var(--spento); }
+.dett3 .maestria-box li span { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dett3 .maestria-box li small { font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dett3 .maestria-box li.fatto { background: rgba(90, 220, 140, .12); } .dett3 .maestria-box li.fatto em { color: #5adc8c; }
+.dett3 .maestria-box .nota { margin: 0; font-size: .68rem; line-height: 1.35; }
+@media (max-width: 999px) {
+  .modale-scatola:has(.dett3) { padding: 14px; }
+  #modale:has(> .dett-freccia) { padding-bottom: 68px; }
+  .dett3 .dett-dx { padding-top: 0; }
+  .dettaglio.dett3 { grid-template-columns: 124px minmax(0, 1fr); gap: 10px 14px;
+    grid-template-areas: "carta testa" "schede schede" "pag pag"; }
+  .dett3 .dettaglio-sx, .dett3 .dett-centro, .dett3 .dett-dx { display: contents; }
+  .dett3 .dettaglio-carta { grid-area: carta; width: 124px; margin: 0; }
+  .dett3 .dettaglio-carta .liv { white-space: nowrap; }
+  #modale:has(.dett3) { align-items: start; }   /* cambiando scheda la parte di sopra resta ferma */
+  .dett3 .foto-hint { display: none; }
+  .dett3 .dett-testa { grid-area: testa; align-content: start; }
+  .dett3 h2 { font-size: 1.3rem; }
+  .dett3 .frase { font-size: .8rem; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .dett3 .dett-schede { grid-area: schede; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--muro); border-radius: 12px; padding: 4px; }
+  .dett3 .dett-schede button { border: 0; background: none; color: var(--spento); font: 700 .8rem var(--corpo); padding: 8px 0; min-width: 0; border-radius: 9px; cursor: pointer; }
+  .dett3 .dett-schede button[aria-selected="true"] { background: var(--neon); color: #fff; }
+  .dett3 .dett-p { grid-area: pag; display: none !important; }
+  .dett3[data-pag="info"] .dett-p-info, .dett3[data-pag="mosse"] .dett-p-mosse, .dett3[data-pag="livello"] .dett-p-livello,
+  .dett3[data-pag="maestria"] .dett-p-maestria, .dett3[data-pag="cornice"] .dett-p-cornice { display: grid !important; animation: dett-pag .22s ease-out; }
+  .dett3 .maestria-box li { font-size: .84rem; padding: 3px 9px; } .dett3 .maestria-box li small { font-size: .72rem; } .dett3 .maestria-box .nota { font-size: .72rem; }
+  .dett3 .maestria-box ul { gap: 3px; }
+}
+@media (max-width: 599px) {
+  .dettaglio.dett3 { grid-template-columns: 104px minmax(0, 1fr); gap: 8px 12px; }
+  .dett3 .dettaglio-carta { width: 104px; }
+  .dett3 .dettaglio-carta .carta-testa { gap: 3px; left: 6px; right: 6px; top: 6px; } .dett3 .dettaglio-carta .carta-testa > *, .dett3 .dettaglio-carta .carta-testa .liv { font-size: .58rem; padding: 0 3px; }
+  .dett3 .frase { -webkit-line-clamp: 4; font-size: .78rem; }
+  .dett3 .dett-confronta { padding: 5px 10px; font-size: .8rem; }
+  .dett3 .dett-schede button { padding: 7px 0; }
+  .dett3 .livello-box { padding: 8px 10px; }
+  .dett3 .potenzia-max { gap: 6px; } .dett3 .potenzia-max .btn, .dett3 .jolly-dett .btn { padding: 6px 12px; font-size: .82rem; }
+  .dett3 .jolly-dett { padding: 6px 10px; gap: 6px; font-size: .82rem; }
+}
+@media (min-width: 1000px) and (min-height: 950px) { .dettaglio.dett3 { grid-template-columns: 236px minmax(0, 1fr) minmax(0, 1fr); } }
+/* computer con lo schermo basso (portatili con le barre del browser): foto più piccola e testi più stretti */
+@media (min-width: 1000px) and (max-height: 760px) {
+  .modale-scatola:has(.dett3) { padding: 14px 18px; }
+  .dettaglio.dett3 { grid-template-columns: 172px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .dett3 .dettaglio-sx, .dett3 .dett-centro, .dett3 .dett-dx { gap: 6px; }
+  .dett3 h2 { font-size: 1.35rem; }
+  .dett3 .frase { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  .dett3 .maestria-box .nota, .dett3 .foto-hint { display: none; }
+  .dett3 .ruolo-box p, .dett3 .passiva { font-size: .78rem; }
+  .dett3 .mosse-lista li { padding-block: 4px; }
+}
+@media (min-width: 600px) and (max-width: 999px) { .dettaglio.dett3 { grid-template-columns: 170px minmax(0, 1fr); } .dett3 .dettaglio-carta { width: 170px; } }
+@keyframes dett-pag { from { opacity: 0; transform: translateY(6px); } }
 .dettaglio-carta { --rx: 0deg; --ry: 0deg; perspective: 800px; }
 .dettaglio-carta .carta { transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .15s; animation: gira-y .7s var(--molla); }
 .dettaglio h2 { font-size: 1.8rem; }
