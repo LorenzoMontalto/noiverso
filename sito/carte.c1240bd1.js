@@ -28,7 +28,7 @@ const SERIE = {
   inutili: { nome: "Dei Inutili", colore: "#ffa07a", simbolo: "☁", desc: "Un Olimpo tra le nuvole dove nessuno ha voglia di fare niente: dei del divano, del ritardo, delle docce infinite e del Wi-Fi che non va. Inutili sì, ma guai a svegliarli." },
   colori: { nome: "Colori", colore: "#ff4fd8", simbolo: "🎨", desc: "Un colore per ognuno, dipinto sull'Italia più bella: girasoli e colline toscane, il mare di Capri, la costiera al tramonto, Roma di notte. Insieme fanno l'arcobaleno." },
   arte: { nome: "Opere d'Arte", colore: "#d8a84a", simbolo: "🖼", desc: "Il museo più strano del mondo: nei quadri più famosi della storia, al posto dei soliti volti, ci sono i tuoi amici. Cornici d'oro, vernice ancora fresca e guai a toccare." },
-  ospiti: { nome: "Jolly", colore: "#ffffff", simbolo: "🃏", jolly: true, desc: "Le carte matte del mazzo: non appartengono a nessuna serie, e proprio per questo stanno bene in tutte. Un Jolly diventa quello che ti serve: rinforza una sinergia, cambia tipo per sorprendere l'avversario o si imbuca a metà battaglia per rovinargli i piani. Rarissimi, e al massimo uno per squadra." },
+  ospiti: { nome: "Jolly", colore: "#ffffff", simbolo: "🃏", jolly: true, desc: "Le carte matte del mazzo: non appartengono a nessuna serie, e proprio per questo stanno bene in tutte. Un Jolly diventa quello che ti serve: vale doppio in una sinergia, si unisce a tutte le serie della squadra cambiando tipo, oppure si imbuca a metà battaglia e ruba energia. Forti come una leggendaria, rarissimi, e al massimo uno per squadra." },
   pirati: { nome: "Pirati", colore: "#2f8fa8", simbolo: "⚓", desc: "Bandiere nere, mappe del tesoro e cannoni carichi: i tuoi amici prendono il mare e assaltano tutto quello che galleggia. Rum, pappagalli, gambe di legno e nessuna regola, tranne una: il bottino si divide. Forse." },
   folklore: { nome: "Leggende Italiane", colore: "#6f8f3a", simbolo: "🧹", desc: "Le creature delle storie che raccontavano i nonni: la Befana, le streghe di Benevento, il Monaciello dei vicoli di Napoli, il Babau sotto il letto e il Gatto Mammone. Stanotte sono tornate tutte, e hanno la faccia dei tuoi amici." },
   sogni: { nome: "Sogni e Incubi", colore: "#5c6bc0", simbolo: "💤", desc: "Quando chiudi gli occhi arrivano loro: il sogno di volare, la caduta nel vuoto, l'esame non studiato, la sveglia sul più bello e l'incubo delle tre di notte. Ognuno dei tuoi amici è un sogno che hai fatto almeno una volta." },
@@ -54,8 +54,10 @@ const RARITA = {
   epica:       { nome: "Epica",       peso: 8.5, peso4: 24, forza: 1.20 },
   leggendaria: { nome: "Leggendaria", peso: 1.5, peso4: 6,  forza: 1.30 },
   // nov 2026: carte Jolly (serie "Jolly", id interno "ospiti"). Non stanno in ORDINE_RARITA: escono nelle bustine con una
-  // probabilità a parte (PROB_JOLLY) e non salgono di rarità. Forza tra rara ed epica: il loro vantaggio è la flessibilità.
-  jolly:       { nome: "Jolly",       peso: 0,   peso4: 0,  forza: 1.14 },
+  // probabilità a parte (PROB_JOLLY) e non salgono di rarità.
+  // dic 2026: forza 1,14 → 1,30 (come una leggendaria). Con 1,14 erano più deboli perfino di un'epica della stessa serie
+  // (controlli: squadra di 4 carte + Jolly 57-62% contro 68% con un'epica): visto che non possono fare l'Ascesa, partono già al massimo.
+  jolly:       { nome: "Jolly",       peso: 0,   peso4: 0,  forza: 1.30 },
 };
 const PROB_JOLLY = 0.008;   // nov 2026 (prima 0,3%): ogni carta di una bustina classica (tranne l'ultima) ha lo 0,8% di essere un Jolly: circa 1 bustina normale su 42 (ne ha 3 che possono diventarlo), 1 Mega bustina su 18
 const ORDINE_RARITA = ["comune", "rara", "epica", "leggendaria"];
@@ -817,13 +819,13 @@ const CARTE = [
     mosse: [m("Abbraccio di Famiglia", 0, 26), m("Pranzo della Domenica", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Peso Massimo", 5, 76, { eff: { tipo: "stordisci", val: 30 } })] },
   // ---------------- Jolly (fuori dal gruppo; id serie interno "ospiti") ----------------
   { id: "arciulo", nome: "Arciulo", serie: "ospiti", rarita: "jolly", stile: "DIF", ruolo: "guaritore", frase: "La cameriera che non hai mai assunto, ma che ormai è sempre in casa. Piumino in mano, grembiule perfetto: pulisce tutto, anche le tue ferite.",
-    mosse: [m("Colpo di Piumino", 0, 28), m("Pulizie di Primavera", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Grembiule Volante", 5, 82, { eff: { tipo: "stordisci", val: 30 } })] },
+    mosse: [m("Colpo di Piumino", 0, 30), m("Pulizie di Primavera", 2, 0, { eff: { tipo: "cura", val: 40 } }), m("Grembiule Volante", 5, 90, { eff: { tipo: "stordisci", val: 35 } })] },
   { id: "michele", nome: "Michele", serie: "ospiti", rarita: "jolly", stile: "FOR", ruolo: "tank", frase: "L'ospite che entra per caso, ma occupa tutto lo spazio. Maglietta strappata e muscoli ovunque: una volta che si è seduto, non lo sposta più nessuno.",
-    mosse: [m("Spallata", 0, 30), m("Occupo Tutto Io", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Maglietta Strappata", 5, 88)] },
+    mosse: [m("Spallata", 0, 32), m("Occupo Tutto Io", 2, 0, { eff: { tipo: "scudo", val: 55 } }), m("Maglietta Strappata", 5, 96)] },
   { id: "tomm", nome: "Tomm", serie: "ospiti", rarita: "jolly", stile: "VEL", ruolo: "stratega", frase: "Il producer ospite: entra in studio per un beat, ma finisce sempre per stravolgere tutto. Cuffie al collo, mano sul mixer: il ritmo lo decide lui.",
-    mosse: [m("Colpo di Cassa", 0, 28), m("Beat in Loop", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Il Drop", 5, 86, { eff: { tipo: "stordisci", val: 30 } })] },
+    mosse: [m("Colpo di Cassa", 0, 30), m("Beat in Loop", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Il Drop", 5, 92, { eff: { tipo: "stordisci", val: 35 } })] },
   { id: "yaska", nome: "Yaska.wav", serie: "ospiti", rarita: "jolly", stile: "FOR", ruolo: "incendiario", frase: "La rapper ospite: entra nel gruppo, registra un pezzo e porta il caos. Ogni barra è una scintilla, ogni ritornello un incendio.",
-    mosse: [m("Barra Rovente", 0, 26, { eff: { tipo: "brucia", val: 4, turni: 2 } }), m("Dissing", 2, 34, { eff: { tipo: "indebolisci", val: 25, turni: 2 } }), m("Traccia di Fuoco", 5, 82, { eff: { tipo: "brucia", val: 6, turni: 3 } })] },
+    mosse: [m("Barra Rovente", 0, 28, { eff: { tipo: "brucia", val: 5, turni: 2 } }), m("Dissing", 2, 36, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Traccia di Fuoco", 5, 90, { eff: { tipo: "brucia", val: 6, turni: 3 } })] },
   // ---------------- Pirati (nov 2026) ----------------
   { id: "capbarbaludo", nome: "Capitan Barbaludo", serie: "pirati", rarita: "leggendaria", stile: "FOR", ruolo: "capo", frase: "Barba nera intrecciata, micce accese sotto il cappello e una ciurma che lo seguirebbe fino in fondo al mare. Quando urla «All'arrembaggio!», a bordo non resta nessuno.",
     mosse: [m("Sciabolata", 0, 34), m("All’Arrembaggio!", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Bandiera Nera", 5, 96)] },

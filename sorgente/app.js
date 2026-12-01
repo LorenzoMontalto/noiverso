@@ -1979,7 +1979,7 @@ const Sinergie = (() => {
   }
   // Album: cosa fa la sinergia di una serie (sotto il titolo della serie)
   function htmlSerieAlbum(k) {
-    if (SERIE[k] && SERIE[k].jolly) return `<p class="sin-album"><b>🃏 Carte Jolly</b> <span>Non hanno una sinergia loro: in squadra si uniscono alla sinergia che scegli tu e contano come una carta di quella serie (anche per arrivare a 5). Al massimo un Jolly per squadra.</span></p>`;
+    if (SERIE[k] && SERIE[k].jolly) return `<p class="sin-album"><b>🃏 Carte Jolly</b> <span>Non hanno una sinergia loro, ma sono forti come una leggendaria e in squadra scegli tu come giocano: 🧩 Rinforzo (valgono 2 carte della sinergia che scegli), 🦎 Camaleonte (scegli il tipo e contano 1 carta in tutte le serie della squadra) o 🎉 Imbucato (entrando rubano 3 energia al nemico). Al massimo un Jolly per squadra.</span></p>`;
     if (!SINERGIE[k]) return "";
     return `<p class="sin-album"><b>Sinergia</b> <span>2 carte: ${nomeTra(k, 1)}${testoSerie(k, 1)}</span><span>3 carte: ${nomeTra(k, 2)}${testoSerie(k, 2)}</span><span>5 carte: ${nomeTra(k, 3)}${testoSerie(k, 3)}</span></p>`;
   }
@@ -2076,9 +2076,9 @@ function scorriA(sel) {
 }
 // ---------------- Carte Jolly: i tre modi ----------------
 const MODI_JOLLY_INFO = {
-  rinforzo:   { nome: "Rinforzo",   ico: "🧩", testo: "si unisce alla sinergia che scegli e conta come una carta di quella serie (anche per arrivare a 5)." },
-  camaleonte: { nome: "Camaleonte", ico: "🦎", testo: "niente sinergia, ma gioca con il tipo che scegli tu: utile contro una squadra piena dello stesso tipo." },
-  imbucato:   { nome: "Imbucato",   ico: "🎉", testo: "niente sinergia, ma quando entra in campo dalla panchina il nemico perde 2 energia e i potenziamenti attivi (attacco potenziato, scudo, nebbia)." },
+  rinforzo:   { nome: "Rinforzo",   ico: "🧩", testo: "si unisce alla sinergia che scegli e vale 2 carte di quella serie: con 3 carte della serie e il Jolly la sinergia è già al massimo, e il quinto posto lo usi come vuoi." },
+  camaleonte: { nome: "Camaleonte", ico: "🦎", testo: "gioca con il tipo che scegli tu e conta come 1 carta in TUTTE le serie della squadra: con 2 carte di una serie e 2 di un'altra hai due sinergie da 3." },
+  imbucato:   { nome: "Imbucato",   ico: "🎉", testo: "niente sinergia, ma quando entra in campo dalla panchina ruba 3 energia al nemico e gli toglie i potenziamenti attivi (attacco potenziato, scudo, nebbia)." },
 };
 // pannello del Jolly (riquadro delle sinergie in Squadre e schermata dell'ordine di entrata)
 function htmlSceltaJolly(ids, sq) {

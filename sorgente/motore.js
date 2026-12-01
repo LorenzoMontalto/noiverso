@@ -154,20 +154,23 @@ function applicaSinergie(cfg) {
 // Quali sinergie ha una squadra (array di id carte). Usata dal motore e dalla schermata Squadre.
 // ---------------- Carte Jolly ----------------
 // Le carte di rarità "jolly" (serie serie Jolly) non hanno una sinergia loro: si uniscono a una serie della
-// squadra, scelta dal giocatore (squadra.jolly) o, se non l'ha scelta, quella dove servono di più. Contano per arrivare
-// a 2, 3 o 5 carte come una carta vera della serie (nov 2026: prima non contava per il 5). Ne conta una sola per squadra.
+// squadra, scelta dal giocatore (squadra.jolly) o, se non l'ha scelta, quella dove servono di più. Ne conta una sola per squadra.
+// dic 2026: nel Rinforzo valgono 2 carte di quella serie (3 carte + Jolly = sinergia piena, e il quinto posto resta libero);
+// nel Camaleonte contano 1 carta per OGNI serie della squadra (2 + 2 + Jolly = due sinergie da 3).
 const eJolly = c => !!c && c.rarita === "jolly";
 const livSinergia = n => n >= 5 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : 0;
 function serieJollyAuto(perSerie, cand) {
   // prima dove il jolly fa salire di livello la sinergia, poi la serie con più carte (a parità, in ordine alfabetico: deve
   // venire uguale su tutti e due i telefoni nelle partite dal vivo)
-  const guadagno = k => livSinergia(perSerie[k].length + 1) - livSinergia(perSerie[k].length);
+  const guadagno = k => livSinergia(perSerie[k].length + JOLLY_VALE) - livSinergia(perSerie[k].length);
   return cand.slice().sort((a, b) => guadagno(b) - guadagno(a) || perSerie[b].length - perSerie[a].length || (a < b ? -1 : 1))[0];
 }
-// Modi del Jolly: "rinforzo" (si unisce a una sinergia, il modo normale), "camaleonte" (niente sinergia, sceglie il suo tipo),
-// "imbucato" (niente sinergia; quando entra in campo il nemico perde IMBUCATO_ENERGIA (2) energia e i potenziamenti attivi)
+// Modi del Jolly: "rinforzo" (si unisce a una sinergia e vale JOLLY_VALE carte, il modo normale), "camaleonte" (sceglie il suo
+// tipo e conta 1 carta in tutte le serie della squadra), "imbucato" (niente sinergia; quando entra in campo RUBA al nemico
+// IMBUCATO_ENERGIA energia e gli toglie i potenziamenti attivi)
 const MODI_JOLLY = ["rinforzo", "camaleonte", "imbucato"];
-var IMBUCATO_ENERGIA = 2;   // quanta energia toglie il Jolly Imbucato quando entra in campo
+var JOLLY_VALE = 2;         // dic 2026 (prima 1): nel Rinforzo il Jolly conta come 2 carte della serie
+var IMBUCATO_ENERGIA = 3;   // dic 2026 (prima 2, e non la prendeva): quanta energia ruba il Jolly Imbucato quando entra in campo
 function sinergieDi(ids, sceltaJolly, modoJolly) {
   const carte = ids.map(id => _PER_ID[id]).filter(Boolean);
   const perSerie = {}, perPersona = {};
@@ -176,8 +179,9 @@ function sinergieDi(ids, sceltaJolly, modoJolly) {
   const scelte = Object.keys(perSerie).filter(k => SINERGIE[k]);
   const modo = MODI_JOLLY.includes(modoJolly) ? modoJolly : "rinforzo";
   const conJolly = jolly && modo === "rinforzo" && scelte.length ? (scelte.includes(sceltaJolly) ? sceltaJolly : serieJollyAuto(perSerie, scelte)) : null;
+  const ovunque = jolly && modo === "camaleonte";   // Camaleonte: un pezzetto di tutte le serie
   const serie = Object.entries(perSerie).filter(([k]) => SINERGIE[k]).map(([k, lista]) => {
-    const conJ = k === conJolly, n = conJ ? lista.length + 1 : lista.length, liv = livSinergia(n), s = SINERGIE[k];
+    const conJ = k === conJolly || ovunque, n = k === conJolly ? lista.length + JOLLY_VALE : ovunque ? lista.length + 1 : lista.length, liv = livSinergia(n), s = SINERGIE[k];
     return { serie: k, n, liv, ids: conJ ? lista.concat(jolly.id) : lista, tipo: s.tipo, val: valSinergia(s, liv), jolly: conJ ? jolly.id : null };
   }).sort((a, b) => b.n - a.n);
   const multiverso = Object.entries(perPersona).filter(([, l]) => l.length >= 2)
@@ -500,7 +504,7 @@ class Battaglia {
     // Jolly Imbucato: rovina la festa, il nemico perde IMBUCATO_ENERGIA (2) energia e i potenziamenti attivi (attacco potenziato, scudo, nebbia)
     if (dentro.imbucato) {
       const O = this.lati[1 - l], o = this.attivo(1 - l), tolti = [];
-      const pe = Math.min(O.energia, IMBUCATO_ENERGIA); if (pe > 0) { O.energia -= pe; tolti.push(`${pe} energia`); }
+      const pe = Math.min(O.energia, IMBUCATO_ENERGIA); if (pe > 0) { O.energia -= pe; L.energia = Math.min(ENERGIA_MAX, L.energia + pe); tolti.push(`${pe} energia (le prende lui)`); }
       if (o && o.pv > 0) { if (o.buff.att) { delete o.buff.att; tolti.push("il potenziamento"); } if (o.scudo) { o.scudo = 0; tolti.push("lo scudo"); } if (o.nebbia) { o.nebbia = false; tolti.push("la nebbia"); } }
       this._log(`${dentro.c.nome} si imbuca alla festa${tolti.length ? `: ${O.nome} perde ${tolti.join(", ")}` : ""}!`, { lato: l, anim: "debole", su: 1 - l });
     }
