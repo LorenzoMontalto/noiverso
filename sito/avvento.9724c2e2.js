@@ -101,26 +101,85 @@ const Avvento = (() => {
     let completo = false;
     if (stato().aperte.length >= 25 && !stato().completo) { stato().completo = true; dai(COMPLETO); completo = true; }
     salva(); aggiornaTesta(); if (p.cosm) Archivio.pubblicaClassifica();
-    // la casella si apre (anta che gira) e poi si vede il premio
-    const casella = el && el.closest(".av-casella");
-    if (casella) { casella.classList.add("si-apre"); try { Suoni.strappo(); setTimeout(() => Suoni.cura(), 450); } catch (e) {} await attesa(650); }
-    if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 60, forma: "stella", colori: ["#ff4a5a", "#ffffff", "#3adc7a", "#f2c14e"], velocita: 8, dimensione: 7 }); }
-    apri();
-    mostraAvviso(`🎄 ${g === 25 ? "Buon Natale!" : `${g} dicembre:`} ${p.testo}${extra.length ? ` (${extra.join(", ")})` : ""}${completo ? `. Hai aperto tutte le caselle: regalo extra, ${COMPLETO.testo}!` : "."}`);
+    // 1) la porta trema, 2) si spalanca e da dentro esce la luce, 3) a tutto schermo arriva il pacco regalo che si apre
+    const casella = el && el.closest(".av-casella"), forza = g === 25 ? 3 : (p.bustine && (p.bustine.leggendaria || p.bustine.ultra)) || p.cosm ? 2 : 1;
+    if (casella) {
+      casella.classList.add("trema"); try { Suoni.carica(520, forza); } catch (e) {}
+      await attesa(520);
+      casella.classList.remove("trema"); casella.classList.add("si-apre"); try { Suoni.strappo(); } catch (e) {}
+      const [x, y] = FX.centro(casella); FX.esplosione(x, y, { n: 26, forma: "stella", colori: ["#ffd27a", "#ffffff", "#fff3c4"], velocita: 5, dimensione: 5, gravita: .05 });
+      await attesa(520);
+    }
+    ultima = g; apri();
+    rivela(g, p, extra, completo, forza);
     if (typeof vista !== "undefined" && vista === "strada") disegnaQuieto();
   }
 
+  // ---- il regalo a tutto schermo ----
+  let ultima = 0;
+  function rivela(g, p, extra, completo, forza) {
+    const vecchio = document.querySelector(".av-rivela"); if (vecchio) vecchio.remove();
+    const natale = g === 25, d = document.createElement("div");
+    d.className = `av-rivela${natale ? " natale" : ""} forza-${forza}`;
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-label", `${natale ? "Buon Natale" : `${g} dicembre`}: ${p.testo}`);
+    d.innerHTML = `<div class="av-raggi"></div><div class="av-fiocchi">${fiocchi(36, 99)}</div>
+      <div class="av-rivela-centro">
+        <div class="av-pacco"><i class="av-coperchio"></i><i class="av-scatola"></i></div>
+        <div class="av-premio-grande">${p.ico}</div>
+        <small class="av-rivela-giorno">${natale ? "🎄 Buon Natale!" : `${GIORNI_LUNGHI[new Date(mezzanotte(g) + 3600e3).getUTCDay()]} ${g} dicembre`}</small>
+        <b class="av-rivela-testo">${esc(p.testo)}</b>
+        ${extra.length ? `<span class="av-rivela-extra">${esc(extra.join(", "))}</span>` : ""}
+        <span class="av-rivela-extra">+40 punti livello</span>
+        ${completo ? `<div class="av-rivela-completo"><span>${COMPLETO.ico}</span><div><b>Tutte e 25 le caselle!</b><small>Regalo extra: ${COMPLETO.testo}</small></div></div>` : ""}
+        <button class="btn primario av-rivela-ok">Che bello!</button>
+      </div>`;
+    document.body.appendChild(d);
+    const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = [];
+    // quando il coperchio salta: luce, stelle, coriandoli e la musichetta
+    const scoppio = () => {
+      const [x, y] = FX.centro(d.querySelector(".av-pacco"));
+      FX.esplosione(x, y - 30, { n: 70, forma: "stella", colori: natale ? ["#ffd27a", "#ffffff", "#fff3c4", "#ff4a5a"] : ["#ff4a5a", "#ffffff", "#3adc7a", "#f2c14e"], velocita: 9, dimensione: 7, gravita: .1 });
+      FX.esplosione(x, y - 30, { n: 50, forma: "coriandolo", colori: ["#ff2e46", "#f2c14e", "#3adc7a", "#ffffff"], velocita: 8, dimensione: 5, gravita: .22, attrito: .97, durata: 1600 });
+      FX.anello(x, y - 30, "#ffd27a", 160);
+      try { Suoni.gira(forza >= 3 ? "ultra" : forza === 2 ? "leggendaria" : "epica"); } catch (e) {}
+      if (completo) timer.push(setTimeout(() => { const c = d.querySelector(".av-rivela-completo"); if (c) { const [a, b] = FX.centro(c); FX.esplosione(a, b, { n: 40, forma: "stella", colori: ["#fff3c4", "#ffd27a"], velocita: 6, dimensione: 6, gravita: .08 }); } }, 900));
+    };
+    if (ridotto) d.classList.add("subito");
+    else { try { Suoni.carica(1300, forza); } catch (e) {} timer.push(setTimeout(scoppio, 1450)); }
+    const chiudi = () => { timer.forEach(clearTimeout); d.classList.add("esce"); setTimeout(() => d.remove(), 300); };
+    // un tocco durante l'animazione la salta, quando è finita chiude
+    d.addEventListener("click", e => {
+      if (!d.classList.contains("subito") && !e.target.closest(".av-rivela-ok")) { timer.forEach(clearTimeout); timer.length = 0; d.classList.add("subito"); scoppio(); return; }
+      chiudi();
+    });
+  }
+  const GIORNI_LUNGHI = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+  // fiocchi di neve sempre uguali (niente Math.random: il calendario non "salta" a ogni apertura)
+  function fiocchi(n, seme) {
+    let r = seme; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    let out = "";
+    for (let k = 0; k < n; k++) out += `<i style="left:${(rnd() * 100).toFixed(1)}%;--d:${(6 + rnd() * 8).toFixed(1)}s;--r:${(-rnd() * 14).toFixed(1)}s;--s:${(.5 + rnd() * .9).toFixed(2)};--x:${((rnd() - .5) * 60).toFixed(0)}px"></i>`;
+    return out;
+  }
+  const lucine = n => Array.from({ length: n }, (_, k) => `<i style="--k:${k}"></i>`).join("");
+
   // ---- il calendario (finestra) ----
-  function htmlCasella(g) {
+  const PALETTE = ["rosso", "verde", "blu", "oro", "rosso", "verde", "blu"];
+  const DECORI = ["❄", "✦", "❅", "★", "❆", "✧"];
+  function htmlCasella(g, pos) {
     const o = oggi(), p = PREMI[g], fatta = aperta(g);
     const data = new Date(mezzanotte(g) + 3600e3), gs = GIORNI_SETT[data.getUTCDay()];
-    const natale = g === 25 ? " natale" : "";
-    if (fatta) return `<button class="av-casella aperta${natale}" data-avvento-info="${g}" title="${esc(p.testo)}" aria-label="${g} dicembre: ${esc(p.testo)}"><span class="av-num">${g}</span><span class="av-premio-ico">${p.ico}</span><small>${esc(p.testo)}</small></button>`;
+    const col = g === 25 ? "natale" : PALETTE[(pos * 3 + g) % PALETTE.length], deco = DECORI[(g * 5) % DECORI.length];
+    const cl = `av-casella c-${col}${g === 25 ? " natale" : ""}`;
+    const dentro = `<span class="av-dentro"><span class="av-premio-ico">${p.ico}</span></span>`;
+    const anta = (sotto, extraCl = "") => `<span class="av-anta${extraCl}"><i class="av-deco">${deco}</i>${g === 25 ? `<i class="av-fiocco">🎀</i>` : `<i class="av-pomello"></i>`}<span class="av-num">${g}</span><small>${sotto}</small></span>`;
+    if (fatta) return `<button class="${cl} aperta${ultima === g ? " appena" : ""}" data-avvento-info="${g}" title="${esc(p.testo)}" aria-label="${g} dicembre: ${esc(p.testo)}"><i class="av-porta-aperta"></i><span class="av-num">${g}</span><span class="av-premio-ico">${p.ico}</span><small>${esc(p.testo)}</small></button>`;
     const oggiQui = (g === o && g <= 24) || (g === 25 && o >= 25);
-    if (oggiQui) return `<button class="av-casella oggi${natale}" data-avvento-apri="${g}" aria-label="Apri la casella del ${g} dicembre"><span class="av-anta"><span class="av-num">${g}</span><small>Aprila!</small></span></button>`;
-    if (g < o && g <= 24) return ora() < FINE ? `<button class="av-casella persa" data-avvento-apri="${g}" aria-label="Recupera la casella del ${g} dicembre per ${RECUPERO} monete"><span class="av-anta"><span class="av-num">${g}</span><small>Recupera<br>${RECUPERO} <i class="moneta-ico"></i></small></span></button>`
-      : `<div class="av-casella chiusa"><span class="av-num">${g}</span><small>persa</small></div>`;
-    return `<div class="av-casella chiusa${natale}"><span class="av-anta"><span class="av-num">${g}</span><small>${gs}</small></span></div>`;
+    if (oggiQui) return `<button class="${cl} oggi" data-avvento-apri="${g}" aria-label="Apri la casella del ${g} dicembre">${dentro}${anta("Aprila!")}<i class="av-brilla">✦</i><i class="av-brilla b2">✦</i><i class="av-brilla b3">✧</i></button>`;
+    if (g < o && g <= 24) return ora() < FINE ? `<button class="${cl} persa" data-avvento-apri="${g}" aria-label="Recupera la casella del ${g} dicembre per ${RECUPERO} monete">${dentro}${anta(`<span class="av-rec-parola">Recupera<br></span>${RECUPERO} <i class="moneta-ico"></i>`)}</button>`
+      : `<div class="${cl} chiusa persa-def"><span class="av-num">${g}</span><small>persa</small></div>`;
+    return `<div class="${cl} chiusa">${anta(gs)}</div>`;
   }
   function apri() {
     if (!attivo()) return;
@@ -129,14 +188,21 @@ const Avvento = (() => {
       : o <= 24 ? (aperta(o) ? `Casella di oggi aperta ✓ · la prossima tra ${htmlConto(prossima)}` : `Oggi è il <b>${o} dicembre</b>: apri la tua casella!`)
       : o === 25 ? (aperta(25) ? "Buon Natale! 🎄" : "È Natale: apri il regalo grande!") : "Il calendario è finito: buone feste!";
     apriModale(`<div class="avvento">
-      <div class="av-testa"><span class="av-albero">🎄</span><div><small>Noiverso · dicembre ${ANNO}</small><h2>Calendario dell'Avvento</h2><p class="av-stato">${testa}</p></div></div>
-      <div class="av-griglia">${ORDINE.map(htmlCasella).join("")}</div>
+      <div class="av-scena">
+        <div class="av-fiocchi">${fiocchi(28, 7)}</div>
+        <div class="av-luci" aria-hidden="true">${lucine(17)}</div>
+        <div class="av-testa"><span class="av-albero">🎄</span><div><small>Noiverso · dicembre ${ANNO}</small><h2>Calendario dell'Avvento</h2><p class="av-stato">${testa}</p></div></div>
+        <div class="av-progresso" title="${n} caselle aperte su 25"><div class="av-barra"><i style="width:${n * 4}%"></i></div><span>${n}<small>/25</small></span><b>${COMPLETO.ico}</b></div>
+        <div class="av-griglia">${ORDINE.map(htmlCasella).join("")}</div>
+        <div class="av-terra"></div>
+      </div>
       <div class="av-piede">
         <p class="nota">Una casella al giorno dal 1° al 24 dicembre, il 25 c'è il regalo di Natale. Dentro ci sono monete, bustine, frammenti, potenziatori, oggetti dello zaino e <b>4 cosmetici di Natale</b> che non si trovano da nessun'altra parte.
         Se salti un giorno puoi recuperare la casella con ${RECUPERO} monete, fino al 6 gennaio. Ogni casella dà anche 40 punti livello.</p>
         <div class="av-completo ${stato().completo ? "fatto" : ""}"><span>${COMPLETO.ico}</span><div><b>Apri tutte e 25 le caselle</b><small>${stato().completo ? "Fatto! Hai ricevuto " + COMPLETO.testo + "." : `Regalo extra: ${COMPLETO.testo} · ne hai aperte ${n}/25${rec.length ? ` · ${rec.length} da recuperare` : ""}`}</small></div></div>
       </div>
-    </div>`);
+    </div>`, { tipo: "avvento" });
+    ultima = 0;
   }
 
   // ---- sulla Strada ----
@@ -148,7 +214,7 @@ const Avvento = (() => {
     else if (oggiPronta()) { sotto = o >= 25 ? "È Natale: il regalo grande ti aspetta!" : `Oggi è il ${o} dicembre: la tua casella è pronta!`; bottone = o >= 25 ? "Apri il regalo" : "Apri la casella"; acceso = true; }
     else if (o <= 24) { sotto = `Casella di oggi aperta ✓ · prossima tra ${htmlConto(prossimaApertura())}${rec.length ? ` · ${rec.length} da recuperare` : ""}`; bottone = "Calendario"; }
     else { sotto = `Buone feste! Hai aperto ${n}/25 caselle${rec.length ? ` · ${rec.length} si recuperano fino al 6 gennaio` : ""}`; bottone = "Calendario"; }
-    return `<div class="avvento-strada ${acceso ? "pronto" : ""}"><span class="av-albero">🎄</span><div><small>Calendario dell'Avvento${o ? ` · ${n}/25 aperte` : ""}</small><b>${o === 0 ? "Sta per arrivare dicembre!" : "Calendario dell'Avvento"}</b><span class="nota">${sotto}</span></div>
+    return `<div class="avvento-strada ${acceso ? "pronto" : ""}"><div class="av-luci" aria-hidden="true">${lucine(14)}</div><span class="av-albero">🎄</span><div><small>Calendario dell'Avvento${o ? ` · ${n}/25 aperte` : ""}</small><b>${o === 0 ? "Sta per arrivare dicembre!" : "Calendario dell'Avvento"}</b><span class="nota">${sotto}</span></div>
       <button class="btn piccolo ${acceso ? "primario" : ""}" data-avvento-vedi>${bottone}</button>${acceso ? `<i class="av-punto"></i>` : ""}</div>`;
   }
 
