@@ -241,6 +241,18 @@ h2 { font-size: 1.35rem; }
 .carta-sotto { display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 .ruolo-tag { background: var(--rc); color: #120c10; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 6px; border-radius: 4px; max-width: 100%; box-sizing: border-box; overflow: hidden; white-space: nowrap; }
 .ruolo-cosa { font-size: .74rem; color: #d9cdd1; }
+/* dic 2026: nome, ruolo e descrizione del ruolo alla stessa altezza su tutte le carte. La descrizione va sempre sotto
+   l'etichetta del ruolo e, sulle carte strette (meno di 160 px, dove alcune vanno a capo e altre no), tiene sempre lo spazio
+   di due righe: così «Indebolisce» (una riga) e «Più ferito, più forte» (due righe) non sfasano più le carte vicine.
+   Stelle di maestria e scritta «Olografica» stanno sopra il blocco, nella parte sfumata, senza spingere su il nome. */
+.carta-piede { container-type: inline-size; }
+.carta-sotto .ruolo-cosa { flex: 0 0 100%; line-height: 1.25; }
+@container (max-width: 159px) { .carta-sotto .ruolo-cosa { min-height: 2.5em; } .carta-nome { white-space: nowrap; } }
+/* in alto: su carte strette tipo, serie e livello si stringono invece di andare a capo («Lv» sopra e «10» sotto) */
+.carta-testa { container-type: inline-size; } .carta-testa .liv { white-space: nowrap; }
+@container (max-width: 112px) { .carta-testa > * { font-size: .6rem !important; padding-inline: 3px !important; } }
+.carta-piede > .olo-scritta, .carta-piede > .carta-maestria { position: absolute; top: 13px; left: 10px; margin: 0; white-space: nowrap; }
+.carta-piede:has(> .carta-maestria) > .olo-scritta { left: auto; right: 10px; }
 .carta.piccola .carta-nome { font-size: .8rem; }
 /* nomi lunghi (es. i titoli dei quadri): testo più piccolo così non copre il tipo in alto */
 .carta-nome.lungo { font-size: .9rem; } .carta-nome.lunghissimo { font-size: .78rem; }
@@ -1729,7 +1741,7 @@ body.in-accesso { overflow: hidden; }
   .dettaglio { grid-template-columns: 1fr; } .dettaglio-carta { width: 220px; margin: 0 auto; }
   .griglia { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
   .slot5 { gap: 6px; } .slot-comandi { gap: 2px; } .mini-btn { flex: 1; min-width: 0; width: auto; height: 26px; font-size: .66rem; padding: 0; }
-  .slot .carta-piede { padding: 18px 5px 5px; } .slot .carta-nome { font-size: .62rem; } .slot .ruolo-tag { font-size: .52rem; padding: 0 3px; }
+  .slot .carta-piede { padding: 18px 5px 5px; } .slot .carta-piede > .olo-scritta, .slot .carta-piede > .carta-maestria { top: 5px; left: 5px; } .slot .carta-piede:has(> .carta-maestria) > .olo-scritta { left: auto; right: 5px; } .slot .carta-nome { font-size: .62rem; } .slot .ruolo-tag { font-size: .52rem; padding: 0 3px; }
   .slot .carta-testa .liv { display: none; }
   .mosse { grid-template-columns: 1fr 1fr; } .mossa { min-height: 60px; padding: 6px 8px; } .mossa small { font-size: .72rem; }
   .cristalli i { width: 15px; height: 17px; font-size: 14px; } .cristalli { gap: 1px; } .mana-prossimo { font-size: .74rem; } .mana-etichetta { font-size: .72rem; }
