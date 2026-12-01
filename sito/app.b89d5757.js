@@ -4295,7 +4295,7 @@ async function sostituisciGiocatore(i) {
 // Dopo ogni battaglia: le carte al 30 prendono punti lode; se hai VINTO, le carte che sono scese in campo
 // prendono anche potenziatori (1 contro la Recluta, fino a 5 nelle sfide e nelle tappe più difficili).
 // I doppioni restano il modo principale per averne tanti.
-const JOLLY_MONETE = 23;   // nov 2026 (29): era 15, +50%   // monete per ogni carta 30 e lode che vince
+const JOLLY_MONETE = 15;   // dic 2026: torna a 15 (era 23 dopo il +50% di novembre)   // monete per ogni carta 30 e lode che vince
 const potVittoria = mult => Math.max(1, Math.min(5, Math.round(mult)));
 // potSempre: le carte scese in campo prendono potenziatori anche se si perde.
 // comeVinta (boss della settimana, nov 2026): le carte vengono premiate come in una vittoria (potenziatori, XP verso la

@@ -1311,10 +1311,13 @@ const fattoreLivello = (liv = 1, lode = false) => (1 + 0.02 * (liv - 1)) * (lode
 // Esempio: Lv1→2 costa 3 potenziatori e 5 monete; Lv10→11: 8 e 20; Lv29→30: 17 e 110.
 // In tutto, dal 1 al 30: 297 potenziatori e 1205 monete (nov 2026: le monete erano il doppio).
 const POT_DOPPIONE = { comune: 10, rara: 12, epica: 24, leggendaria: 60, jolly: 20 };   // nov 2026: epica 30→24, leggendaria 100→60 (un doppione fortunato non porta più una carta al 16 in un colpo)
-// Doppione di una carta già al 30 (nov 2026: prima 15 / 20 / 40 / 100).
-// Tetto: anche con TUTTE le carte di una bustina al 30, una bustina da 150 restituisce in media circa 138 monete,
-// quindi comprare bustine non diventa mai un modo per fare soldi.
-const MONETE_DOPPIONE_30 = { comune: 25, rara: 30, epica: 60, leggendaria: 150, jolly: 50 };
+// Doppione di una carta già al 30 (dic 2026: prima 25 / 30 / 60 / 150, e con tutte le carte al 30 aprire bustine faceva guadagnare).
+// Conto: in una bustina da 4 carte le prime 3 sono comuni 62%, rare 28%, epiche 8,5%, leggendarie 1,5%; l'ultima rara 70%,
+// epica 24%, leggendaria 6%. Con TUTTE le carte al 30 una bustina restituisce in media
+// 3 · (0,62·6 + 0,28·8 + 0,085·15 + 0,015·40) + (0,7·8 + 0,24·15 + 0,06·40) = 23,5 + 11,6 ≈ 35 monete:
+// il 35% di una Bustina (100), la metà anche con lo sconto del 30%, il 23% di una bustina di serie (150).
+// Prima erano circa 138 monete su 150: con le missioni «apri bustine» e l'offerta del giorno ci si guadagnava.
+const MONETE_DOPPIONE_30 = { comune: 6, rara: 8, epica: 15, leggendaria: 40, jolly: 15 };
 const potPerLivello = L => 3 + Math.floor(L / 2);
 // nov 2026 (27): +50% di monete da tutte le fonti di gioco (battaglie, storia e Leggenda, missioni, accessi, pass, eventi,
 // boss, amici, dal vivo, maestria, gradi, trofei), perché portare le carte al 30 costava troppo. Non tocca: Arena, Notte e
@@ -1323,7 +1326,15 @@ const potPerLivello = L => 3 + Math.floor(L / 2);
 // nov 2026 (29): ancora +50% (1,5 × 1,5 = 2,25) perché con tante serie nuove servono molte più monete. Questa volta anche
 // Arena, Notte, Scalata, carte 30 e lode, tutorial e premi della classifica (+50% ciascuno, dove sono definiti).
 // Esempio: tappa della storia da 150 → 340 (prima 225).
-const PIU_MONETE = 2.25;
+// dic 2026: le monete erano troppe, quindi torna a 1 (i valori scritti nel codice, senza aumenti). Il conto (controlli/economia.js):
+//  · COSTO di tutta la collezione (480 carte trovate e portate al 30): circa 7.500 Bustine da 100, cioè 530-590.000 monete
+//    (tolto quello che restituiscono i doppioni al 30) + 583.000 di potenziamenti (1.215 a carta) = circa 1,1-1,2 milioni;
+//  · ENTRATE di un giocatore che gioca un'ora al giorno (accessi, 3 missioni, settimanali, sfida del giorno, boss del giorno
+//    e 15 vittorie nelle Sfide a livello Boss) ≈ 2.950 monete al giorno + circa 1.300 di bustine regalate, più circa 300.000
+//    monete una volta sola da storia, Leggenda e scrigni;
+//  · con 2,25 tutta la collezione al massimo arrivava in circa 55 giorni, con 1 in circa 200 (6-7 mesi): le monete tornano a
+//    servire, e una serie nuova (15 carte ≈ 35.000 monete) si completa in circa una settimana di gioco.
+const PIU_MONETE = 1;
 const piuMonete = n => Math.round((+n || 0) * PIU_MONETE / 5) * 5;
 
 // ---------------- Ascesa ----------------
