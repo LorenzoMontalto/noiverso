@@ -124,6 +124,9 @@ const SINERGIE_BASE = {
   // Ninjago: monastero. A fine turno le loro carte in PANCHINA (vive, non quella in campo) si allenano e recuperano il v% dei PV massimi.
   // Esempio v = 8: una carta da 600 PV ferma in panchina per 5 turni recupera 5 × 48 = 240 PV.
   ninjago: { tipo: "monastero", v2: 4, v3: 5, v5: 8, testo: v => `monastero: a fine turno le loro carte in panchina si allenano e recuperano il ${v}% dei PV massimi` },
+  // Minecraft: armatura. Ogni 2 turni passati in campo la carta si costruisce un pezzo d'armatura (fino a 4, li tiene anche se esce):
+  // ogni pezzo toglie il v% dei danni subiti. Esempio v = 15: dopo 2 turni in campo ha 1 pezzo e un colpo da 100 le fa 85; dopo 8 turni ha 4 pezzi e le fa 40.
+  minecraft: { tipo: "armatura", v2: 6, v3: 10, v5: 15, testo: v => `armatura: ogni 2 turni in campo la loro carta si costruisce un pezzo d'armatura (fino a 4), e ogni pezzo toglie il ${v}% dei danni subiti` },
   mestieri: { tipo: "vel",      v2: 6, v3: 18, v5: 37, testo: (v, liv) => `+${v}% velocità${liv >= 3 ? " e la squadra parte con +1 energia" : ""}` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
@@ -281,6 +284,7 @@ class Battaglia {
         else if (s.tipo === "bolle") x.sin.bolle = s.val;
         else if (s.tipo === "trasforma") x.sin.trasforma = s.val;
         else if (s.tipo === "monastero") x.sin.monastero = s.val;
+        else if (s.tipo === "armatura") x.sin.armatura = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -424,6 +428,7 @@ class Battaglia {
     if (a.bolla) dmg *= 0.5;   // SpongeBob: chiuso in una bolla, il colpo arriva smorzato
     if (a.trasf) dmg *= 1 + a.trasf / 100;   // Winx: trasformata, colpisce più forte…
     if (d.trasf) dmg *= 1 - d.trasf / 200;   // …e incassa meno
+    if (d.pezzi && d.sin && d.sin.armatura) dmg *= 1 - d.pezzi * d.sin.armatura / 100;   // Minecraft: i pezzi d'armatura costruiti
     return { danno: Math.max(1, Math.round(dmg)), crit, stile, parato };
   }
 
@@ -747,6 +752,11 @@ class Battaglia {
         const prima = x.pv; x.pv = Math.min(x.pvMax, x.pv + Math.max(1, Math.round(n))); monastero += x.pv - prima;
       }
       if (monastero > 0) this._log(`In panchina si allenano al monastero: +${monastero} PV alla squadra.`, { lato: l });
+      // Minecraft (sinergia e regola della Leggenda): ogni 2 turni in campo un pezzo d'armatura in più, fino a 4
+      if (a.pv > 0 && a.sin && a.sin.armatura && (a.pezzi || 0) < 4) {
+        a.turniCraft = (a.turniCraft || 0) + 1;
+        if (a.turniCraft % 2 === 0) { a.pezzi = (a.pezzi || 0) + 1; this._log(`${a.c.nome} si costruisce un pezzo d'armatura (${a.pezzi}/4): −${a.pezzi * a.sin.armatura}% di danni subiti.`, { lato: l, anim: "scudo", su: l }); }
+      }
       if (a.pv > 0) {
         const b = a.stati.brucia;
         if (b) {

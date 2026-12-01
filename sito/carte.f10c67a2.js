@@ -41,6 +41,7 @@ const SERIE = {
   spongebob: { nome: "SpongeBob", colore: "#ffd93b", simbolo: "🧽", desc: "Una città in fondo al mare, tra coralli, alghe e bolle: i tuoi amici cucinano, fanno shopping, suonano, si allenano e combinano disastri sott'acqua. E chi gli sta davanti rischia di restare chiuso in una bolla." },
   winx: { nome: "Winx", colore: "#ff6ad8", simbolo: "🧚", desc: "Fate, cavalieri e stregoni in una scuola di magia sospesa tra le nuvole: ali di luce, incantesimi e spade di energia. E quando usano il loro colpo più forte, si trasformano." },
   ninjago: { nome: "Ninjago", colore: "#e8283e", simbolo: "⛩", desc: "Ninja degli elementi in una città di mattoncini: fuoco, acqua, terra, vento e serpenti che strisciano nell'ombra. E quando non combattono si allenano al monastero: le carte in panchina recuperano le forze." },
+  minecraft: { nome: "Minecraft", colore: "#5aa83a", simbolo: "⛏", desc: "Un mondo fatto tutto di cubi: miniere, villaggi, mostri della notte e un drago su un'isola lontana. E più restano in campo, più si costruiscono l'armatura pezzo dopo pezzo." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1195,6 +1196,37 @@ const CARTE = [
     mosse: [m("Nunchaku", 0, 26), m("Mossa Segreta", 2, 18, { eff: { tipo: "stordisci", val: 25 } }), m("Mille Colpi", 5, 13, { colpi: 6 })] },
   { id: "vikyrumi", nome: "Vikyrumi", serie: "ninjago", rarita: "comune", stile: "FOR", ruolo: "assassino", frase: "La principessa mascherata: maschera bianca, kimono viola e una mappa con una croce sopra. Sorride come una principessa e colpisce come un'ombra.",
     mosse: [m("Lama Silenziosa", 0, 28), m("Maschera", 2, 0, { eff: { tipo: "nebbia" } }), m("Colpo dalla Folla", 5, 76)] },
+  // ---------------- Minecraft (dic 2026, foto di Lorenzo) ----------------
+  { id: "maurigolem", nome: "Maurigolem", serie: "minecraft", rarita: "leggendaria", stile: "DIF", ruolo: "tank", frase: "Il gigante di ferro del villaggio: braccia lunghe fino a terra, rampicanti sulle spalle e un fiore in mano per i bambini. Con gli amici è dolcissimo, con i mostri un po' meno.",
+    mosse: [m("Braccio di Ferro", 0, 32), m("Corazza di Ferro", 2, 0, { eff: { tipo: "scudo", val: 55 } }), m("Lancio in Aria", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "pipblaze", nome: "Pipblaze", serie: "minecraft", rarita: "leggendaria", stile: "FOR", ruolo: "stregone", frase: "Lo spirito di fuoco: bastoncini dorati che gli girano intorno, occhiali che brillano e palle di fuoco sparate a raffica. Dove passa lui, la temperatura sale di colpo.",
+    mosse: [m("Palla di Fuoco", 0, 32), m("Raffica Ardente", 2, 24, { eff: { tipo: "brucia", val: 6, turni: 3 } }), m("Tempesta di Fuoco", 5, 94)] },
+  { id: "giulipper", nome: "Giulipper", serie: "minecraft", rarita: "leggendaria", stile: "FOR", ruolo: "imprevedibile", frase: "La mostriciattola verde a scatola: sorriso dolcissimo, nessun braccio e un sibilo che fa scappare tutti. Ti si avvicina in silenzio… e poi BOOM.",
+    mosse: [m("Sibilo", 0, 32), m("Conto alla Rovescia", 2, 24, { eff: { tipo: "stordisci", val: 30 } }), m("Esplosione Verde", 5, 17, { colpi: 6 })] },
+  { id: "simender", nome: "Simender", serie: "minecraft", rarita: "epica", stile: "FOR", ruolo: "capo", frase: "Il drago dell'isola lontana: ali nere enormi, occhi viola e una torta in mano, perché anche i draghi festeggiano. Chi lo sconfigge finisce il gioco… o così dicono.",
+    mosse: [m("Soffio Viola", 0, 30), m("Ruggito del Drago", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Picchiata dall'Alto", 5, 88)] },
+  { id: "seneleton", nome: "Senèleton", serie: "minecraft", rarita: "epica", stile: "VEL", ruolo: "tiratore", frase: "La scheletrina con l'arco: ossa bianche, faretra piena e una mira che sul cartello dice 0%. Le frecce però arrivano lo stesso, da tutte le parti.",
+    mosse: [m("Freccia d'Osso", 0, 30, { penetra: 15 }), m("Dietro un Albero", 2, 0, { eff: { tipo: "nebbia" } }), m("Pioggia di Frecce", 5, 88, { penetra: 20 })] },
+  { id: "lollother", nome: "Lollother", serie: "minecraft", rarita: "epica", stile: "FOR", ruolo: "assassino", frase: "Il guerriero dall'armatura più dura del mondo: corazza viola e nera, spada incantata e una fortezza di fuoco alle spalle. Mangia una bistecca e torna a combattere.",
+    mosse: [m("Spada Incantata", 0, 32), m("Pozione dell'Invisibilità", 2, 0, { eff: { tipo: "nebbia" } }), m("Colpo Critico", 5, 88, { penetra: 15 })] },
+  { id: "alicex", nome: "Alicex", serie: "minecraft", rarita: "epica", stile: "VEL", ruolo: "stratega", frase: "L'esploratrice dei diamanti: piccone in mano, carrello sui binari e un diamante appena trovato alzato al cielo. Sa sempre dove scavare.",
+    mosse: [m("Colpo di Piccone", 0, 28), m("Vena di Diamanti", 0, 0, { eff: { tipo: "energia", val: 3 } }), m("Miniera Crollata", 5, 86)] },
+  { id: "ludobrine", nome: "Ludobrine", serie: "minecraft", rarita: "rara", stile: "VEL", ruolo: "imprevedibile", frase: "La leggenda che nessuno ha mai visto davvero: occhi bianchi luminosi, sorriso inquietante e una spada viola. Dicono che compaia solo di notte, in fondo alla nebbia.",
+    mosse: [m("Sguardo Bianco", 0, 26), m("Appare e Scompare", 2, 20, { eff: { tipo: "stordisci", val: 25 } }), m("Leggenda Oscura", 5, 13, { colpi: 6 })] },
+  { id: "diegozombie", nome: "Diegozombie", serie: "minecraft", rarita: "rara", stile: "FOR", ruolo: "picchiatore", frase: "Lo zombi del quartiere: braccia tese in avanti, pelle verde e una faccia che non ha capito niente. Cammina piano, ma non si ferma mai.",
+    mosse: [m("Morso Lento", 0, 30), m("Fame da Zombi", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Orda della Notte", 5, 80)] },
+  { id: "tiziglin", nome: "Tiziglin", serie: "minecraft", rarita: "rara", stile: "DIF", ruolo: "stratega", frase: "Il mercante del mondo di fuoco: armatura dorata, spada d'oro e occhi solo per i lingotti. Dagli dell'oro e ti dà qualcosa in cambio… forse.",
+    mosse: [m("Spada d'Oro", 0, 26), m("Baratto", 0, 0, { eff: { tipo: "energia", val: 2 } }), m("Carica Dorata", 5, 80)] },
+  { id: "ritwitch", nome: "Ritwitch", serie: "minecraft", rarita: "rara", stile: "DIF", ruolo: "guaritore", frase: "La strega della palude: cappello a punta, mantello viola e boccette di ogni colore. Una per curare gli amici, le altre per tirarle in testa ai nemici.",
+    mosse: [m("Boccetta Lanciata", 0, 26), m("Pozione Curativa", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Pioggia di Pozioni", 5, 80, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "samve", nome: "Samve", serie: "minecraft", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "Il costruttore della casa sull'albero: maglietta azzurra, piccone in mano e una pecora come migliore amica. Se gli distruggi un blocco, ne mette su altri dieci.",
+    mosse: [m("Pugno al Blocco", 0, 26), m("Muro di Terra", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Casa in un Minuto", 5, 76)] },
+  { id: "alessay", nome: "Alessay", serie: "minecraft", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "Lo spiritello azzurro che vola: ali di luce, occhiali e la mania di raccogliere tutto quello che trova. Te lo riporta sempre, anche quando non lo vuoi.",
+    mosse: [m("Volo Rapido", 0, 26), m("Battito d'Ali", 2, 0, { eff: { tipo: "nebbia" } }), m("Pioggia di Oggetti", 5, 76)] },
+  { id: "aurorillager", nome: "Aurorillager", serie: "minecraft", rarita: "comune", stile: "DIF", ruolo: "capo", frase: "La mercante del villaggio: grembiule, sopracciglio alzato e prezzi impossibili scritti sul bancone. Un blocco di terra? Sessantaquattro smeraldi, grazie.",
+    mosse: [m("Bancone", 0, 26), m("Affare Fatto", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Prezzi Folli", 5, 13, { colpi: 6 })] },
+  { id: "vikyzombie", nome: "Vikyzombie", serie: "minecraft", rarita: "comune", stile: "VEL", ruolo: "assassino", frase: "La zombi sul carrello: capelli al vento, braccia tese e binari che vanno dritti verso di te. Non sa frenare, e nemmeno vuole.",
+    mosse: [m("Carrello Lanciato", 0, 28), m("Giù nella Galleria", 2, 0, { eff: { tipo: "nebbia" } }), m("Binario Finale", 5, 76)] },
 ];
 
 
@@ -1312,6 +1344,9 @@ const PERSONE = {
   // Ninjago
   diegarmadon: "Diego", ludorro: "Ludovico", tizcole: "Tiziano", simoyd: "Simone", samwu: "Samuele", pipthor: "Pips", ritaxal: "Rita",
   alessylor: "Alessia", senpheera: "Senè", lollkai: "Lorenzo", alinya: "Alice", aurakita: "Aurora", giuvania: "Giulia", maurareth: "Maurizio", vikyrumi: "Viky",
+  // Minecraft
+  maurigolem: "Maurizio", pipblaze: "Pips", giulipper: "Giulia", simender: "Simone", seneleton: "Senè", lollother: "Lorenzo", alicex: "Alice",
+  ludobrine: "Ludovico", diegozombie: "Diego", tiziglin: "Tiziano", ritwitch: "Rita", samve: "Samuele", alessay: "Alessia", aurorillager: "Aurora", vikyzombie: "Viky",
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1326,7 +1361,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon", "maurigolem"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

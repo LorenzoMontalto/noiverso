@@ -686,7 +686,25 @@ const STORIA = [
       { titolo: "Il monastero tra le montagne", nemici: ["samwu", "simoyd", "ludorro", "lollkai", "alinya"], liv: [1, 1], abilita: 0.95, monete: 390,
         parla: "samwu", frase: "Siediti, prendi un tè. Poi combattiamo. Il tè prima, sempre." },
       { titolo: "La fortezza oscura", boss: true, nemici: ["diegarmadon", "tizcole", "ludorro", "simoyd", "samwu"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
-        parla: "diegarmadon", frase: "Quattro braccia, un trono e un esercito. Tu hai solo due braccia: fai un po' tu i conti.", vittoria: "Diegarmadon incrocia tutte e quattro le braccia e ti fa un inchino, Tizcole ti dà una pacca che quasi ti smonta e Ludorro ti lascia il suo vento chiuso in una bottiglietta. La stappi… e il vento ti porta in mano un mappamondo di vetro che non riflette i mattoncini… ma mondi diversi." }
+        parla: "diegarmadon", frase: "Quattro braccia, un trono e un esercito. Tu hai solo due braccia: fai un po' tu i conti.", vittoria: "Diegarmadon incrocia tutte e quattro le braccia e ti fa un inchino, Tizcole ti dà una pacca che quasi ti smonta e Ludorro ti lascia il suo vento chiuso in una bottiglietta. La stappi… e il vento ti solleva, ti fa girare come una trottola e ti posa su un prato dove tutto è fatto a cubi: gli alberi, le nuvole, perfino il sole è quadrato." }
+    ],
+  },
+  {
+    id: "c43", campo: "stadio", titolo: "Il mondo a blocchi", serie: "minecraft", colore: "#5aa83a", simbolo: "⛏",
+    intro: "Qui tutto è fatto di cubi: il prato, gli alberi, le montagne, le nuvole. C'è un villaggio di legno, una miniera piena di diamanti, una capanna in mezzo alla palude, una terra di fuoco e una foresta dove di notte brillano occhi rossi. E in cima, un'isola sospesa con delle colonne nere. I tuoi amici qui sono minatori, mercanti, mostri e streghe, tutti a quadretti.",
+    tappe: [
+      { titolo: "Il villaggio di legno", nemici: ["aurorillager", "samve", "alessay", "vikyzombie", "diegozombie"], liv: [1, 1], abilita: 0.9, monete: 350,
+        parla: "aurorillager", frase: "Vuoi passare? Sono sessantaquattro smeraldi. Non li hai? Allora paghi in battaglia." },
+      { titolo: "La miniera dei diamanti", nemici: ["alicex", "samve", "diegozombie", "seneleton", "alessay"], liv: [1, 1], abilita: 0.92, monete: 360,
+        parla: "alicex", frase: "Questo filone l'ho trovato io. Se lo vuoi, prima devi passare sopra il mio piccone." },
+      { titolo: "La capanna della strega", nemici: ["ritwitch", "seneleton", "vikyzombie", "ludobrine", "aurorillager"], liv: [1, 1], abilita: 0.93, monete: 370, bustina: "epica",
+        parla: "ritwitch", frase: "Ho una pozione per ogni occasione. Per te ho scelto quella che fa più male." },
+      { titolo: "La terra di fuoco", nemici: ["tiziglin", "pipblaze", "lollother", "diegozombie", "ritwitch"], liv: [1, 1], abilita: 0.94, monete: 380,
+        parla: "tiziglin", frase: "Hai dell'oro? No? Allora non abbiamo niente da dirci… tranne questo." },
+      { titolo: "La foresta di notte", nemici: ["ludobrine", "giulipper", "seneleton", "lollother", "vikyzombie"], liv: [1, 1], abilita: 0.95, monete: 390,
+        parla: "ludobrine", frase: "Mi hai visto? Strano. Di solito chi mi vede non torna a raccontarlo." },
+      { titolo: "L'isola del drago", boss: true, nemici: ["maurigolem", "pipblaze", "giulipper", "simender", "lollother"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
+        parla: "maurigolem", frase: "Ho protetto il villaggio da ogni mostro della notte. Da te lo proteggo con ancora più piacere.", vittoria: "Maurigolem ti regala il suo fiore, Giulipper si avvicina in silenzio e per una volta non esplode, e Simender ti lascia una fetta della sua torta. Sotto la fetta, al posto del piatto, c'è un mappamondo di vetro a quadretti che non riflette i cubi… ma mondi diversi." }
     ],
   },
   {
