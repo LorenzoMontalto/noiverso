@@ -3152,14 +3152,27 @@ async function trasferisciImmagini() {
   await dopoImmagini(ok, ko, "Trasferimento");
 }
 async function caricaFileImmagini(files) {
-  const el = $("#stato-immagini"), ko = []; let ok = 0;
+  const el = $("#stato-immagini"), ko = [], nuove = {}; let ok = 0;
   const perNome = {}; CARTE.forEach(c => { perNome[normNome(c.id)] = c.id; perNome[normNome(c.nome)] = c.id; });
   Object.assign(perNome, { aurokistune: "aurokitsune", samurai: "samuruele", pipposeidone: "pipposeidon" });   // file con un nome diverso dalla carta (Mitologia Giapponese, Dei Inutili)
   for (const [i, f] of [...files].entries()) {
     const id = perNome[normNome(f.name.replace(/\.[^.]+$/, ""))];
     if (!id) { ko.push(f.name); continue; }
     if (el) el.textContent = `Carico ${i + 1}/${files.length}: ${PER_ID[id].nome}…`;
-    try { await ImmaginiCarte.carica(id, f, /\.webp$/i.test(f.name) && f.name.toLowerCase() === ImmaginiCarte.file(id) + ".webp"); ok++; } catch (e) { ko.push(f.name); }
+    try { nuove[id] = await ImmaginiCarte.carica(id, f, /\.webp$/i.test(f.name) && f.name.toLowerCase() === ImmaginiCarte.file(id) + ".webp", true); ok++; } catch (e) { ko.push(f.name); }
+  }
+  // dic 2026: le foto nuove sono in file nuovi ("<nome>-v2"...): segno la versione nella configurazione delle carte, così
+  // tutti i dispositivi passano subito alle nuove (niente foto vecchie rimaste in memoria), poi cancello i file vecchi
+  if (Object.keys(nuove).length) {
+    const vecchi = Object.keys(nuove).map(id => ImmaginiCarte.file(id));
+    try {
+      const cfg = (await Archivio.caricaConfig()) || { carte: {} }; cfg.carte = cfg.carte || {};
+      for (const [id, v] of Object.entries(nuove)) cfg.carte[id] = Object.assign({}, cfg.carte[id], { foto: v });
+      cfg.aggiornato = new Date().toISOString();
+      await Archivio.salvaConfig(cfg);
+      applicaConfigCarte(cfg);
+      ImmaginiCarte.cancellaFile(vecchi.filter(n => !Object.values(PER_ID).some(c => ImmaginiCarte.file(c.id) === n)));
+    } catch (e) { mostraAvviso("Foto caricate, ma non sono riuscito a segnarle per tutti: riprova a caricarle."); }
   }
   await dopoImmagini(ok, ko, "Caricamento");
 }
@@ -3473,6 +3486,7 @@ async function salvaEditor(el) {
     if (b.persona.trim() !== o.persona) d.persona = b.persona.trim();
     const mosse = [0, 1, 2].map(i => { const v = (b["m" + i] || "").trim().slice(0, 40); return v && v !== o.mosse[i] ? v : null; });
     if (mosse.some(Boolean)) d.mosse = mosse;
+    if (c.foto) d.foto = c.foto;   // la versione della foto resta (la cambia solo il caricamento delle foto)
     if (Object.keys(d).length) cfg.carte[c.id] = d;
   }
   try { await Archivio.salvaConfig(cfg); }
@@ -4987,8 +5001,10 @@ function applicaSalvataggio(salvato) {
 }
 
 function configCambiata(cfg) {
+  const primaFoto = CARTE.map(c => ImmaginiCarte.file(c.id)).join();
   applicaConfigCarte(cfg);
   Scena3D.svuotaCache();
+  if (CARTE.map(c => ImmaginiCarte.file(c.id)).join() !== primaFoto) ImmaginiCarte.prepara(CARTE.map(c => c.id)).then(() => { if (!B && $("#accesso").hidden) disegna(); });   // foto nuove
   if (!bozza || !modificheBozza()) bozza = null;
   if (!B && $("#accesso").hidden && $("#apertura").hidden) disegna();
 }

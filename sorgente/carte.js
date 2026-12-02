@@ -1365,7 +1365,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
 const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon", "maurigolem"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
-const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, mosse: c.mosse.map(m => m.nome) }]));
+const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, img: c.img, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {
   const mappa = (cfg && cfg.carte) || {};
   CARTE.forEach(c => {
@@ -1376,6 +1376,10 @@ function applicaConfigCarte(cfg) {
     c.ruolo = RUOLI[m.ruolo] ? m.ruolo : o.ruolo;   // nov 2026: il ruolo (stregone, capo, assassino...) si cambia dall'admin
     c.ultra = typeof m.ultra === "boolean" ? m.ultra : o.ultra;
     c.persona = typeof m.persona === "string" ? m.persona.trim().slice(0, 30) : o.persona;
+    // dic 2026: versione della foto. Quando l'admin carica una foto nuova, va in un file nuovo (es. "sponalice-v2"):
+    // così nessun dispositivo resta con la vecchia in memoria e tutti vedono subito quella nuova.
+    c.foto = Number.isInteger(m.foto) && m.foto > 0 && m.foto < 1000 ? m.foto : 0;
+    c.img = c.foto ? `${o.img || c.id}-v${c.foto}` : o.img;
     // nomi delle mosse cambiati dall'admin (solo il nome: costo, potenza ed effetti restano quelli)
     c.mosse.forEach((mo, i) => { const v = m.mosse && typeof m.mosse[i] === "string" ? m.mosse[i].trim().slice(0, 40) : ""; mo.nome = v || o.mosse[i]; });
   });

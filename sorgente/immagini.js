@@ -54,15 +54,25 @@ const ImmaginiCarte = (() => {
     g.drawImage(bmp, (W - w) / 2, Math.min(0, (H - h) * .25), w, h);   // un po' spostata in alto: lì ci sono i volti
     return await new Promise(ok => cv.toBlob(ok, "image/webp", .85));
   }
-  async function carica(id, blob, giaPronta) {
+  // nuova = true (foto cambiate dal pannello admin): la carico in un file nuovo "<nome>-v<n>" e restituisco n; poi chi
+  // chiama salva la versione nella configurazione delle carte, così tutti passano alla foto nuova.
+  async function carica(id, blob, giaPronta, nuova) {
     const sb = supa();
     const dati = giaPronta ? blob : await inFormatoCarta(blob);
+    if (nuova) {
+      const v = ((PER_ID[id] && PER_ID[id].foto) || 0) + 1, base = (typeof CARTE_ORIGINALI !== "undefined" && CARTE_ORIGINALI[id] && CARTE_ORIGINALI[id].img) || id;
+      const { error } = await sb.storage.from(BUCKET).upload(`${base}-v${v}.webp`, dati, { upsert: true, contentType: "image/webp", cacheControl: String(DURATA) });
+      if (error) throw error;
+      return v;
+    }
     const { error } = await sb.storage.from(BUCKET).upload(`${file(id)}.webp`, dati, { upsert: true, contentType: "image/webp", cacheControl: String(DURATA) });
     if (error) throw error;
     dimenticaMini(file(id));
     try { const k = await caches.open("noiverso-foto"); for (const q of await k.keys()) if (q.url.endsWith(`/${file(id)}.webp`)) await k.delete(q); } catch (e) {}
   }
   function dimentica() { try { localStorage.removeItem(CHIAVE); } catch (e) {} }
+  // toglie dal server i file delle foto vecchie (dopo che tutti sono passati a quelle nuove): occupano spazio e basta
+  async function cancellaFile(nomi) { const sb = supa(); if (!sb || !nomi.length) return; try { await sb.storage.from(BUCKET).remove(nomi.map(n => `${n}.webp`)); } catch (e) {} }
 
   // ---------- miniature (nov 2026) ----------
   // Squadre, album e negozio mostrano tante carte piccole. Con le immagini intere (520×728), ogni volta che
@@ -121,7 +131,7 @@ const ImmaginiCarte = (() => {
   }
   async function dimenticaMini(f) { delete mini[f]; try { if (deposito) await deposito.delete(chiaveMini(f)); } catch (e) {} }
 
-  return { url, urlMini, file, prepara, preparaMiniature, dimenticaMini, elenco, carica, dimentica, VUOTA };
+  return { url, urlMini, file, prepara, preparaMiniature, dimenticaMini, elenco, carica, cancellaFile, dimentica, VUOTA };
 })();
 function imgCarta(id) { return ImmaginiCarte.url(id); }
 function imgMini(id) { return ImmaginiCarte.urlMini(id); }   // carte piccole nelle liste
