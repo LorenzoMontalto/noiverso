@@ -6,6 +6,8 @@
 const sbSociale = () => window.NoiversoAccesso && window.NoiversoAccesso.sb;
 const socialeAttivo = () => !!window.NOIVERSO_SUPABASE && Archivio.modo === "cloud";
 async function rpcSociale(nome, args) {
+  // il server controlla le cose sul salvataggio: prima gli mando quello in attesa (si scrive ogni 2,5 secondi)
+  if (typeof Archivio !== "undefined") await Archivio.aspettaScritture();
   const { data, error } = await sbSociale().rpc(nome, args || {});
   if (error) throw new Error(error.message && !/fetch|network/i.test(error.message) ? error.message : "Non riesco a collegarmi. Sei online?");
   return data;

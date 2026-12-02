@@ -60,6 +60,7 @@ const ImmaginiCarte = (() => {
     const { error } = await sb.storage.from(BUCKET).upload(`${file(id)}.webp`, dati, { upsert: true, contentType: "image/webp", cacheControl: String(DURATA) });
     if (error) throw error;
     dimenticaMini(file(id));
+    try { const k = await caches.open("noiverso-foto"); for (const q of await k.keys()) if (q.url.endsWith(`/${file(id)}.webp`)) await k.delete(q); } catch (e) {}
   }
   function dimentica() { try { localStorage.removeItem(CHIAVE); } catch (e) {} }
 

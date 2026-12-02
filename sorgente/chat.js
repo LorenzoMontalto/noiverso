@@ -179,6 +179,7 @@ const Chat = (() => {
     if (scheda === "private") {
       piede.innerHTML = "";
       if (scelta) {   // nuovo messaggio: scegli a chi
+        if (typeof Archivio !== "undefined") Archivio.ricaricaClassifica();
         const gente = (typeof classificaDati !== "undefined" && classificaDati || []).filter(r => r.id && r.id !== io()).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
         corpo.innerHTML = `<div class="chat-elenco"><p class="nota">A chi vuoi scrivere?</p>${gente.length ? gente.map(r => `<button type="button" class="chat-conv" data-chat-apri="${esc(r.id)}">
           ${Cosmetici.avatar(String(r.avatar || ""), r.cornice, "mini")}<span><b class="${Cosmetici.classeNome(r.stileNome)}">${esc(r.nome || "Giocatore")}</b><small>${Online.eOnline(r.id) ? "🟢 online" : "scrivi in privato"}</small></span></button>`).join("")

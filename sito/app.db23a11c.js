@@ -222,7 +222,7 @@ const Archivio = {
   _scriviLocale(s) { try { localStorage.setItem(this._chiave(), JSON.stringify(s)); } catch (e) { /* niente */ } },
   _ref() { return this.db.doc(`data/users/${this.uid}/${this.slot}`); },
 
-  async aspettaScritture() { while (this._inScrittura || Object.keys(this._coda).length) await attesa(80); },
+  async aspettaScritture() { if (this._timerSalva) this._scrivi(); while (this._inScrittura || Object.keys(this._coda).length) await attesa(80); },
   async usaSlot(slot) { await this.aspettaScritture(); if (this._stopMio) { try { this._stopMio(); } catch (e) {} this._stopMio = null; } this.slot = slot; },
   _stopMio: null,
   ascoltaMio(cb) {
@@ -278,9 +278,18 @@ const Archivio = {
     if (this.modo !== "cloud") { aggiornaSalvataggio(); return; }
     // in coda per profilo (normale/admin): ognuno va sempre nel suo documento, anche se nel frattempo cambi profilo
     this._coda[this.slot] = { s: copia, ref: this._ref() };
-    if (this._inScrittura) return;
-    this._inScrittura = true;
+    // dic 2026: sul server scrivo al massimo ogni 2,5 secondi (tante azioni di fila = un salvataggio solo). La copia sul
+    // dispositivo è già salvata; prima di una richiesta al server, di cambiare profilo o di chiudere la pagina scrivo subito.
     aggiornaSalvataggio("in-corso");
+    if (this._inScrittura) return;
+    clearTimeout(this._timerSalva);
+    this._timerSalva = setTimeout(() => this._scrivi(), 2500);
+  },
+  _timerSalva: null,
+  async _scrivi() {
+    clearTimeout(this._timerSalva); this._timerSalva = null;
+    if (this._inScrittura || !Object.keys(this._coda).length) return;
+    this._inScrittura = true;
     while (Object.keys(this._coda).length) {
       const k = Object.keys(this._coda)[0], { s, ref } = this._coda[k]; delete this._coda[k];
       try { await ref.set(s); }
@@ -297,6 +306,7 @@ const Archivio = {
 
   async pubblicaClassifica() {
     if (this.modo !== "cloud" || this.admin) return; // l'admin non entra in classifica
+    await this.aspettaScritture();   // il server calcola la riga dal salvataggio: prima deve avere quello giusto
     const voce = { punti: S.stats.punti, vittorie: S.stats.vittorie, sconfitte: S.stats.sconfitte,
       carte: possedute().length, pass: livelloPass(), livello: S.lv ? Livello.info().liv : 1, nome: (S.profilo.nome || "").slice(0, 22), avatar: S.profilo.avatar || "", titolo_id: Trofei.titoloId(),
       vetrina: Vetrina.lista(), cornice: Cosmetici.stato().cornice || "", stileNome: Cosmetici.stato().nome || "", sfondo: Cosmetici.stato().sfondo || "",
@@ -346,7 +356,13 @@ const Archivio = {
     this._stopClassifica = this.db.collection("classifica").orderBy("punti", "desc").limit(50)
       .onSnapshot(snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), e => { this._stopClassifica = null; errore && errore(e); });
   },
+  // riscarica la classifica (al massimo una volta ogni 30 secondi): quando apri la pagina o ti serve l'elenco dei giocatori
+  ricaricaClassifica() { if (this._stopClassifica && this._stopClassifica.aggiorna) this._stopClassifica.aggiorna(); else avviaClassifica(); },
 };
+
+// il salvataggio in attesa (si scrive ogni 2,5 secondi) parte subito se lasci la pagina o cambi app
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && Archivio._timerSalva) Archivio._scrivi(); });
+addEventListener("pagehide", () => { if (Archivio._timerSalva) Archivio._scrivi(); });
 
 // Profili sul dispositivo (quando non si è online con l'account): più persone sullo stesso telefono
 const Profili = {
@@ -1040,7 +1056,7 @@ function disegna() {
     for (const [cl, x] of memo.lato) { const el = cl && [...main.getElementsByClassName(String(cl).split(" ")[0])].find(e => e.className === cl); if (el) el.scrollLeft = x; }
     if (Math.abs(scrollY - memo.y) > 1) scrollTo(0, memo.y);
   }
-  if (vista === "classifica") avviaClassifica();
+  if (vista === "classifica") Archivio.ricaricaClassifica();
   if (vista === "pass") dopoPass();
   if (vista === "storia" || vista === "leggenda") dopoStoria();
   if (vista === "squadra") avviaAltreCarte();
@@ -1281,6 +1297,7 @@ function compraBustina(arg, el) {
 // I codici e le sorprese stanno solo su Supabase (tabella "codici"): qui nel codice del gioco non c'è nessun segreto.
 async function chiediCodice(c) {
   if (!window.NOIVERSO_SUPABASE) throw new Error("I codici funzionano solo nella versione online del gioco.");
+  await Archivio.aspettaScritture();
   const { data, error } = await window.NoiversoAccesso.sb.rpc("riscatta_codice", { c, prova: !!S.admin });
   if (error) throw new Error(/non valido|già usato|esaurito|accesso/i.test(error.message) ? error.message : "Non riesco a controllare il codice. Sei collegato a internet?");
   return data;
@@ -2783,6 +2800,7 @@ function vistaClassifica() {
 }
 
 let classificaTimer = null;
+window.classificaServe = () => vista === "classifica";   // la classifica si riscarica da sola solo mentre la guardi
 function avviaClassifica() {
   if (Archivio.modo !== "cloud" || Archivio._stopClassifica) return;
   classificaTimer = setTimeout(() => { if (!classificaDati) { classificaErrore = true; if (vista === "classifica") disegna(); } }, 10000);
@@ -3014,7 +3032,7 @@ async function vaiAccesso() {
 // ---------- Da sistemare (solo admin): database da aggiornare e carte senza immagine ----------
 // La versione del database è un'impronta di supabase/schema.sql scritta da costruisci.py sia qui sia nel server:
 // se il server ne restituisce un'altra (o non ha ancora la funzione), schema.sql va eseguito di nuovo.
-const VERSIONE_SCHEMA = "0e1c5014c4";
+const VERSIONE_SCHEMA = "dddd499334";
 const StatoServer = (() => {
   let schema = null, mancano = null, quando = 0, inCorso = false;
   async function controlla(forza) {

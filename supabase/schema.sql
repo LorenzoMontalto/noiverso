@@ -102,11 +102,18 @@ create policy "nickname: ognuno registra il suo" on public.nickname
   for insert to authenticated with check (user_id = auth.uid());
 
 -- ---------------- Aggiornamenti in tempo reale ----------------
--- (classifica che si aggiorna da sola, progressi sincronizzati tra telefono e PC)
+-- dic 2026: solo config (le impostazioni dell'admin, cambiano di rado). Salvataggi e classifica NON più: ogni
+-- salvataggio veniva rimandato per intero a ogni dispositivo in ascolto e ogni cambio in classifica la faceva
+-- riscaricare a tutti, e questo consumava quasi tutto il traffico (egress) del piano gratuito. Ora il gioco usa
+-- un "bip" leggero tra i dispositivi dello stesso account e scarica la classifica solo quando serve.
 do $$ begin
-  begin alter publication supabase_realtime add table public.salvataggi; exception when duplicate_object then null; end;
-  begin alter publication supabase_realtime add table public.classifica; exception when duplicate_object then null; end;
-  begin alter publication supabase_realtime add table public.config;     exception when duplicate_object then null; end;
+  if exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'salvataggi') then
+    alter publication supabase_realtime drop table public.salvataggi; end if;
+  if exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'classifica') then
+    alter publication supabase_realtime drop table public.classifica; end if;
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    begin alter publication supabase_realtime add table public.config; exception when duplicate_object then null; end;
+  end if;
 end $$;
 
 -- ---------------- Immagini delle carte: spazio privato ----------------
@@ -2095,6 +2102,6 @@ grant execute on function public.scrivi_chat(text, uuid), public.leggi_chat(text
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '0e1c5014c4'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select 'dddd499334'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

@@ -9,12 +9,20 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("noiverso-") && n !== CACHE && !["noiverso-suoni", "noiverso-immagini", "noiverso-miniature"].includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("noiverso-") && n !== CACHE && !["noiverso-suoni", "noiverso-immagini", "noiverso-miniature", "noiverso-foto"].includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET") return;
   const url = new URL(r.url);
+  // dic 2026: le foto delle carte (link firmati di Supabase). Il link cambia ogni pochi giorni (il "token" dopo il ?),
+  // e il browser per un link nuovo riscaricava tutte le foto: tanto traffico. Qui le tengo per nome del file, senza il
+  // token: ogni foto si scarica una volta per dispositivo. Dopo 7 giorni chiedo al server se è cambiata (If-None-Match):
+  // se no risponde "304" senza rimandarla, se sì (l'admin ha cambiato la foto) arriva quella nuova.
+  if (url.hostname.endsWith("supabase.co") && url.pathname.includes("/storage/v1/object/sign/")) {
+    e.respondWith(fotoCarta(r, url));
+    return;
+  }
   // database e accesso (Supabase): mai dalla memoria
   if (url.hostname.endsWith("supabase.co") || url.hostname.endsWith("supabase.in")) return;
   const font = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
@@ -31,3 +39,24 @@ self.addEventListener("fetch", e => {
   const deposito = url.pathname.includes("/img/") ? "noiverso-immagini" : url.pathname.includes("/suoni/") ? "noiverso-suoni" : CACHE;
   e.respondWith(caches.open(deposito).then(k => k.match(r).then(m => m || fetch(r).then(res => { if (res.ok || res.type === "opaque") k.put(r, res.clone()); return res; }))));
 });
+
+const FOTO = "noiverso-foto", FOTO_GIORNI = 7;
+async function fotoCarta(r, url) {
+  const k = await caches.open(FOTO), chiave = new Request(url.origin + url.pathname);
+  const vecchia = await k.match(chiave);
+  const eta = vecchia ? Date.now() - Number(vecchia.headers.get("x-presa") || 0) : Infinity;
+  if (vecchia && eta < FOTO_GIORNI * 86400000) return vecchia;
+  try {
+    const h = {}; const tag = vecchia && vecchia.headers.get("etag"); if (tag) h["If-None-Match"] = tag;
+    const res = await fetch(r.url, { mode: "cors", credentials: "omit", headers: h });
+    if (res.status === 304 && vecchia) { const b = await vecchia.blob(), hh = new Headers(vecchia.headers); hh.set("x-presa", String(Date.now()));
+      const di = new Response(b, { status: 200, headers: hh }); k.put(chiave, di.clone()); return di; }
+    if (!res.ok) return vecchia || res;
+    const b = await res.blob(), hh = new Headers(res.headers); hh.set("x-presa", String(Date.now()));
+    const nuova = new Response(b, { status: 200, headers: hh }); k.put(chiave, nuova.clone()); return nuova;
+  } catch (err) {
+    if (!vecchia) return fetch(r);
+    try { const b = await vecchia.clone().blob(), hh = new Headers(vecchia.headers); hh.set("x-presa", String(Date.now())); k.put(chiave, new Response(b, { status: 200, headers: hh })); } catch (e) {}
+    return vecchia;   // il controllo non è riuscito: tengo questa e riprovo tra 7 giorni
+  }
+}

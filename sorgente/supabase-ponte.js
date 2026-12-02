@@ -72,6 +72,24 @@
     return errore("sconosciuto", m);
   };
   let canali = 0;
+  // dic 2026: meno traffico (egress). Prima ogni salvataggio tornava indietro per intero in tempo reale, e ogni
+  // cambio in classifica faceva riscaricare a tutti la classifica intera. Ora:
+  // - salvataggi: chi salva manda solo un "bip" con il numero di versione (rev) sul canale salv-<utente>; gli altri
+  //   dispositivi dello stesso account riscaricano il salvataggio solo se è più nuovo. Quando torni sul gioco
+  //   (scheda di nuovo visibile) chiede al server solo il rev (pochi byte), non tutto il salvataggio.
+  // - classifica: si scarica quando serve (pagina della classifica, ogni 2 minuti solo mentre la guardi).
+  const bip = {}, revNoti = {};
+  function canaleSalv(uid) {
+    const t = `salv-${uid}`;
+    if (!bip[t]) {
+      const ch = sb.channel(t, { config: { broadcast: { self: false } } });
+      ch._ascolta = [];
+      ch.on("broadcast", { event: "rev" }, ({ payload }) => ch._ascolta.forEach(f => { try { f(payload || {}); } catch (e) {} }));
+      try { ch.subscribe(); } catch (e) {}
+      bip[t] = ch;
+    }
+    return bip[t];
+  }
 
   function doc(path) {
     const { tabella, chiave, id } = mappa(path);
@@ -88,9 +106,31 @@
         if (tabella === "classifica") riga.punti = Math.round(Number(dati && dati.punti) || 0);
         const { error } = await sb.from(tabella).upsert(riga);
         if (error) throw traduciErrore(error);
+        if (tabella === "salvataggi") {
+          const rev = Number(dati && dati.rev) || 0;
+          revNoti[`${chiave.user_id}|${chiave.slot}`] = Math.max(revNoti[`${chiave.user_id}|${chiave.slot}`] || 0, rev);
+          try { canaleSalv(chiave.user_id).send({ type: "broadcast", event: "rev", payload: { slot: chiave.slot, rev } }); } catch (e) {}
+        }
       },
       onSnapshot(cb, err) {
         let vivo = true;
+        if (tabella === "salvataggi") {
+          const k = `${chiave.user_id}|${chiave.slot}`;
+          const consegna = s => { if (!vivo) return; const d = s.data(); revNoti[k] = Math.max(revNoti[k] || 0, Number(d && d.rev) || 0); cb(s); };
+          leggi().then(consegna, e => vivo && err && err(e));
+          const ch = canaleSalv(chiave.user_id);
+          const f = p => { if (vivo && p.slot === chiave.slot && Number(p.rev) > (revNoti[k] || 0)) leggi().then(consegna).catch(() => {}); };
+          ch._ascolta.push(f);
+          const vis = async () => {
+            if (!vivo || document.visibilityState !== "visible") return;
+            try {
+              const { data } = await filtro(sb.from(tabella).select("rev:dati->rev"), chiave).maybeSingle();
+              if (vivo && data && Number(data.rev) > (revNoti[k] || 0)) leggi().then(consegna).catch(() => {});
+            } catch (e) {}
+          };
+          document.addEventListener("visibilitychange", vis);
+          return () => { vivo = false; ch._ascolta = ch._ascolta.filter(x => x !== f); document.removeEventListener("visibilitychange", vis); };
+        }
         leggi().then(s => vivo && cb(s), e => vivo && err && err(e));
         const nome = `doc-${tabella}-${++canali}`;
         const fil = tabella === "config" ? `id=eq.${chiave.id}` : `user_id=eq.${chiave.user_id}`;
@@ -121,13 +161,21 @@
         return { docs, size: docs.length, empty: !docs.length };
       },
       onSnapshot(cb, err) {
-        let vivo = true, attesa = null;
-        const aggiorna = () => q.get().then(s => vivo && cb(s), e => vivo && err && err(e));
-        aggiorna();
-        const canale = sb.channel(`coll-${nome}-${++canali}`).on("postgres_changes", { event: "*", schema: "public", table: nome }, () => {
-          clearTimeout(attesa); attesa = setTimeout(aggiorna, 400);
-        }).subscribe();
-        return () => { vivo = false; try { sb.removeChannel(canale); } catch (e) {} };
+        // niente tempo reale: la riscarica quando serve (stop.aggiorna()) e ogni 2 minuti solo mentre la guardi
+        let vivo = true, ultimo = 0, inCorso = false;
+        const aggiorna = async forza => {
+          if (!vivo || inCorso || (!forza && Date.now() - ultimo < 30000)) return;
+          inCorso = true; ultimo = Date.now();
+          try { const s = await q.get(); if (vivo) cb(s); } catch (e) { if (vivo && err) err(e); }
+          inCorso = false;
+        };
+        aggiorna(true);
+        const t = setInterval(() => {
+          if (document.visibilityState === "visible" && (!window.classificaServe || window.classificaServe())) aggiorna(false);
+        }, 120000);
+        const stop = () => { vivo = false; clearInterval(t); };
+        stop.aggiorna = () => aggiorna(false);
+        return stop;
       },
       doc: id => doc(`${nome}/${id}`),
     };
