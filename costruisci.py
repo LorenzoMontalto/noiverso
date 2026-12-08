@@ -32,12 +32,17 @@ shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
 for cartella in ["icone", "suoni"]:   # le immagini delle carte stanno nello spazio privato di Supabase
     shutil.copytree(os.path.join(SRC, cartella), os.path.join(OUT, cartella))
+# dic 2026: foto delle carte cifrate (foto/<nome>.bin): sul sito, senza la chiave non si vedono
+import json as _json
+FOTO = sorted(f[:-4] for f in os.listdir(os.path.join(SRC, "foto")) if f.endswith(".bin")) if os.path.isdir(os.path.join(SRC, "foto")) else []
+if FOTO: shutil.copytree(os.path.join(SRC, "foto"), os.path.join(OUT, "foto"), ignore=shutil.ignore_patterns("*.webp", "*.jpg", "*.png"))
 for f in ["config.js", "manifest.webmanifest", "installa.html", "emoji-it.json"]:
     shutil.copy(os.path.join(SRC, f), os.path.join(OUT, f))
 html = open(os.path.join(SRC, "index.html"), encoding="utf-8").read()
 nomi = []
 for nome in CODICE + LIBRERIE:
     dati = open(os.path.join(SRC, nome + ".js"), "rb").read().replace(b"__VERSIONE_SCHEMA__", VERSIONE_SCHEMA.encode())
+    if nome == "immagini": dati = dati.replace(b"/*FOTO*/[]/*FOTO*/", _json.dumps(FOTO).encode())
     impronta = hashlib.sha256(dati).hexdigest()[:8]
     nuovo = f"{nome}.{impronta}.js"
     open(os.path.join(OUT, nuovo), "wb").write(dati)
@@ -51,7 +56,7 @@ sw = open(os.path.join(SRC, "sw.js"), encoding="utf-8").read().replace("__VERSIO
 open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8").write(sw)
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 
-print("sito/ pronto · versione", versione, "· database", VERSIONE_SCHEMA)
+print("sito/ pronto · versione", versione, "· database", VERSIONE_SCHEMA, "· foto cifrate", len(FOTO))
 
 # Controllo (nov 2026): ogni serie nuova deve avere la data di uscita in USCITA_SERIE (eventi.js),
 # altrimenti entra subito nella rotazione e sposta le prossime settimane in evidenza e i boss.

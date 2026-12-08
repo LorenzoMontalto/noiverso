@@ -9,12 +9,18 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("noiverso-") && n !== CACHE && !["noiverso-suoni", "noiverso-immagini", "noiverso-miniature", "noiverso-foto"].includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("noiverso-") && n !== CACHE && !["noiverso-suoni", "noiverso-immagini", "noiverso-miniature", "noiverso-foto", "noiverso-foto-cifrate", "noiverso-chiave"].includes(n)).map(n => caches.delete(n)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET") return;
   const url = new URL(r.url);
+  // dic 2026: foto cifrate sul sito. La pagina chiede foto/<nome>.webp; io scarico foto/<nome>.bin (una volta, poi resta
+  // in memoria), lo decifro con la chiave (che la pagina ha messo in memoria dopo l'accesso) e rispondo con la foto.
+  if (url.origin === self.location.origin && /\/foto\/[^/]+\.webp$/.test(url.pathname)) {
+    e.respondWith(fotoCifrata(url));
+    return;
+  }
   // dic 2026: le foto delle carte (link firmati di Supabase). Il link cambia ogni pochi giorni (il "token" dopo il ?),
   // e il browser per un link nuovo riscaricava tutte le foto: tanto traffico. Qui le tengo per nome del file, senza il
   // token: ogni foto si scarica una volta per dispositivo. Dopo 7 giorni chiedo al server se è cambiata (If-None-Match):
@@ -59,4 +65,28 @@ async function fotoCarta(r, url) {
     try { const b = await vecchia.clone().blob(), hh = new Headers(vecchia.headers); hh.set("x-presa", String(Date.now())); k.put(chiave, new Response(b, { status: 200, headers: hh })); } catch (e) {}
     return vecchia;   // il controllo non è riuscito: tengo questa e riprovo tra 7 giorni
   }
+}
+
+const CIFRATE = "noiverso-foto-cifrate";
+let chiaveMem = null;
+async function chiaveFoto() {
+  if (chiaveMem) return chiaveMem;
+  const r = await (await caches.open("noiverso-chiave")).match("/__chiave-foto");
+  if (!r) return null;
+  const raw = Uint8Array.from(atob((await r.text()).trim()), c => c.charCodeAt(0));
+  chiaveMem = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  return chiaveMem;
+}
+async function fotoCifrata(url) {
+  try {
+    const chiave = await chiaveFoto();
+    if (!chiave) return new Response("", { status: 404 });
+    const bin = url.origin + url.pathname.replace(/\.webp$/, ".bin");
+    const k = await caches.open(CIFRATE);
+    let r = await k.match(bin);
+    if (!r) { r = await fetch(bin); if (!r.ok) return new Response("", { status: 404 }); await k.put(bin, r.clone()); }
+    const buf = await r.arrayBuffer();
+    const chiaro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, chiave, buf.slice(12));
+    return new Response(chiaro, { headers: { "Content-Type": "image/webp" } });
+  } catch (err) { return new Response("", { status: 404 }); }
 }

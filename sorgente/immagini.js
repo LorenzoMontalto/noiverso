@@ -11,12 +11,35 @@ const ImmaginiCarte = (() => {
   const VUOTA = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 7"><rect width="5" height="7" fill="#1d151b"/></svg>');
   let mappa = {};
   const supa = () => window.NOIVERSO_SUPABASE && window.NoiversoAccesso && window.NoiversoAccesso.sb;
+  // dic 2026: le foto stanno anche sul sito (GitHub Pages), cifrate: così non consumano il traffico di Supabase.
+  // CIFRATE = i nomi dei file che ci sono (lo scrive costruisci.py). La chiave la dà il server dopo l'accesso
+  // (chiave_foto) e la tengo nella memoria del dispositivo; il service worker (sw.js) la usa per decifrare
+  // foto/<nome>.bin e rispondere come se fosse una normale foto foto/<nome>.webp.
+  // Se il service worker non c'è ancora (primissima apertura) o manca la chiave, uso i link di Supabase come prima.
+  const CIFRATE = new Set(/*FOTO*/[]/*FOTO*/);
+  const DEPOSITO_CHIAVE = "noiverso-chiave", URL_CHIAVE = "/__chiave-foto";
+  let cifrateOk = false;
+  const daSito = f => cifrateOk && CIFRATE.has(f);
+  async function preparaChiave() {
+    if (!CIFRATE.size || !("caches" in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
+    try {
+      const dep = await caches.open(DEPOSITO_CHIAVE);
+      if (await dep.match(URL_CHIAVE)) return true;
+      const sb = supa(); if (!sb) return false;
+      const { data, error } = await sb.rpc("chiave_foto");
+      if (error || !data) return false;
+      await dep.put(URL_CHIAVE, new Response(String(data)));
+      return true;
+    } catch (e) { return false; }
+  }
 
   // nome del file di una carta: di solito è il suo codice, ma una carta può averne uno suo (campo img) quando cambia foto
   const file = id => (typeof PER_ID !== "undefined" && PER_ID[id] && PER_ID[id].img) || id;
   function url(id) {
     if (!window.NOIVERSO_SUPABASE) return `img/${file(id)}.webp`;
-    return mappa[file(id)] || VUOTA;
+    const f = file(id);
+    if (daSito(f)) return `foto/${f}.webp`;
+    return mappa[f] || VUOTA;
   }
 
   // Prepara i link firmati (dopo l'accesso). Riusa quelli salvati finché mancano più di 2 giorni alla scadenza.
@@ -24,6 +47,9 @@ const ImmaginiCarte = (() => {
     ids = [...new Set(ids.map(file))];
     const sb = supa();
     if (!sb || !(await window.NoiversoAccesso.sessione())) return;
+    cifrateOk = await preparaChiave();
+    if (cifrateOk) ids = ids.filter(f => !CIFRATE.has(f));   // per queste niente link di Supabase
+    if (!ids.length) return;
     let salvate = null;
     try { salvate = JSON.parse(localStorage.getItem(CHIAVE)); } catch (e) {}
     const ancoraBuone = salvate && salvate.scade - Date.now() > 2 * 24 * 3600 * 1000 && ids.every(id => salvate.mappa[id]);
@@ -71,6 +97,39 @@ const ImmaginiCarte = (() => {
     try { const k = await caches.open("noiverso-foto"); for (const q of await k.keys()) if (q.url.endsWith(`/${file(id)}.webp`)) await k.delete(q); } catch (e) {}
   }
   function dimentica() { try { localStorage.removeItem(CHIAVE); } catch (e) {} }
+  // ---------- esportazione (admin, dic 2026) ----------
+  // Scarica in un file zip tutte le foto attuali delle carte dallo spazio di Supabase, per metterle (cifrate) sul sito.
+  // Zip "senza compressione" (le webp sono già compresse): intestazioni + dati + indice finale, con il CRC32 di ognuna.
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(file) {
+    const parti = [], indice = []; let pos = 0;
+    const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const { nome, dati } of file) {
+      const n = new TextEncoder().encode(nome), c = crc32(dati);
+      const testa = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(dati.length), ...u32(dati.length), ...u16(n.length), ...u16(0), ...n]);
+      indice.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(dati.length), ...u32(dati.length), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos), ...n]));
+      parti.push(testa, dati); pos += testa.length + dati.length;
+    }
+    const lung = indice.reduce((a, x) => a + x.length, 0);
+    const fine = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(file.length), ...u16(file.length), ...u32(lung), ...u32(pos), ...u16(0)]);
+    return new Blob([...parti, ...indice, fine], { type: "application/zip" });
+  }
+  async function esporta(avanza) {
+    const sb = supa(); if (!sb) throw new Error("Serve la versione online");
+    const nomi = [...new Set(CARTE.map(c => file(c.id)))], file_ = [], mancano = [];
+    for (let i = 0; i < nomi.length; i += 100) {
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(nomi.slice(i, i + 100).map(n => `${n}.webp`), 3600);
+      if (error) throw error;
+      for (const x of data || []) {
+        const nome = x.path.replace(/\.webp$/, "");
+        if (avanza) avanza(file_.length + mancano.length + 1, nomi.length, nome);
+        try { if (!x.signedUrl) throw 0; const r = await fetch(x.signedUrl, { cache: "no-store" }); if (!r.ok) throw 0; file_.push({ nome: x.path, dati: new Uint8Array(await r.arrayBuffer()) }); }
+        catch (e) { mancano.push(nome); }
+      }
+    }
+    return { blob: zip(file_), n: file_.length, mancano };
+  }
   // toglie dal server i file delle foto vecchie (dopo che tutti sono passati a quelle nuove): occupano spazio e basta
   async function cancellaFile(nomi) { const sb = supa(); if (!sb || !nomi.length) return; try { await sb.storage.from(BUCKET).remove(nomi.map(n => `${n}.webp`)); } catch (e) {} }
 
@@ -131,7 +190,7 @@ const ImmaginiCarte = (() => {
   }
   async function dimenticaMini(f) { delete mini[f]; try { if (deposito) await deposito.delete(chiaveMini(f)); } catch (e) {} }
 
-  return { url, urlMini, file, prepara, preparaMiniature, dimenticaMini, elenco, carica, cancellaFile, dimentica, VUOTA };
+  return { url, urlMini, file, prepara, preparaMiniature, dimenticaMini, elenco, carica, cancellaFile, dimentica, esporta, VUOTA, get cifrate() { return CIFRATE.size; } };
 })();
 function imgCarta(id) { return ImmaginiCarte.url(id); }
 function imgMini(id) { return ImmaginiCarte.urlMini(id); }   // carte piccole nelle liste

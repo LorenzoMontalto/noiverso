@@ -2100,8 +2100,27 @@ revoke all on function public.scrivi_chat(text, uuid), public.leggi_chat(text, b
 grant execute on function public.scrivi_chat(text, uuid), public.leggi_chat(text, bigint), public.chat_conversazioni(), public.segna_chat_letta(text, bigint),
   public.cancella_chat(bigint), public.silenzia_chat(uuid, integer) to authenticated;
 
+-- ---------------- Foto delle carte su GitHub, cifrate (dic 2026) ----------------
+-- Per non consumare il traffico di Supabase, le foto stanno sul sito (GitHub Pages) ma cifrate con una chiave.
+-- La chiave sta qui, in una tabella chiusa a tutti, e la funzione chiave_foto() la dà solo a chi ha fatto l'accesso.
+-- Il valore della chiave NON è in questo file (che sta su GitHub): lo inserisce un file a parte, segreto.
+create table if not exists public.segreti_app (
+  nome   text primary key,
+  valore text not null
+);
+alter table public.segreti_app enable row level security;
+revoke all on public.segreti_app from anon, authenticated;
+create or replace function public.chiave_foto() returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Devi fare l''accesso'; end if;
+  return (select valore from public.segreti_app where nome = 'foto');
+end $$;
+revoke all on function public.chiave_foto() from public, anon;
+grant execute on function public.chiave_foto() to authenticated;
+
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select 'dddd499334'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select 'ccab5afee3'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

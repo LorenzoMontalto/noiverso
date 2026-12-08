@@ -129,6 +129,7 @@
             s.tabelle.codici_usati.push({ user_id: uid(), codice: c }); scrivi(s);
             return { data: { ...k.premio, codice: c }, error: null };
           }
+          if (nome === "chiave_foto") return { data: localStorage.getItem("finto-chiave-foto"), error: null };   // dic 2026: foto cifrate
           // chat (dic 2026): come le funzioni di schema.sql
           T.chat = T.chat || []; T.chat_letti = T.chat_letti || {};
           const cj = c => { const d = dati(c.da); return { ...c, testo: c.cancellato ? "" : c.testo, nome: (d.profilo || {}).nome || "Giocatore", avatar: (d.profilo || {}).avatar || "", colore: (d.cosm || {}).nome || "", admin: s.tabelle.amministratori.some(a => a.user_id === c.da) }; };

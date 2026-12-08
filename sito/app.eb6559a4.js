@@ -3032,7 +3032,7 @@ async function vaiAccesso() {
 // ---------- Da sistemare (solo admin): database da aggiornare e carte senza immagine ----------
 // La versione del database è un'impronta di supabase/schema.sql scritta da costruisci.py sia qui sia nel server:
 // se il server ne restituisce un'altra (o non ha ancora la funzione), schema.sql va eseguito di nuovo.
-const VERSIONE_SCHEMA = "dddd499334";
+const VERSIONE_SCHEMA = "ccab5afee3";
 const StatoServer = (() => {
   let schema = null, mancano = null, quando = 0, inCorso = false;
   async function controlla(forza) {
@@ -3127,7 +3127,19 @@ function htmlAdminImmagini() {
     <p id="stato-immagini" class="nota">Controllo le immagini…</p>
     <div class="azioni">
       <label class="btn primario" data-fx="onda">Carica foto…<input type="file" id="img-file" accept="image/*" multiple hidden></label>
-    </div>`;
+      <button class="btn" data-azione="img-esporta">⬇ Scarica tutte le foto (zip)</button>
+    </div>
+    <p class="nota">Foto cifrate sul sito (non consumano il traffico di Supabase): <b>${ImmaginiCarte.cifrate}</b> su ${new Set(CARTE.map(c => ImmaginiCarte.file(c.id))).size}. Quelle che mancano lì (per esempio appena caricate da qui) si vedono ancora da Supabase.</p>`;
+}
+// dic 2026: scarica in un file zip tutte le foto attuali, da mettere cifrate sul sito (una volta sola)
+async function esportaImmagini() {
+  const el = $("#stato-immagini");
+  try {
+    const r = await ImmaginiCarte.esporta((i, n, nome) => { if (el) el.textContent = `Scarico ${i}/${n}: ${nome}…`; });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(r.blob); a.download = "noiverso-foto.zip";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    if (el) el.textContent = `Pronto: ${r.n} foto in noiverso-foto.zip${r.mancano.length ? ` (non trovate: ${r.mancano.slice(0, 8).join(", ")}${r.mancano.length > 8 ? "…" : ""})` : ""}.`;
+  } catch (e) { if (el) el.textContent = "Non sono riuscito a scaricare le foto: " + (e.message || e); }
 }
 async function aggiornaStatoImmagini() {
   const el = $("#stato-immagini"); if (!el) return;
@@ -3502,6 +3514,7 @@ async function azioneAdmin(cosa, el) {
   if (!S.admin) return;
   if (cosa === "ed-salva") { salvaEditor(el); return; }
   if (cosa === "img-trasferisci") { trasferisciImmagini(); return; }
+  if (cosa === "img-esporta") { esportaImmagini(); return; }
   if (cosa.startsWith("stat-")) { StatCarte.azione(cosa.slice(5), el); return; }
   if (cosa.startsWith("cod-")) { azioneCodici(cosa, el); return; }
   if (cosa.startsWith("ctl-")) { azioneControlli(cosa, el); return; }
