@@ -368,7 +368,9 @@ const Scena3D = (() => {
   }
 
   // Particelle: tipo 0 bagliore, 1 scintilla (allungata nel verso in cui vola), 2 fumo, 3 fiamma, 4 brace
-  const P_TIPI = { bagliore: 0, scintilla: 1, fumo: 2, fiamma: 3, brace: 4 };
+  // dic 2026: dal 5 in su sono forme disegnate dalla scheda grafica (al posto delle emoji): ruotano piano mentre volano
+  const P_TIPI = { bagliore: 0, scintilla: 1, fumo: 2, fiamma: 3, brace: 4, cubo: 5, stella: 6, petalo: 7, bolla: 8, goccia: 9, fiocco: 10, cuore: 11, rombo: 12, runa: 13, croce: 14, su: 15, giu: 16 };
+  const SOLIDE = new Set(["cubo", "petalo", "rombo", "goccia", "cuore"]);   // queste vanno disegnate "piene" (non luminose)
   const VS_PART = `attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aCol; attribute vec4 aVita; attribute vec4 aFis;
     uniform float uT; varying vec2 vUv; varying vec4 vCol; varying float vK; varying float vTipo; varying float vSeme;
     void main(){
@@ -378,7 +380,7 @@ const Scena3D = (() => {
       float att = aFis.y, f = att > .001 ? (1.0 - exp(-att * t)) / att : t;
       vec3 p = aPos + aVel * f - vec3(0.0, .5 * aFis.x * t * t, 0.0);
       vec3 v = aVel * exp(-att * t) - vec3(0.0, aFis.x * t, 0.0);
-      if (aVita.w > 1.5 && aVita.w < 3.5) { p.x += sin(t * 6.0 + aFis.w * 31.0) * .08 * t; p.z += cos(t * 5.0 + aFis.w * 17.0) * .06 * t; }
+      if ((aVita.w > 1.5 && aVita.w < 3.5) || abs(aVita.w - 7.0) < .5 || abs(aVita.w - 10.0) < .5) { p.x += sin(t * 6.0 + aFis.w * 31.0) * .08 * t; p.z += cos(t * 5.0 + aFis.w * 17.0) * .06 * t; }
       float dim = aVita.z * mix(1.0, aFis.z, k);
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       vec2 c = position.xy;
@@ -387,13 +389,37 @@ const Scena3D = (() => {
         vec2 dir = lv > 1e-4 ? d / lv : vec2(1.0, 0.0), n = vec2(-dir.y, dir.x);
         mv.xy += dir * c.x * (dim + lv * .045) + n * c.y * dim * .28;
       } else {
-        float a = aFis.w * 6.2831 + t * (aFis.w - .5) * 2.5;
+        float a = aVita.w > 14.5 ? (aVita.w > 15.5 ? 3.1416 : 0.0) : aFis.w * 6.2831 + t * (aFis.w - .5) * 2.5;
         mv.xy += vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a)) * dim;
       }
       gl_Position = projectionMatrix * mv;
     }`;
+  const GL_FORME = `
+    float stella5(vec2 p, float r, float rf){ const vec2 k1 = vec2(.809016994, -.587785252); const vec2 k2 = vec2(-.809016994, -.587785252);
+      p.x = abs(p.x); p -= 2.0 * max(dot(k1, p), 0.0) * k1; p -= 2.0 * max(dot(k2, p), 0.0) * k2; p.x = abs(p.x); p.y -= r;
+      vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0); float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+      return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y); }
+    float cuoreF(vec2 p){ p.x = abs(p.x); p.y += .55;
+      if (p.y + p.x > 1.0) return sqrt(dot(p - vec2(.25, .75), p - vec2(.25, .75))) - .35355;
+      vec2 m = p - .5 * max(p.x + p.y, 0.0); return sqrt(min(dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)), dot(m, m))) * sign(p.x - p.y); }
+    float forma(vec2 q, float t){
+      float r = length(q);
+      if (t < 5.5) return max(abs(q.x), abs(q.y)) - .36;                                                  // cubo
+      if (t < 6.5) return stella5(vec2(q.x, -q.y) * 1.0, .42, .45);                                       // stella
+      if (t < 7.5) return max(length(q - vec2(.2, 0.0)), length(q + vec2(.2, 0.0))) - .42;               // petalo
+      if (t < 8.5) return abs(r - .36) - .03;                                                              // bolla
+      if (t < 9.5) { vec2 p = q + vec2(0.0, .1); return p.y > 0.0 ? max(abs(p.x) - .25 * (1.0 - p.y / .44), p.y - .44) : length(p) - .25; }   // goccia
+      if (t < 10.5) { float an = mod(atan(q.y, q.x) + .5236, 1.0472) - .5236; vec2 p = r * vec2(cos(an), sin(an));
+        float b = max(abs(p.y) - .035, p.x - .42), v = max(abs(abs(p.y) - (p.x - .2)) - .03, max(.2 - p.x, p.x - .34)); return min(min(b, v), r - .08); }   // fiocco
+      if (t < 11.5) return cuoreF(q * 1.55) / 1.55;                                                        // cuore
+      if (t < 12.5) return (abs(q.x) * 1.35 + abs(q.y)) / 1.35 - .3;                                       // rombo
+      if (t < 13.5) return min(abs(r - .34) - .035, (abs(q.x) + abs(q.y)) - .12);                          // runa
+      if (t < 14.5) return min(max(abs(q.x) - .1, abs(q.y) - .38), max(abs(q.x) - .38, abs(q.y) - .1));  // croce
+      return max(abs(q.y + abs(q.x) * .8 - .1) - .08, abs(q.x) - .36);                                    // freccia
+    }`;
   const FS_PART = `uniform float uAdd; varying vec2 vUv; varying vec4 vCol; varying float vK; varying float vTipo; varying float vSeme;
     ${GL_RUMORE}
+    ${GL_FORME}
     void main(){
       vec2 q = vUv - .5; float d = length(q) * 2.0, a, vi = clamp(1.0 - vK, 0.0, 1.0); vec3 col = vCol.rgb;
       if (vTipo < .5) { a = (exp(-d * d * 5.0) * .7 + exp(-d * d * 28.0)) * vi * vi * smoothstep(0.0, .06, vK + .001); }
@@ -402,7 +428,14 @@ const Scena3D = (() => {
       else if (vTipo < 3.5) { float n = rumore(q * 4.5 + vec2(vSeme * 9.0, -vK * 3.0));
         a = smoothstep(1.0, 0.0, d + (n - .5) * .7) * pow(vi, .6);
         col = mix(mix(vec3(1.0, .96, .82), col, smoothstep(0.0, .3, vK)), vec3(.45, .06, .02), smoothstep(.3, 1.0, vK)); }
-      else { a = exp(-d * d * 9.0) * (.55 + .45 * sin(vK * 70.0 + vSeme * 40.0)) * vi; }
+      else if (vTipo < 4.5) { a = exp(-d * d * 9.0) * (.55 + .45 * sin(vK * 70.0 + vSeme * 40.0)) * vi; }
+      else {
+        float f = forma(q, vTipo), bordo = smoothstep(.0, -.035, f);
+        a = smoothstep(.012, -.012, f) * sqrt(vi) * smoothstep(0.0, .06, vK + .001);
+        if (vTipo < 5.5) col *= mix(.62, 1.0 + .25 * q.y - .12 * q.x, step(-.27, -max(abs(q.x), abs(q.y))));   // cubetto: bordo scuro, luce dall'alto
+        else if (vTipo > 7.5 && vTipo < 8.5) { a = max(a, exp(-dot(q + vec2(.13, -.13), q + vec2(.13, -.13)) * 300.0) * sqrt(vi)); }   // bolla: riflesso
+        else col *= .75 + .45 * bordo;
+      }
       if (a < .004) discard;
       if (uAdd > .5) gl_FragColor = vec4(col * a * vCol.a, 0.0); else gl_FragColor = vec4(col * vCol.a, a);
     }`;
@@ -512,6 +545,115 @@ const Scena3D = (() => {
   const luminosita = c => { const [r, g, b] = rgb(c); return .3 * r + .59 * g + .11 * b; };
   const caldo = c => { const [r, g, b] = rgb(c); return r > .6 && r > g * 1.25 && r > b * 1.6; };   // rosso, arancio, giallo: fuoco
   const qualitaFx = () => imp.qualita === "bassa" ? .45 : imp.qualita === "media" ? .7 : 1;
+  // ============================================================
+  //  TEMI DELLE SERIE (dic 2026): ogni serie ha le sue forme e il suo "colpo di scena".
+  //  Nei colpi una parte delle particelle prende la forma del tema (cubetti per Minecraft, petali per il Giappone,
+  //  bolle per SpongeBob…), e nei colpi grossi parte anche l'effetto tipico della serie (fumo delle gomme per Cars,
+  //  cerchio magico per i Maghi, fiamme e fumo nero per i Demoni…).
+  //  forme: le forme del tema · colori: la sua tavolozza (se manca, il colore della mossa) · quota: quante particelle
+  //  diventano forme (0,35 = una su tre circa) · extra: l'effetto dei colpi grossi.
+  // ============================================================
+  const ARCOBALENO = [0xff2e46, 0xff9a1f, 0xffd90f, 0x3adc7a, 0x2a8adf, 0x9b4dff];
+  const TEMI = {
+    eroi:       { forme: ["stella"], colori: [0xffd04a, 0x4c95ff, 0xff2e46], extra: "fumetto" },
+    db:         { forme: ["cubo"], colori: [0x8a6a4a, 0x6a5a4a], quota: .25, extra: "ki" },
+    dei:        { forme: ["stella", "runa"], colori: [0xf2c14e, 0xfff0b0], extra: "raggiOro" },
+    nueve:      { forme: ["rombo"], colori: [0xf2c14e], quota: .25, extra: "neon" },
+    maghi:      { forme: ["stella", "runa"], extra: "cerchioMagico" },
+    demoni:     { forme: ["runa"], colori: [0xff2e2e], quota: .2, extra: "inferno" },
+    mestieri:   { forme: ["cubo"], colori: [0x9aa3ad, 0xc8ccd2], quota: .3, extra: "officina" },
+    simpson:    { forme: ["bolla", "stella"], colori: [0xff8fc8, 0xffd90f], extra: "stelle" },
+    barbapapa:  { forme: ["cuore", "bolla"], colori: [0xff8fc8, 0x9ad8ff, 0xffd04a, 0xb88aff], extra: "bolle" },
+    starwars:   { forme: ["runa"], quota: .2, extra: "laser" },
+    elementi:   { forme: null, extra: "elemento" },
+    creature:   { forme: ["petalo"], colori: [0x4a2a6a, 0x2a1a3a], quota: .3, extra: "notte" },
+    cyborg:     { forme: ["cubo"], colori: [0x38e0ff, 0xff3fa4], quota: .35, luce: true, extra: "glitch" },
+    carte:      { forme: ["rombo", "cuore"], colori: [0xd8283a, 0xf2c14e], extra: "mazzo" },
+    paesi:      { forme: ["cubo"], colori: ARCOBALENO, quota: .4, extra: "coriandoli" },
+    farwest:    { forme: null, extra: "polvere" },
+    apocalisse: { forme: ["cubo"], colori: [0x5a5a52, 0x3a3a34], quota: .3, extra: "tossico" },
+    giappone:   { forme: ["petalo"], colori: [0xffb8d8, 0xff8fb8, 0xffe0ee], quota: .4, extra: "sakura" },
+    circo:      { forme: ["stella", "cubo"], colori: ARCOBALENO, quota: .4, extra: "coriandoli" },
+    inutili:    { forme: ["bolla"], colori: [0xffffff, 0xffe0c8], quota: .3, extra: "nuvole" },
+    colori:     { forme: ["goccia", "cubo"], colori: ARCOBALENO, quota: .45, extra: "vernice" },
+    arte:       { forme: ["goccia"], colori: [0xd8a84a, 0x2a6adf, 0xd8283a, 0xffd90f], quota: .35, extra: "vernice" },
+    ospiti:     { forme: ["rombo", "cuore", "stella"], colori: [0xffffff, 0xd8283a, 0x1a1a2a], extra: "mazzo" },
+    pirati:     { forme: ["goccia", "rombo"], colori: [0x4fb8ff, 0xf2c14e], quota: .35, extra: "mare" },
+    folklore:   { forme: ["petalo"], colori: [0x6f8f3a, 0x8a6a2a, 0xa8c85a], quota: .35, extra: "foglie" },
+    sogni:      { forme: ["stella", "bolla"], colori: [0xb8a8ff, 0xffffff, 0x8a9aff], extra: "sogno" },
+    norrena:    { forme: ["fiocco", "runa"], colori: [0xcfe8ff, 0x8fb8d8], extra: "neve" },
+    arcade:     { forme: ["cubo"], colori: [0xff3fa4, 0x3fd8ff, 0xffd90f, 0x7dff5a], quota: .55, luce: true, extra: "pixel" },
+    commedia:   { forme: ["rombo"], colori: [0xd8283a, 0x2f9a4a, 0xffd04a, 0x2a6adf], quota: .4, extra: "coriandoli" },
+    alieni:     { forme: ["runa", "bolla"], colori: [0x7dff5a, 0xc8ffb0], extra: "ufo" },
+    natale:     { forme: ["fiocco", "stella"], colori: [0xffffff, 0xf2c14e, 0xd8283a], extra: "neve" },
+    rickmorty:  { forme: ["goccia", "bolla"], colori: [0x97ce4c, 0xc8ff7a], extra: "portale" },
+    spongebob:  { forme: ["bolla"], colori: [0xcff0ff, 0xffffff], quota: .45, extra: "bolle" },
+    winx:       { forme: ["stella", "cuore", "petalo"], colori: [0xff6ad8, 0xffd0f4, 0xb8a0ff], extra: "glitter" },
+    ninjago:    { forme: ["cubo"], quota: .3, extra: "elemento" },
+    minecraft:  { forme: ["cubo"], quota: .55, extra: "cubi" },
+    cars:       { forme: null, extra: "gomme" },
+  };
+  // l'effetto tipico della serie nei colpi grossi: ar = arena, p = punto del colpo, c = colore della mossa, f = forza (0,5–1,6)
+  const forma = (P, nome, p, v, o) => (SOLIDE.has(nome) ? P.fumo : P.luce).emetti(p, v, Object.assign({ tipo: nome, I: SOLIDE.has(nome) ? 1 : 1.8 }, o));
+  const scelta = a => a[Math.floor(Math.random() * a.length)];
+  const EXTRA = {
+    fumetto(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 18 * f; i++) { const a = i / (18 * f) * Math.PI * 2; P.luce.emetti(p, V(Math.cos(a) * 9, Math.sin(a) * 7, 0), { col: 0xffffff, I: 2.4, vita: .18, dim: .07, tipo: "scintilla", att: 6 }); }
+      for (let i = 0; i < 6 * f; i++) forma(P, "stella", p, sfera(casuale(1.5, 3)).add(V(0, 1, 0)), { col: scelta([0xffd04a, 0xffffff]), vita: casuale(.5, .8), dim: casuale(.14, .22), g: 4 }); },
+    ki(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 14 * f; i++) forma(P, "cubo", p.clone().add(sfera(.2)), sfera(casuale(2, 4.5)).add(V(0, 2, 0)), { col: scelta([0x8a6a4a, 0x6a5a4a, 0xa88a6a]), vita: casuale(.6, 1), dim: casuale(.07, .14), g: 9, att: .3 });
+      for (let i = 0; i < 8; i++) P.fumo.emetti(V(p.x, .15, p.z).add(sfera(.4)), sfera(1).setY(.3), { col: 0xb8a888, vita: casuale(.8, 1.3), dim: .4, tipo: "fumo", att: 2, cresce: 2.5 }); },
+    raggiOro(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; P.luce.emetti(p, V(Math.cos(a) * 5, Math.sin(a) * 5, 0), { col: 0xfff0b0, I: 2.6, vita: .3, dim: .12, tipo: "scintilla", att: 4 }); }
+      for (let i = 0; i < 6; i++) forma(P, "stella", p.clone().add(sfera(.4)), V(0, casuale(1, 2), 0), { col: 0xf2c14e, I: 2.2, vita: casuale(.6, 1), dim: casuale(.1, .18), att: 1 }); },
+    neon(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 20 * f; i++) P.luce.emetti(p, sfera(casuale(3, 7)), { col: i % 2 ? 0xff3fa4 : 0x3fd8ff, I: 2.8, vita: casuale(.2, .45), dim: .05, tipo: "scintilla", g: 6, att: 1.5 });
+      for (let i = 0; i < 6; i++) P.fumo.emetti(p.clone().add(sfera(.3)), sfera(.6).add(V(0, .6, 0)), { col: 0x3a3a44, vita: casuale(1, 1.6), dim: .45, tipo: "fumo", att: 1.5, cresce: 2.4 }); },
+    cerchioMagico(ar, p, c, f) { const P = ar.px, b = V(p.x, .06, p.z); ar.nOnda(b, c, 1.6 * f + .6, 800);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = .8 * f + .3; forma(P, i % 3 ? "stella" : "runa", V(b.x + Math.cos(a) * r, .1, b.z + Math.sin(a) * r * .7), V(0, casuale(1, 2), 0), { col: piuChiaro(c, .3), I: 2.2, vita: casuale(.6, 1), dim: casuale(.1, .16), att: 1 }); } },
+    inferno(ar, p, c, f) { const P = ar.px; ar.nFuoco(V(p.x, .3, p.z), { colore: 0xff3a1a, dur: 450 + 250 * f, larg: .45, forza: .8 });
+      for (let i = 0; i < 10 * f; i++) P.fumo.emetti(p.clone().add(sfera(.3)), sfera(.8).add(V(0, 1, 0)), { col: 0x140808, vita: casuale(1, 1.6), dim: .5, tipo: "fumo", att: 1.5, cresce: 2.6 }); },
+    officina(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 24 * f; i++) { const v = sfera(casuale(4, 8)); v.y = Math.abs(v.y); P.luce.emetti(p, v, { col: 0xffb35a, I: 3, vita: casuale(.3, .7), dim: .04, tipo: "scintilla", g: 10, att: .8 }); }
+      for (let i = 0; i < 6; i++) forma(P, "cubo", p, sfera(casuale(2, 3.5)).add(V(0, 1.5, 0)), { col: 0x9aa3ad, vita: .9, dim: casuale(.06, .1), g: 9 }); },
+    stelle(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 10 * f; i++) forma(P, i % 2 ? "stella" : "bolla", p, sfera(casuale(1.5, 3.2)).add(V(0, 1, 0)), { col: i % 2 ? 0xffd90f : 0xff8fc8, I: 2, vita: casuale(.6, 1), dim: casuale(.12, .22), g: 3 }); },
+    bolle(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 16 * f; i++) forma(P, "bolla", p.clone().add(sfera(.3)), sfera(casuale(.5, 1.4)).add(V(0, 1.2, 0)), { col: scelta([0xcff0ff, 0xffffff, piuChiaro(c, .5)]), I: 1.6, vita: casuale(1, 1.6), dim: casuale(.1, .26), att: 1.2, g: -.3 }); },
+    laser(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI, d = V(Math.cos(a), Math.sin(a), 0); for (let k = -6; k <= 6; k++) P.luce.emetti(p.clone().addScaledVector(d, k * .07), V(0, 0, 0), { col: k === 0 ? 0xffffff : c, I: 2.6, vita: .22, dim: .09, tipo: "bagliore", ritardo: i * .06 }); }
+      for (let i = 0; i < 16; i++) P.luce.emetti(p, sfera(casuale(3, 6)), { col: piuChiaro(c, .5), I: 3, vita: .3, dim: .04, tipo: "scintilla", g: 6 }); },
+    elemento(ar, p, c, f) { const P = ar.px, [r, g, b] = rgb(c);
+      if (caldo(c)) return ar.nFuoco(V(p.x, .3, p.z), { colore: c, dur: 400 + 300 * f, larg: .4, forza: .7 });
+      if (b > .7 && g > .7 && r > .6) { for (let i = 0; i < 14 * f; i++) forma(P, "fiocco", p, sfera(casuale(1, 2.5)).add(V(0, .8, 0)), { col: 0xe8f4ff, I: 1.8, vita: casuale(.8, 1.3), dim: casuale(.1, .18), g: .6, att: 1 }); return; }
+      if (b > r && b > g * .9) { for (let i = 0; i < 18 * f; i++) forma(P, "goccia", p, sfera(casuale(2, 4)).add(V(0, 2, 0)), { col: scelta([c, 0x9ad8ff, 0xffffff]), vita: casuale(.5, .9), dim: casuale(.08, .14), g: 9 }); return; }
+      if (g > r && g > b) { for (let i = 0; i < 14 * f; i++) forma(P, "petalo", p, sfera(casuale(1.5, 3)).add(V(0, 1, 0)), { col: scelta([c, 0x6f8f3a, 0xa8c85a]), vita: casuale(.8, 1.3), dim: casuale(.1, .18), g: 1.5, att: 1 }); return; }
+      if (r > .7 && g > .7) { for (let i = 0; i < 20 * f; i++) P.luce.emetti(p, sfera(casuale(4, 8)), { col: 0xfff0a0, I: 3, vita: .3, dim: .04, tipo: "scintilla", g: 4 }); return; }
+      for (let i = 0; i < 10 * f; i++) P.fumo.emetti(p.clone().add(sfera(.3)), sfera(.8).add(V(0, .6, 0)), { col: _col.setHex(c).multiplyScalar(.4).getHex(), vita: casuale(1, 1.5), dim: .45, tipo: "fumo", att: 1.5, cresce: 2.4 }); },
+    notte(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 10 * f; i++) P.fumo.emetti(p.clone().add(sfera(.4)), sfera(.7).add(V(0, .5, 0)), { col: 0x1a0e2a, vita: casuale(1, 1.6), dim: .5, tipo: "fumo", att: 1.5, cresce: 2.6 });
+      for (let i = 0; i < 8; i++) P.luce.emetti(p.clone().add(sfera(.6)), V(0, .4, 0), { col: 0xff2e46, I: 2.6, vita: casuale(.4, .8), dim: .05, tipo: "brace" }); },
+    glitch(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 18 * f; i++) forma(P, "cubo", p.clone().add(V(casuale(-.6, .6), casuale(-.4, .6), 0)), V(casuale(-2, 2), 0, 0), { col: scelta([0x38e0ff, 0xff3fa4, 0xffffff]), I: 2.2, vita: casuale(.15, .4), dim: casuale(.05, .12), att: 8 }); ar._sfx(.01, 0); },
+    mazzo(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 12 * f; i++) forma(P, scelta(["rombo", "cuore"]), p, sfera(casuale(1.5, 3.5)).add(V(0, 1.2, 0)), { col: scelta([0xd8283a, 0xd8283a, 0x1a1a2a, 0xf2c14e]), vita: casuale(.7, 1.1), dim: casuale(.12, .2), g: 4 }); },
+    coriandoli(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 26 * f; i++) forma(P, i % 3 ? "cubo" : "stella", p, sfera(casuale(2, 4.5)).add(V(0, 2.5, 0)), { col: scelta(ARCOBALENO), I: 1.8, vita: casuale(.9, 1.5), dim: casuale(.05, .1), g: 3, att: 1.5 }); },
+    polvere(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 12 * f; i++) P.fumo.emetti(V(p.x, .2, p.z).add(sfera(.4)), V(casuale(-1.5, 1.5), casuale(.2, .7), casuale(-.5, .5)), { col: 0xc8a878, vita: casuale(.9, 1.5), dim: .45, tipo: "fumo", att: 2, cresce: 2.6 });
+      for (let i = 0; i < 12; i++) P.luce.emetti(p, sfera(casuale(4, 8)), { col: 0xffd27a, I: 3, vita: .25, dim: .035, tipo: "scintilla", g: 6 }); },
+    tossico(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 10 * f; i++) P.fumo.emetti(p.clone().add(sfera(.3)), sfera(.8).add(V(0, .5, 0)), { col: 0x4a6a1a, vita: casuale(1.1, 1.8), dim: .5, tipo: "fumo", att: 1.5, cresce: 2.6 });
+      for (let i = 0; i < 10; i++) P.luce.emetti(p.clone().add(sfera(.5)), V(0, .5, 0), { col: 0x9aff3a, I: 2.4, vita: casuale(.5, 1), dim: .05, tipo: "brace" }); },
+    sakura(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 22 * f; i++) forma(P, "petalo", p.clone().add(sfera(.3)), sfera(casuale(1.5, 3)).add(V(0, 1.3, 0)), { col: scelta([0xffb8d8, 0xff8fb8, 0xffe0ee]), vita: casuale(1.2, 1.8), dim: casuale(.09, .15), g: 1.2, att: 1.2 }); },
+    nuvole(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 10 * f; i++) P.fumo.emetti(p.clone().add(sfera(.4)), sfera(.8).add(V(0, .3, 0)), { col: 0xffffff, vita: casuale(1, 1.6), dim: .5, tipo: "fumo", att: 1.8, cresce: 2.2 }); },
+    vernice(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 24 * f; i++) forma(P, i % 2 ? "goccia" : "cubo", p, sfera(casuale(2, 4.5)).add(V(0, 1.5, 0)), { col: scelta(ARCOBALENO), vita: casuale(.6, 1), dim: casuale(.06, .12), g: 8 });
+      ar.nOnda(V(p.x, .04, p.z), scelta(ARCOBALENO), 1.4 * f + .5, 600); },
+    mare(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 22 * f; i++) forma(P, "goccia", p, sfera(casuale(2.5, 5)).add(V(0, 3, 0)), { col: scelta([0x4fb8ff, 0x9ad8ff, 0xffffff]), vita: casuale(.6, 1), dim: casuale(.06, .12), g: 10 });
+      for (let i = 0; i < 4; i++) forma(P, "rombo", p, sfera(2.5).add(V(0, 2, 0)), { col: 0xf2c14e, vita: 1, dim: .12, g: 7 }); },
+    foglie(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 18 * f; i++) forma(P, "petalo", p, sfera(casuale(1.5, 3)).add(V(0, 1.4, 0)), { col: scelta([0x6f8f3a, 0x8a6a2a, 0xa8c85a, 0xc8883a]), vita: casuale(1.1, 1.7), dim: casuale(.1, .16), g: 1.4, att: 1.2 }); },
+    sogno(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 14 * f; i++) forma(P, i % 2 ? "stella" : "bolla", p.clone().add(sfera(.4)), sfera(.8).add(V(0, .8, 0)), { col: scelta([0xb8a8ff, 0xffffff, 0x8a9aff]), I: 2, vita: casuale(1, 1.6), dim: casuale(.08, .16), att: 1 }); },
+    neve(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 18 * f; i++) forma(P, "fiocco", p.clone().add(sfera(.4)), sfera(casuale(1, 2.5)).add(V(0, 1, 0)), { col: 0xeaf6ff, I: 1.8, vita: casuale(1, 1.6), dim: casuale(.08, .16), g: .8, att: 1.2 }); },
+    pixel(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 24 * f; i++) { const a = Math.floor(Math.random() * 8) / 8 * Math.PI * 2, s = casuale(2, 4); forma(P, "cubo", p, V(Math.cos(a) * s, Math.sin(a) * s, 0), { col: scelta([0xff3fa4, 0x3fd8ff, 0xffd90f, 0x7dff5a]), I: 2.2, vita: casuale(.3, .6), dim: .08, att: 2 }); } },
+    ufo(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 4; i++) forma(P, "runa", p.clone().add(V(0, i * .25, 0)), V(0, 1.2, 0), { col: 0x7dff5a, I: 2.2, vita: .7, dim: .5 + i * .15, cresce: 1.8, ritardo: i * .08 });
+      for (let i = 0; i < 10; i++) forma(P, "bolla", p.clone().add(sfera(.4)), sfera(.6).add(V(0, .8, 0)), { col: 0xc8ffb0, I: 1.6, vita: 1, dim: casuale(.08, .14) }); },
+    portale(ar, p, c, f) { const P = ar.px; ar.nOnda(p.clone(), 0x97ce4c, 1.2 * f + .4, 700);
+      for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; P.luce.emetti(p.clone().add(V(Math.cos(a) * .6, Math.sin(a) * .6, 0)), V(-Math.sin(a) * 2, Math.cos(a) * 2, 0), { col: scelta([0x97ce4c, 0xc8ff7a]), I: 2.4, vita: .5, dim: .07, tipo: "bagliore", att: 1 }); }
+      for (let i = 0; i < 10 * f; i++) forma(P, "goccia", p, sfera(casuale(2, 3.5)).add(V(0, 1.5, 0)), { col: 0x97ce4c, I: 1.8, vita: .8, dim: .1, g: 7 }); },
+    glitter(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 18 * f; i++) forma(P, scelta(["stella", "cuore", "stella"]), p.clone().add(sfera(.3)), sfera(casuale(1, 2.5)).add(V(0, 1, 0)), { col: scelta([0xff6ad8, 0xffd0f4, 0xb8a0ff, 0xffffff]), I: 2.2, vita: casuale(.8, 1.3), dim: casuale(.08, .15), g: 1, att: 1 }); },
+    cubi(ar, p, c, f) { const P = ar.px; for (let i = 0; i < 22 * f; i++) forma(P, "cubo", p.clone().add(sfera(.2)), sfera(casuale(2, 4)).add(V(0, 2.5, 0)), { col: scelta([c, piuChiaro(c, .3), _col.setHex(c).multiplyScalar(.6).getHex(), 0x7a7a7a]), vita: casuale(.7, 1.1), dim: casuale(.08, .15), g: 11, att: .4 }); },
+    gomme(ar, p, c, f) { const P = ar.px, b = V(p.x, .15, p.z);
+      for (let i = 0; i < 14 * f; i++) P.fumo.emetti(b.clone().add(V(casuale(-.6, .6), 0, casuale(-.3, .3))), V(casuale(-1.2, 1.2), casuale(.3, .9), casuale(-.4, .4)), { col: scelta([0x8a8a8a, 0xa8a8a8, 0x6a6a6a]), vita: casuale(1, 1.7), dim: .45, tipo: "fumo", att: 1.6, cresce: 2.8 });
+      for (let i = 0; i < 16; i++) P.luce.emetti(b, V(casuale(-7, 7), casuale(.5, 2.5), casuale(-1, 1)), { col: 0xffb35a, I: 3, vita: casuale(.2, .45), dim: .035, tipo: "scintilla", g: 8 });
+      for (let i = 0; i < 6; i++) P.luce.emetti(p.clone().add(V(-2.4, casuale(-.4, .6), 0)), V(16, 0, 0), { col: 0xffffff, I: 2, vita: .18, dim: .03, tipo: "scintilla", ritardo: i * .02 }); },
+  };
+
 
   class Base {
     constructor(contenitore) {
@@ -887,7 +1029,7 @@ const Scena3D = (() => {
       // entra in scena volando dal proprio angolo
       gruppo.position.set(l ? 9 : -9, 2, l ? -6 : 5);
       this.scena.add(gruppo);
-      const u = { gruppo, carta, targa, cv, tex, id: x.id, i, pv: x.pv, pvMax: x.pvMax, stat: statVisibili(x) };
+      const u = { gruppo, carta, targa, cv, tex, id: x.id, serie: x.c && x.c.serie, i, pv: x.pv, pvMax: x.pvMax, stat: statVisibili(x) };
       // segno quando una carta diventa "occupata" (un'animazione la sta muovendo): se resta così troppo a lungo
       // (animazione interrotta, due animazioni sovrapposte), il ciclo qui sotto la libera e lei torna al suo posto
       let occ = false, occDa = 0;
@@ -1077,6 +1219,12 @@ const Scena3D = (() => {
         const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1), sv = (opz.velocita || 2.6) * (.4 + Math.random() * .8);
         const v = V(Math.sin(b) * Math.cos(a) * sv, Math.abs(Math.cos(b)) * sv * (opz.su || 1) + (opz.spinta || 0), Math.sin(b) * Math.sin(a) * sv * .6);
         if (scuro) { P.fumo.emetti(pos, v.multiplyScalar(.6), { col: colore, vita: vita * casuale(.7, 1.1), dim: dim * 3, tipo: "fumo", att: 1.5, cresce: 2.2, g: -.3 }); continue; }
+        const tm = this._tema;
+        if (tm && tm.forme && Math.random() < (tm.quota || .3)) {   // una parte delle particelle prende la forma della serie
+          const fo = scelta(tm.forme), col = tm.colori ? scelta(tm.colori) : colore, solida = SOLIDE.has(fo) && !tm.luce;
+          (solida ? P.fumo : P.luce).emetti(pos, v, { col, I: solida ? 1 : 2, vita: vita * casuale(.7, 1.1), dim: dim * casuale(2.2, 3.4), tipo: fo, g: g > 0 ? Math.max(g, 2.5) : g, att: .6 });
+          continue;
+        }
         const sc = g > 0 && i % 3 !== 0 && sv > 1;
         P.luce.emetti(pos, v, { col: sc ? chiaro : colore, I: 2.2, vita: vita * casuale(.55, 1), dim: sc ? dim * .7 : dim * casuale(1, 2), tipo: sc ? "scintilla" : "bagliore", g, att: .5, cresce: sc ? 1 : .4 });
       }
@@ -1085,8 +1233,44 @@ const Scena3D = (() => {
         P.luce.emetti(pos, V(0, 0, 0), { col: 0xffffff, I: 2.6, vita: .16, dim: .9 * f + .4, tipo: "bagliore" });
         P.luce.emetti(pos, V(0, 0, 0), { col: colore, I: 1.8, vita: .35, dim: 1.6 * f + .4, tipo: "bagliore", cresce: 1.3 });
         this._luce(pos, colore, 3 + 5 * f, 380);
+        if (this._tema && EXTRA[this._tema.extra] && (n >= 45 || Math.random() < .5)) { try { EXTRA[this._tema.extra](this, pos.clone(), colore, f * qualitaFx()); } catch (e) {} }
         if (n >= 55) { this.nOnda(V(pos.x, .04, pos.z), colore, 1.2 + 1.4 * f, 600); this.nGuscio(pos, colore, 1.1 * f, 380); this.fermo(40 + 30 * f); this._sfx(.004 * f, .05 * f); }
       }
+    }
+    // ---- le emoji più usate nelle animazioni diventano forme ed effetti veri (le altre restano, con un alone) ----
+    _simboloFx(pos, testo, c, { n, dim, velocita, su, durata, verso }) {
+      const P = this.px, t = String(testo).replace(/\uFE0F/g, ""), vita = durata / 1000;
+      const MAPPA = { "✦": "stella", "✧": "stella", "★": "stella", "⭐": "stella", "✨": "stella", "🌟": "stella", "◆": "rombo", "♦": "rombo", "💎": "rombo",
+        "♥": "cuore", "❤": "cuore", "💖": "cuore", "💕": "cuore", "❄": "fiocco", "+": "croce", "✚": "croce", "✖": "croce", "❌": "croce", "●": "bolla", "○": "bolla", "◉": "bolla", "🫧": "bolla",
+        "■": "cubo", "▮": "cubo", "🟥": "cubo", "🧱": "cubo", "✿": "petalo", "❀": "petalo", "🌸": "petalo", "🌺": "petalo", "🍃": "petalo", "💧": "goccia", "💦": "goccia", "⬆": "su", "⇧": "su", "⬇": "giu", "⇩": "giu" };
+      const centro = pos.clone();
+      if (t === "💫") {   // stordito: stelle che girano sopra la testa
+        const m = Math.max(5, n + 3), cima = centro.clone().add(V(0, .75, 0));
+        for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2; forma(P, "stella", cima.clone().add(V(Math.cos(a) * .45, 0, Math.sin(a) * .3)), V(-Math.sin(a) * 1.6, .15, Math.cos(a) * 1.1), { col: i % 2 ? 0xffd04a : 0xffffff, I: 2.2, vita: vita * 1.1, dim: .16, att: 1.2 }); }
+        return this.attendi(durata * .6);
+      }
+      if (t === "🛡") { this._nScudo(centro, c === 0xffffff ? 0x3fd8ff : c, durata); return this.attendi(durata * .6); }
+      if (t === "⚡") { this.nFulmine(centro.clone().add(V(0, 2.2, 0)), centro, { colore: c === 0xffffff ? 0x9ad8ff : c, volte: 1, spessore: .6, rami: 1 }); return this.attendi(durata * .6); }
+      if (t === "🔥") { this.nFuoco(centro.clone().add(V(0, -.2, 0)), { colore: c === 0xffffff ? 0xff6a1a : c, dur: Math.max(500, durata * .8), larg: .3, forza: .7 }); return this.attendi(durata * .6); }
+      const fo = MAPPA[t]; if (!fo) return null;
+      const m = Math.round(Math.min(18, n * 1.6 + 1) * Math.max(.6, qualitaFx()));
+      for (let k = 0; k < m; k++) {
+        let v;
+        if (fo === "su") v = V((Math.random() - .5) * .6, casuale(1.2, 2), 0);
+        else if (fo === "giu") v = V((Math.random() - .5) * .6, -casuale(1.2, 2), 0);
+        else v = verso ? verso.clone().sub(pos).multiplyScalar(1 / Math.max(.2, vita)).add(V((Math.random() - .5), (Math.random() - .2) * 1.5, (Math.random() - .5)))
+          : V((Math.random() - .5) * velocita * 2, (.5 + Math.random()) * su, (Math.random() - .5) * velocita);
+        const p0 = fo === "giu" ? centro.clone().add(V((Math.random() - .5) * .8, 1.1, 0)) : fo === "su" ? centro.clone().add(V((Math.random() - .5) * .8, -.5, 0)) : centro.clone();
+        forma(P, fo, p0, v, { col: fo === "cuore" && c === 0xffffff ? 0xff3a6a : c, I: 2, vita: vita * casuale(.8, 1.1), dim: dim * casuale(.7, 1.1), g: fo === "su" || fo === "giu" || verso ? 0 : 1.2, att: .6, ritardo: k * .03 });
+      }
+      return this.attendi(durata * .6);
+    }
+    // ---- scudo: una bolla con il bordo che brilla e una runa che gira a terra ----
+    _nScudo(pos, colore, dur = 900) {
+      const m = matAdditivo(VS_FRESNEL, FS_GUSCIO, { uCol: { value: new T.Color(colore) }, uK: { value: 0 }, uI: { value: 0 } });
+      const b = new T.Mesh(new T.SphereGeometry(.95, 32, 16), m); b.position.copy(pos); b.scale.set(1, 1.15, .6); this.scena.add(b);
+      forma(this.px, "runa", V(pos.x, .08, pos.z), V(0, 0, 0), { col: colore, I: 2, vita: dur / 1000, dim: 1.8 });
+      return this.anima(dur, t => { m.uniforms.uI.value = 2.4 * Math.sin(t * Math.PI); b.rotation.y = t * 2; }, easing.lin).then(() => this.scena.remove(b));
     }
     // ---- colonna di luce: bande che salgono e granelli di luce attorno ----
     _nColonna(pos, colore, { alt = 4, larg = .45, dur = 900 } = {}) {
@@ -1253,6 +1437,7 @@ const Scena3D = (() => {
             const v = corpo.position.clone().sub(prima).multiplyScalar(-8);
             for (let i = 0; i < 3; i++) P.luce.emetti(corpo.position.clone().lerp(prima, i / 3).add(sfera(dim * .12)), v.clone().multiplyScalar(.2).add(sfera(.25)), { col: colore, I: 2.2, vita: casuale(.18, .34), dim: dim * casuale(.22, .38), tipo: "bagliore", att: 2, cresce: .3 });
             if (Math.random() < .5) P.luce.emetti(corpo.position, v.add(sfera(1.2)), { col: piuChiaro(colore, .5), I: 2.6, vita: .25, dim: .035, tipo: "scintilla", att: 2 });
+            const tm = this._tema; if (tm && tm.forme && Math.random() < .35) { const fo = scelta(tm.forme); forma(P, fo, corpo.position.clone().add(sfera(dim * .2)), sfera(.6), { col: tm.colori ? scelta(tm.colori) : colore, vita: .5, dim: dim * casuale(.25, .4), g: 1, att: 1.5 }); }
           }
           prima = corpo.position.clone();
         }, easing.inOut);
@@ -1367,7 +1552,11 @@ const Scena3D = (() => {
       return this.anima(dur, t => { m.opacity = Math.sin(t * Math.PI) * .7; c.scale.set(1 + t * .3, .2 + t * .8, 1 + t * .3); c.rotation.y += .05; }, easing.lin).then(() => this.scena.remove(c));
     }
     simboli(pos, testo, colore, { n = 6, dim = .35, velocita = 1.6, su = 1.2, durata = 900, verso = null } = {}) {
-      if (this.px) { const c = numCol(colore); this.px.luce.emetti(pos, V(0, .6, 0), { col: c, I: 1.4, vita: .5, dim: dim * 1.8 + .2, tipo: "bagliore", att: 2 }); for (let i = 0; i < 6; i++) this.px.luce.emetti(pos, sfera(casuale(.8, 1.6)).add(V(0, .6, 0)), { col: piuChiaro(c, .4), I: 2.2, vita: casuale(.3, .6), dim: .035, tipo: "brace", att: 1.5 }); }
+      if (this.px) {
+        const c = numCol(colore), fx = this._simboloFx(pos, testo, c, { n, dim, velocita, su, durata, verso });
+        if (fx) return fx;
+        this.px.luce.emetti(pos, V(0, .6, 0), { col: c, I: 1.4, vita: .5, dim: dim * 1.8 + .2, tipo: "bagliore", att: 2 }); for (let i = 0; i < 6; i++) this.px.luce.emetti(pos, sfera(casuale(.8, 1.6)).add(V(0, .6, 0)), { col: piuChiaro(c, .4), I: 2.2, vita: casuale(.3, .6), dim: .035, tipo: "brace", att: 1.5 });
+      }
       for (let k = 0; k < n; k++) {
         const s = glifo(testo, colore, dim * (.7 + Math.random() * .6));
         s.position.copy(pos);
@@ -1535,8 +1724,10 @@ const Scena3D = (() => {
     }
 
     // ---------------- Animazione di una mossa ----------------
+    _temaDi(l) { const u = this._u(l); this._tema = this.px && u ? TEMI[u.serie] || null : null; }
     async attacco(l, e) {
       const ricetta = MOSSE_FX[`${e.id}:${e.mossa}`];
+      this._temaDi(l);   // dic 2026: le particelle prendono le forme della serie di chi attacca
       // la telecamera si avvicina tra chi attacca e chi subisce (di più per le mosse forti)
       const mezzo = this.pos(l).lerp(this.pos(1 - l), .4), verso = mezzo.sub(this.camBase).multiplyScalar(e.costo >= 5 ? .2 : e.costo >= 2 ? .13 : .09);
       const p0 = this.punta.clone();
@@ -1565,6 +1756,7 @@ const Scena3D = (() => {
       if (!u) return;
       const col = e.brucia ? 0xff7a45 : (COL_STILE[e.stile] || 0xffffff);
       const pos = u.gruppo.position.clone();
+      this._temaDi(1 - l);
       if (this.px) { this.fermo(e.crit ? 110 : e.danno > 30 ? 70 : 45); this._sfx(e.crit ? .012 : 0, e.crit ? .1 : .03); }
       this.esplosione(pos, col, e.crit ? 60 : 32, { velocita: e.crit ? 3.4 : 2.4 });
       const testo = (e.crit ? "CRITICO " : "") + "-" + e.danno;
@@ -1625,6 +1817,7 @@ const Scena3D = (() => {
       if (!u) return this.attendi(100);
       const pos = u.gruppo.position.clone();
       const colori = { scudo: 0x3fd8ff, nebbia: 0x9aa3ad, energia: 0x3fd8ff, potenzia: 0xff7a45, debole: 0xb866ff, stordito: 0xffe066, brucia: 0xff7a45 };
+      this._temaDi(l);
       const col = colori[tipo] || 0xffffff;
       if (tipo === "energia") { this.ondaTerra(pos, col, 4); this.ondaTerra(pos, col, 2.5); }
       const testi = { potenzia: "Attacco su!", debole: "Indebolito", stordito: "Stordito!", brucia: "Brucia!", scudo: "Scudo", nebbia: "Invisibile", energia: "+Energia" };

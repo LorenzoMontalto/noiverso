@@ -3599,7 +3599,7 @@ const LabFX = (() => {
     occupato = false;
     if (typeof B === "undefined" || !B) schermoIntero(false);
   }
-  return { apri, chiudi };
+  return { apri, chiudi, get arena() { return ar; }, lancia };
 })();
 
 async function azioneAdmin(cosa, el) {
