@@ -18,8 +18,13 @@ vm.runInContext(`
     nomi[n] = c.serie;
   } }
 `, ctx);
-{ const fx = fs.readFileSync(`${DIR}/scena3d.js`, "utf8"), chiavi = [...fx.matchAll(/^\s+"([a-z0-9]+:\d)":/gm)].map(m => m[1]), viste = new Set();
-  for (const k of chiavi) { if (viste.has(k)) throw new Error("Animazione definita due volte: " + k); viste.add(k); } }
+// ogni animazione una volta sola per tabella (MOSSE_FX e, dic 2026, MOSSE_NUOVE: le mosse rifatte con gli effetti nuovi)
+{ const fx = fs.readFileSync(`${DIR}/scena3d.js`, "utf8");
+  for (const tab of ["MOSSE_NUOVE", "MOSSE_FX"]) {
+    const i = fx.indexOf(`const ${tab} = {`), j = fx.indexOf("\n  };", i), pezzo = fx.slice(i, j), viste = new Set();
+    for (const m of pezzo.matchAll(/^\s+"([a-z0-9]+:\d)":/gm)) { if (viste.has(m[1])) throw new Error(`Animazione definita due volte in ${tab}: ${m[1]}`); viste.add(m[1]); }
+    if (tab === "MOSSE_NUOVE") for (const k of viste) if (!new RegExp(`^\\s+"${k}":`, "m").test(fx.slice(fx.indexOf("const MOSSE_FX = {")))) throw new Error("Mossa rifatta senza la versione di prima: " + k);
+  } }
 vm.runInContext(`
 const ids = CARTE.map(c => c.id);
 function squadra(r) { const s = []; while (s.length < 5) { const id = ids[Math.floor(r() * ids.length)]; if (!s.find(x => x.id === id)) s.push({ id, liv: 1 + Math.floor(r() * 30), lode: false, olo: r() < .3 }); } return s; }
