@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noiverso · prova modelli 3D</title>
+<!-- Pagina di PROVA, solo per il tuo PC: non viene pubblicata, non fa l'accesso e non tocca Supabase né i salvataggi.
+     Si apre con:  cd C:\Users\loren\noiverso   →   python -m http.server 8000   →   http://localhost:8000/prova3d/ -->
+<style>
+  html, body { margin: 0; height: 100%; background: #0b080c; color: #f4ece8; font: 14px/1.4 system-ui, sans-serif; }
+  #tutto { display: grid; grid-template-columns: 320px 1fr; height: 100%; }
+  #pannello { padding: 14px; overflow: auto; background: #140f16; border-right: 1px solid #2a2030; }
+  #pannello h1 { font-size: 17px; margin: 0 0 4px; }
+  #pannello p.nota { font-size: 12px; opacity: .7; margin: 0 0 12px; }
+  fieldset { border: 1px solid #2e2434; border-radius: 10px; margin: 0 0 12px; padding: 10px; }
+  legend { font-weight: 700; padding: 0 6px; }
+  label { display: block; margin: 6px 0; font-size: 13px; }
+  select, input[type=range] { width: 100%; }
+  button { background: #2a1e30; color: #fff; border: 1px solid #4a3654; border-radius: 8px; padding: 7px 10px; margin: 3px 2px; cursor: pointer; font: inherit; }
+  button.primario { background: #ff2e46; border-color: #ff2e46; font-weight: 700; }
+  button:hover { filter: brightness(1.2); }
+  #zona { border: 2px dashed #4a3654; border-radius: 10px; padding: 14px; text-align: center; cursor: pointer; font-size: 13px; }
+  #zona.sopra { border-color: #ff2e46; background: #2a0e16; }
+  #stato { font-size: 12px; margin-top: 6px; min-height: 1.4em; color: #9fe8b0; }
+  #stato.errore { color: #ff8a8a; }
+  #palco { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 70% 15%, #3a1426, #0b080c 62%); }
+  #scena, #fx { position: absolute; inset: 0; } #fx { pointer-events: none; z-index: 2; }
+  #scena canvas { width: 100%; height: 100%; display: block; }
+  .riga { display: flex; flex-wrap: wrap; gap: 2px; }
+  #info { position: absolute; left: 10px; top: 10px; z-index: 3; font-size: 12px; background: rgba(0,0,0,.5); padding: 4px 8px; border-radius: 8px; }
+</style>
+<style id="stili-gioco"></style>
+</head>
+<body>
+<div id="tutto">
+  <div id="pannello">
+    <h1>🧪 Prova modelli 3D</h1>
+    <p class="nota">Solo sul tuo PC: questa pagina non è nel gioco pubblicato e non salva niente.</p>
+    <fieldset><legend>1 · Il modello</legend>
+      <div id="zona">Trascina qui un file <b>.glb</b><br>oppure tocca per sceglierlo<input type="file" id="file" accept=".glb,.gltf" hidden></div>
+      <button id="demo">Usa la macchinina di prova</button>
+      <div id="stato"></div>
+    </fieldset>
+    <fieldset><legend>2 · La carta</legend>
+      <label>Carta in campo <select id="carta"></select></label>
+      <label>Il modello… <select id="posto"><option value="sostituisci">al posto della carta</option><option value="accanto">accanto alla carta</option></select></label>
+      <label>Dimensione <input type="range" id="scala" min=".4" max="2.2" step=".05" value="1"></label>
+      <label>Rotazione <input type="range" id="giro" min="0" max="360" step="5" value="0"></label>
+      <label>Altezza <input type="range" id="alto" min="-.6" max=".8" step=".02" value="0"></label>
+      <label>Animazione del modello <select id="clip"><option value="">(il modello non ne ha)</option></select></label>
+    </fieldset>
+    <fieldset><legend>3 · Provalo in battaglia</legend>
+      <div class="riga">
+        <button data-az="base">Mossa base</button><button data-az="finale" class="primario">Mossa finale</button>
+        <button data-az="colpito">Colpito</button><button data-az="salto">Salto</button><button data-az="ko">KO</button>
+      </div>
+      <label><input type="checkbox" id="nuovi" checked> Effetti nuovi (bagliore e particelle)</label>
+      <button id="ricomincia">↺ Ricomincia</button>
+    </fieldset>
+  </div>
+  <div id="palco"><div id="scena"></div><div id="fx"></div><span id="info"></span></div>
+</div>
+<script src="../sorgente/three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="../sorgente/carte.js"></script>
+<script src="../sorgente/motore.js"></script>
+<script>function imgCarta(id) { return ""; }   // niente foto qui: la pagina non fa l'accesso</script>
+<script src="../sorgente/scena3d.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let ar = null, B = null, modello = null, animazioni = [], occupato = false;
+// gli stili degli effetti a schermo vengono dal gioco vero
+fetch("../sorgente/index.html").then(r => r.text()).then(t => { $("#stili-gioco").textContent = [...t.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n"); });
+const stato = (t, errore) => { $("#stato").textContent = t; $("#stato").className = errore ? "errore" : ""; };
+const carte = CARTE.filter(c => c.rarita !== "jolly").sort((a, b) => a.nome.localeCompare(b.nome));
+$("#carta").innerHTML = carte.map(c => `<option value="${c.id}">${c.nome} (${SERIE[c.serie].nome})</option>`).join("");
+$("#carta").value = "lollostorm";
+
+async function crea() {
+  if (ar) ar.distruggi(); $("#scena").innerHTML = ""; $("#fx").innerHTML = "";
+  const id = $("#carta").value, c = PER_ID[id];
+  const altri = CARTE.filter(x => x.serie === c.serie && x.id !== id).map(x => x.id);
+  const nemici = CARTE.filter(x => x.serie !== c.serie && x.rarita === "leggendaria").sort(() => Math.random() - .5).slice(0, 3).map(x => x.id);
+  B = new Battaglia([id, ...altri.slice(0, 2)].map(i => ({ id: i, liv: 30 })), nemici.map(i => ({ id: i, liv: 30 })), "Tu", "Prova", Math.random);
+  ar = new Scena3D.Arena($("#scena"), { schermo: $("#fx"), onTocco: () => {} });
+  await ar.sincronizza(B);
+  if ($("#nuovi").checked) ar.attivaNuovi(true);
+  if (modello) metti();
+}
+function metti() {
+  if (!ar || !modello) return;
+  ar.mettiModello(0, modello, { animazioni, posto: $("#posto").value, scala: +$("#scala").value, giro: +$("#giro").value * Math.PI / 180, alto: +$("#alto").value });
+  $("#clip").innerHTML = animazioni.length ? animazioni.map(a => `<option>${a.name}</option>`).join("") : `<option value="">(il modello non ne ha)</option>`;
+  const att = ar.attiva(0).modello.attuale; if (att) $("#clip").value = att.getClip().name;
+}
+const regola = () => ar && ar.regolaModello(0, { posto: $("#posto").value, scala: +$("#scala").value, giro: +$("#giro").value * Math.PI / 180, alto: +$("#alto").value });
+["#posto", "#scala", "#giro", "#alto"].forEach(s => $(s).addEventListener("input", regola));
+$("#clip").addEventListener("change", () => ar && ar.animaModello(0, $("#clip").value));
+$("#carta").addEventListener("change", crea);
+$("#nuovi").addEventListener("change", crea);
+$("#ricomincia").addEventListener("click", crea);
+
+// ---- caricare un .glb ----
+function caricaFile(f) {
+  if (!f) return;
+  stato("Carico " + f.name + "…");
+  const url = URL.createObjectURL(f);
+  new THREE.GLTFLoader().load(url, g => {
+    modello = g.scene; animazioni = g.animations || [];
+    let tri = 0; modello.traverse(o => { if (o.isMesh && o.geometry) tri += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    stato(`${f.name}: ${(f.size / 1048576).toFixed(1)} MB · ${Math.round(tri).toLocaleString("it-IT")} triangoli · ${animazioni.length} animazioni` + (f.size > 6 * 1048576 ? " — un po' pesante: andrà alleggerito" : ""));
+    metti(); URL.revokeObjectURL(url);
+  }, undefined, e => stato("Non riesco a leggere il file: " + (e.message || e), true));
+}
+$("#zona").addEventListener("click", () => $("#file").click());
+$("#file").addEventListener("change", e => caricaFile(e.target.files[0]));
+["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("#zona").classList.add("sopra"); }));
+["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("#zona").classList.remove("sopra"); }));
+document.addEventListener("drop", e => caricaFile(e.dataTransfer.files[0]));
+
+// ---- la macchinina di prova (fatta con cubi e cilindri, solo per vedere come funziona) ----
+$("#demo").addEventListener("click", () => {
+  const g = new THREE.Group(), m = c => new THREE.MeshStandardMaterial({ color: c, metalness: .5, roughness: .35 });
+  const corpo = new THREE.Mesh(new THREE.BoxGeometry(1.8, .35, .9), m(0x2a8aff)); corpo.position.y = .45; g.add(corpo);
+  const cabina = new THREE.Mesh(new THREE.BoxGeometry(.9, .3, .75), m(0x9ad8ff)); cabina.position.set(-.15, .77, 0); g.add(cabina);
+  const alettone = new THREE.Mesh(new THREE.BoxGeometry(.15, .25, .9), m(0x1a1a2a)); alettone.position.set(-.85, .75, 0); g.add(alettone);
+  for (const [x, z] of [[.6, .47], [.6, -.47], [-.6, .47], [-.6, -.47]]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .16, 20), m(0x111111)); r.rotation.x = Math.PI / 2; r.position.set(x, .22, z); g.add(r); }
+  for (const z of [.28, -.28]) { const f = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff6c0 })); f.position.set(.91, .5, z); g.add(f); }
+  modello = g; animazioni = []; $("#scala").value = 1; $("#giro").value = 300;
+  stato("Macchinina di prova (non è un modello vero: serve solo a vedere come sta nel campo)"); metti();
+});
+
+// ---- le prove in battaglia ----
+document.querySelectorAll("[data-az]").forEach(b => b.addEventListener("click", async () => {
+  if (!ar || occupato) return; occupato = true;
+  const id = $("#carta").value, c = PER_ID[id], az = b.dataset.az, u = ar.attiva(0), corsa = animazioni.find(a => /run|walk|corsa|attack|attacco/i.test(a.name));
+  try {
+    if (az === "base" || az === "finale") {
+      const i = az === "base" ? 0 : 2, mo = c.mosse[i];
+      if (corsa) ar.animaModello(0, corsa.name);
+      await ar.attacco(0, { id, mossa: i, nome: mo.nome, costo: mo.costo, pot: mo.pot, stile: c.stile });
+      await ar.colpito(1, { danno: az === "base" ? 30 : 120, crit: az === "finale", efficace: 1, stile: c.stile });
+      if (corsa && $("#clip").value) ar.animaModello(0, $("#clip").value);
+    }
+    if (az === "colpito") await ar.colpito(0, { danno: 40, crit: Math.random() < .5, efficace: 1, stile: "FOR" });
+    if (az === "salto") await ar.salto(0, { h: 1.6, giri: 0, sulBersaglio: false, colore: 0x8fd0ff });
+    if (az === "ko") { await ar.ko(0); await new Promise(r => setTimeout(r, 1200)); await crea(); }
+  } catch (e) { console.error(e); stato("Errore nell'animazione: " + e.message, true); }
+  for (const l of [0, 1]) { const v = ar && ar.attiva(l); if (v && v.pv > 0) { v.pv = v.pvMax; ar._barra(v); } }
+  occupato = false;
+}));
+let n = 0, t0 = performance.now(); (function fps() { n++; const o = performance.now(); if (o - t0 > 1000) { $("#info").textContent = Math.round(n * 1000 / (o - t0)) + " fps"; n = 0; t0 = o; } requestAnimationFrame(fps); })();
+crea().catch(e => stato("Errore: " + e.message, true));
+</script>
+</body>
+</html>

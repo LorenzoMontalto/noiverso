@@ -473,6 +473,7 @@ const Scena3D = (() => {
     }
   }
   const _col = new T.Color();
+  const _qa = new T.Quaternion(), _qb = new T.Quaternion(), _asseY = new T.Vector3(0, 1, 0);
 
   // Nastro sempre rivolto alla telecamera lungo una linea spezzata (fulmini, raggi): uv.x lungo, uv.y attraverso
   function nastro(punti, largh, cam, geo) {
@@ -1236,6 +1237,48 @@ const Scena3D = (() => {
         if (this._tema && EXTRA[this._tema.extra] && (n >= 45 || Math.random() < .5)) { try { EXTRA[this._tema.extra](this, pos.clone(), colore, f * qualitaFx()); } catch (e) {} }
         if (n >= 55) { this.nOnda(V(pos.x, .04, pos.z), colore, 1.2 + 1.4 * f, 600); this.nGuscio(pos, colore, 1.1 * f, 380); this.fermo(40 + 30 * f); this._sfx(.004 * f, .05 * f); }
       }
+    }
+    // ============ MODELLI 3D (dic 2026, in prova) ============
+    // Un modello .glb al posto della carta in campo (o accanto). Sta dentro il gruppo della carta, quindi tutte le
+    // animazioni di sempre (scatto, salto, colpito, KO) lo muovono già. Viene misurato e messo in piedi da solo:
+    // al massimo 1,6 di lato (la carta è alta 1,4), con i piedi all'altezza del bordo basso della carta.
+    mettiModello(l, oggetto, { animazioni = [], posto = "sostituisci", scala = 1, giro = 0, alto = 0 } = {}) {
+      const u = this.attiva(l); if (!u) return null;
+      this.togliModello(l);
+      const supporto = new T.Group(), perno = new T.Group(), adatta = new T.Group();
+      supporto.add(perno); perno.add(adatta); adatta.add(oggetto);
+      oggetto.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(oggetto), dim = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
+      const k = 1.6 / Math.max(.001, dim.x, dim.y, dim.z);   // il lato più lungo misura 1,6: una persona è alta come la carta, una macchina lunga come lei
+      adatta.scale.setScalar(k); adatta.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+      oggetto.traverse(o => { if (o.isMesh) { o.frustumCulled = false; tieni(o); if (o.material) [].concat(o.material).forEach(m => { tieni(m); if (m.map) m.map.anisotropy = 8; }); } });
+      u.gruppo.add(supporto);
+      const mixer = animazioni.length ? new T.AnimationMixer(oggetto) : null, azioni = {};
+      animazioni.forEach(a => { azioni[a.name] = mixer.clipAction(a); });
+      u.modello = { supporto, perno, oggetto, mixer, azioni, attuale: null, posto, scala, giro, alto };
+      if (!this._mixerAttivo) { this._mixerAttivo = true; this.aggiornatori.push((t, dt) => { for (const l2 of [0, 1]) for (const v of this.lati[l2]) if (v && v.modello) { if (v.modello.mixer) v.modello.mixer.update(dt * imp.velocita); const su = v.modello.supporto;
+            // il modello resta in piedi anche se la carta è inclinata verso la telecamera: tiene solo la rotazione orizzontale
+            if (v.pv > 0) { _qa.copy(v.gruppo.quaternion).invert(); _qb.setFromAxisAngle(_asseY, v.gruppo.rotation.y); su.quaternion.copy(_qa).multiply(_qb); } else su.quaternion.identity(); } }); }
+      this.regolaModello(l, {});
+      if (animazioni.length) this.animaModello(l, (animazioni.find(a => /idle|fermo|stand|breath/i.test(a.name)) || animazioni[0]).name);
+      return u.modello;
+    }
+    regolaModello(l, o) {
+      const u = this.attiva(l); if (!u || !u.modello) return;
+      const m = Object.assign(u.modello, Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
+      m.perno.scale.setScalar(m.scala); m.perno.rotation.y = m.giro; m.perno.position.y = -.7 + m.alto;
+      m.supporto.position.x = m.posto === "accanto" ? (l ? -1 : 1) * .95 : 0;
+      u.carta.visible = m.posto !== "sostituisci";
+    }
+    animaModello(l, nome, dissolvi = .25) {
+      const u = this.attiva(l), m = u && u.modello; if (!m || !m.mixer || !m.azioni[nome]) return;
+      const nuova = m.azioni[nome]; if (m.attuale === nuova) return;
+      nuova.reset().play(); if (m.attuale) m.attuale.crossFadeTo(nuova, dissolvi, false); m.attuale = nuova;
+    }
+    togliModello(l) {
+      const u = this.attiva(l); if (!u || !u.modello) return;
+      u.gruppo.remove(u.modello.supporto); if (u.modello.mixer) u.modello.mixer.stopAllAction();
+      u.carta.visible = true; u.modello = null;
     }
     // ---- le emoji più usate nelle animazioni diventano forme ed effetti veri (le altre restano, con un alone) ----
     _simboloFx(pos, testo, c, { n, dim, velocita, su, durata, verso }) {
