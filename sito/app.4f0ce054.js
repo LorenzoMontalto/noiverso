@@ -3131,7 +3131,7 @@ function htmlAdminImmagini() {
     <p id="stato-immagini" class="nota">Controllo le immagini…</p>
     <div class="azioni">
       <label class="btn primario" data-fx="onda">Carica foto…<input type="file" id="img-file" accept="image/*" multiple hidden></label>
-      <button class="btn" data-azione="img-esporta">⬇ Scarica tutte le foto (zip)</button>
+      <button class="btn" data-admin="img-esporta">⬇ Scarica tutte le foto (zip)</button>
     </div>
     <p class="nota">Foto cifrate sul sito (non consumano il traffico di Supabase): <b>${ImmaginiCarte.cifrate}</b> su ${new Set(CARTE.map(c => ImmaginiCarte.file(c.id))).size}. Quelle che mancano lì (per esempio appena caricate da qui) si vedono ancora da Supabase.</p>`;
 }
@@ -4072,6 +4072,7 @@ async function avviaSfida(idLivello, carteForzate, nemiciForzati, giaScelta) {
   if (usa3D()) {
     try {
       arena = new Scena3D.Arena($("#scena3d"), { schermo: $("#fx-livello"), onTocco: (l, i) => toccoPanchina(i) });
+      if (Scena3D.impostazioni.effetti) arena.attivaNuovi(true);   // dic 2026: effetti nuovi (bagliore, particelle, fermo sul colpo)
       // sul telefono i comandi coprono la parte bassa del campo: le carte si spostano nella parte libera
       const lm = $(".lato-mio"), pc = $("#palco");
       const copri = () => {

@@ -507,6 +507,11 @@ const Scena3D = (() => {
   const casuale = (a, b) => a + Math.random() * (b - a);
   const sfera = s => { const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1); return new T.Vector3(Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s, Math.sin(b) * Math.sin(a) * s); };
   const piuChiaro = (c, k) => _col.setHex(c).lerp(new T.Color(0xffffff), k).getHex();
+  const numCol = c => typeof c === "number" ? c : typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? parseInt(c.slice(1), 16) : 0xffffff;
+  const rgb = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
+  const luminosita = c => { const [r, g, b] = rgb(c); return .3 * r + .59 * g + .11 * b; };
+  const caldo = c => { const [r, g, b] = rgb(c); return r > .6 && r > g * 1.25 && r > b * 1.6; };   // rosso, arancio, giallo: fuoco
+  const qualitaFx = () => imp.qualita === "bassa" ? .45 : imp.qualita === "media" ? .7 : 1;
 
   class Base {
     constructor(contenitore) {
@@ -555,6 +560,7 @@ const Scena3D = (() => {
     }
     attendi(ms) { return new Promise(r => setTimeout(r, ridotto ? Math.min(ms, 60) : ms / imp.velocita)); }
     esplosione(pos, colore, n = 40, opz = {}) {
+      if (this.px) return this._nPunti(pos, colore, n, opz);   // dic 2026: effetti nuovi (solo nell'arena di battaglia)
       if (ridotto) n = Math.min(n, 10);
       if (imp.qualita === "bassa") n = Math.max(2, Math.ceil(n * .4));
       const geo = new T.BufferGeometry();
@@ -596,6 +602,7 @@ const Scena3D = (() => {
           // abbassa la risoluzione solo se va davvero a scatti (sotto ~32 fps), e la rialza appena torna fluido
           const media = this._fps.t / this._fps.n;
           if (media > 1 / 32 && this.scalaRis > .76) { this.scalaRis = Math.max(.75, this.scalaRis - .1); this.ridimensiona(); }
+          else if (media > 1 / 28 && this.bagliore && this.bagliore.on) this.bagliore.on = false;   // dic 2026: ancora a scatti alla risoluzione più bassa: via il bagliore
           else if (media < 1 / 55 && this.scalaRis < 1) { this.scalaRis = Math.min(1, this.scalaRis + .1); this.ridimensiona(); }
           this._fps = { t: 0, n: 0 };
         }
@@ -899,14 +906,20 @@ const Scena3D = (() => {
       }
       if (on && bagliore && !this.bagliore) { try { this.bagliore = new Bagliore(this.r); } catch (e) { this.bagliore = null; } }
       if (this.bagliore) this.bagliore.on = on && bagliore;
+      // luci dei colpi: sempre le stesse 4, accese e spente. Aggiungere o togliere luci dalla scena obbliga la scheda
+      // grafica a ricompilare tutti i materiali (un piccolo scatto a ogni esplosione).
+      if (on && !this._luci) { this._luci = [0, 1, 2, 3].map(() => { const L = new T.PointLight(0xffffff, 0, 7, 2); tieni(L); this.scena.add(L); return L; }); this._il = 0; }
       this.nuovi = on;
+      if (!on && this.px) { this.scena.remove(this.px.luce.mesh, this.px.fumo.mesh); this.px = null; }
     }
+    _prendiLuce(colore, pos) { const L = this._luci[this._il++ % this._luci.length]; L.color.setHex(colore); if (pos) L.position.copy(pos); L._tok = (L._tok || 0) + 1; return L; }
     // ferma tutto per un attimo (hit-stop): fa sentire il colpo
     fermo(ms = 70) { if (ridotto) return; const ora = performance.now(); if (!this._fermoFino) this._fermoInizio = ora; this._fermoFino = Math.max(this._fermoFino || 0, ora + ms); }
     _sfx(aberr = 0, lampo = 0) { if (!this.bagliore) return; this.bagliore.aberr = Math.max(this.bagliore.aberr, aberr); this.bagliore.lampo = Math.max(this.bagliore.lampo, lampo); }
     _luce(pos, colore, forza = 8, dur = 450) {
-      const L = new T.PointLight(colore, forza, 7, 2); L.position.copy(pos); this.scena.add(L);
-      return this.anima(dur, t => { L.intensity = forza * (1 - t) * (1 - t); }, easing.lin).then(() => this.scena.remove(L));
+      if (!this._luci) return;
+      const L = this._prendiLuce(colore, pos), tok = L._tok;
+      return this.anima(dur, t => { if (L._tok === tok) L.intensity = forza * (1 - t) * (1 - t); }, easing.lin);
     }
     // ---- esplosione: lampo, palla di fuoco, scintille, fumo, onda d'urto, luce ----
     nEsplosione(pos, colore = 0xff7a45, forza = 1, { fumo = true, fermo = true } = {}) {
@@ -940,10 +953,10 @@ const Scena3D = (() => {
     nFuoco(pos, { colore = 0xff6a1a, dur = 900, larg = .35, forza = 1 } = {}) {
       const P = this.px; if (!P) return this.esplosione(pos, colore, 30, { su: 2, gravita: -.5 });
       const q = imp.qualita === "bassa" ? .4 : imp.qualita === "media" ? .7 : 1;
-      const L = new T.PointLight(colore, 0, 6, 2); L.position.copy(pos).add(V(0, .5, 0)); this.scena.add(L);
+      const L = this._prendiLuce(colore, pos.clone().add(V(0, .5, 0))), tok = L._tok;
       let acc = 0;
       return this.anima(dur, (t, raw) => {
-        L.intensity = (4 + Math.random() * 2.5) * Math.sin(raw * Math.PI) * forza;
+        if (L._tok === tok) L.intensity = (4 + Math.random() * 2.5) * Math.sin(raw * Math.PI) * forza;
         acc += 3.2 * q * forza;
         for (; acc >= 1; acc--) {
           const r = Math.sqrt(Math.random()) * larg, a = Math.random() * 6.283, p = pos.clone().add(V(Math.cos(a) * r, -.35 + Math.random() * .1, Math.sin(a) * r * .6));
@@ -951,25 +964,26 @@ const Scena3D = (() => {
           if (Math.random() < .25) P.luce.emetti(p, V((Math.random() - .5) * 1.2, casuale(1.4, 2.8), (Math.random() - .5) * .8), { col: 0xffc060, I: 2.4, vita: casuale(.8, 1.4), dim: .04, tipo: "brace", g: -.3, att: .6 });
           if (Math.random() < .12) P.fumo.emetti(p.clone().add(V(0, .9, 0)), V((Math.random() - .5) * .3, casuale(.6, 1), 0), { col: 0x2a2020, vita: casuale(1, 1.6), dim: .35, tipo: "fumo", cresce: 2.8, att: .8 });
         }
-      }, easing.lin).then(() => this.scena.remove(L));
+      }, easing.lin).then(() => { if (L._tok === tok) L.intensity = 0; });
     }
     async nGetto(da, a, { colore = 0xff6a1a, dur = 800 } = {}) {
       const P = this.px; if (!P) return this.getto(da, a, { colore, dur });
-      const q = imp.qualita === "bassa" ? .4 : imp.qualita === "media" ? .7 : 1;
+      const q = qualitaFx(), fuoco = caldo(colore), scuro = luminosita(colore) < .14;
       const dir = a.clone().sub(da), lung = dir.length(); dir.normalize();
-      const L = new T.PointLight(colore, 0, 6, 2); this.scena.add(L);
+      const L = this._prendiLuce(colore), tok = L._tok;
       let acc = 0, colpito = false;
       await this.anima(dur, (t, raw) => {
-        L.position.copy(da).lerp(a, .5); L.intensity = 5 * Math.sin(raw * Math.PI);
+        if (L._tok === tok) { L.position.copy(da).lerp(a, .5); L.intensity = 5 * Math.sin(raw * Math.PI); }
         acc += 5 * q;
         for (; acc >= 1; acc--) {
           const v = dir.clone().multiplyScalar(lung * casuale(1.6, 2.3)).add(V((Math.random() - .5) * .9, (Math.random() - .3) * .7, (Math.random() - .5) * .6));
-          P.luce.emetti(da.clone().add(sfera(.08)), v, { col: colore, I: 2.4, vita: casuale(.45, .6), dim: casuale(.16, .26), tipo: "fiamma", att: 1.4, cresce: 2.6, g: -.4 });
-          if (Math.random() < .3) P.luce.emetti(da, v.clone().multiplyScalar(1.2), { col: 0xffd27a, I: 3, vita: .4, dim: .05, tipo: "scintilla", att: .8 });
+          if (scuro) P.fumo.emetti(da.clone().add(sfera(.08)), v, { col: colore, vita: casuale(.45, .6), dim: casuale(.18, .28), tipo: "fumo", att: 1.4, cresce: 2.4 });
+          else P.luce.emetti(da.clone().add(sfera(.08)), v, { col: colore, I: 2.2, vita: casuale(.45, .6), dim: casuale(.16, .26), tipo: fuoco ? "fiamma" : "bagliore", att: 1.4, cresce: fuoco ? 2.6 : 1.8, g: fuoco ? -.4 : 0 });
+          if (!scuro && Math.random() < .3) P.luce.emetti(da, v.clone().multiplyScalar(1.2), { col: fuoco ? 0xffd27a : piuChiaro(colore, .5), I: 3, vita: .4, dim: .05, tipo: "scintilla", att: .8 });
         }
-        if (!colpito && raw > .45) { colpito = true; this.nFuoco(a.clone(), { colore, dur: dur * .9, larg: .45, forza: .8 }); }
+        if (!colpito && raw > .45) { colpito = true; if (fuoco) this.nFuoco(a.clone(), { colore, dur: dur * .9, larg: .45, forza: .8 }); }
       }, easing.lin);
-      this.scena.remove(L);
+      if (L._tok === tok) L.intensity = 0;
     }
     // ---- fulmine: linea spezzata con rami, nucleo bianco e alone colorato; lampeggia più volte ----
     async nFulmine(da, a, { colore = 0x8fd0ff, volte = 3, spessore = 1, rami = 3 } = {}) {
@@ -1007,7 +1021,7 @@ const Scena3D = (() => {
       const n = 24, punti = [...Array(n)].map((_, i) => da.clone().lerp(a, i / (n - 1)));
       const geo = new T.BufferGeometry(), geo2 = new T.BufferGeometry();
       const raggio = new T.Mesh(geo, m), alone = new T.Mesh(geo2, m2); this.scena.add(raggio, alone);
-      const L = new T.PointLight(colore, 0, 7, 2); L.position.copy(a); this.scena.add(L);
+      const L = this._prendiLuce(colore, a), tok = L._tok;
       this.fermo(40); this._sfx(.004, .05);
       const dir = a.clone().sub(da).normalize();
       await this.anima(dur, (t, raw) => {
@@ -1016,7 +1030,7 @@ const Scena3D = (() => {
         const onda = punti.map((p, i) => p.clone().add(V(0, Math.sin(i * .7 + raw * 40) * .025 * k, 0)));
         nastro(onda, s => w * (1 - s * .25), this.cam, geo); nastro(onda, s => w * 3.2 * (1 - s * .2), this.cam, geo2);
         m.uniforms.uT.value = m2.uniforms.uT.value = raw * dur / 1000;
-        L.intensity = 7 * k;
+        if (L._tok === tok) L.intensity = 7 * k;
         if (k > .3) {
           P.luce.emetti(da, V(0, 0, 0), { col: colore, I: 2.4, vita: .12, dim: .7 * k, tipo: "bagliore" });
           P.luce.emetti(a, V(0, 0, 0), { col: piuChiaro(colore, .4), I: 2.6, vita: .14, dim: 1.1 * k, tipo: "bagliore" });
@@ -1024,7 +1038,7 @@ const Scena3D = (() => {
           if (Math.random() < .5) this.scossa = Math.max(this.scossa, .05);
         }
       }, easing.lin);
-      this.scena.remove(raggio, alone, L); m.dispose(); m2.dispose();
+      this.scena.remove(raggio, alone); m.dispose(); m2.dispose(); if (L._tok === tok) L.intensity = 0;
       this.nOnda(V(a.x, .04, a.z), colore, 1.8);
     }
     // ---- cura: anello a terra, colonna di luce, scintille che salgono a spirale, la carta che si illumina ----
@@ -1050,6 +1064,38 @@ const Scena3D = (() => {
       mF.emissive.setHex(0xffffff); mF.emissiveIntensity = .18;
       this.scena.remove(col);
       for (let i = 0; i < 24; i++) P.luce.emetti(p.clone().add(V(0, .6, 0)), sfera(casuale(.8, 2)), { col: 0xfff6c0, I: 2.6, vita: casuale(.4, .8), dim: .05, tipo: "brace", g: -.4, att: 2 });
+    }
+    // ---- l'esplosione "di sempre" (usata più di mille volte nelle animazioni) rifatta con le particelle nuove:
+    // stesse velocità e stessa gravità di prima, ma scintille che si allungano mentre volano e punti che brillano;
+    // dalle 30 particelle in su anche un lampo e una luce, dalle 55 anche l'onda d'urto e il fermo sul colpo ----
+    _nPunti(pos, colore, n, opz) {
+      const P = this.px; colore = numCol(colore);
+      if (ridotto) n = Math.min(n, 10);
+      const g = opz.gravita ?? 3, vita = (opz.durata || 900) / 1000, dim = (opz.dimensione || .12) * .55;
+      const m = Math.max(2, Math.round(n * qualitaFx())), chiaro = piuChiaro(colore, .35), scuro = luminosita(colore) < .1;
+      for (let i = 0; i < m; i++) {
+        const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1), sv = (opz.velocita || 2.6) * (.4 + Math.random() * .8);
+        const v = V(Math.sin(b) * Math.cos(a) * sv, Math.abs(Math.cos(b)) * sv * (opz.su || 1) + (opz.spinta || 0), Math.sin(b) * Math.sin(a) * sv * .6);
+        if (scuro) { P.fumo.emetti(pos, v.multiplyScalar(.6), { col: colore, vita: vita * casuale(.7, 1.1), dim: dim * 3, tipo: "fumo", att: 1.5, cresce: 2.2, g: -.3 }); continue; }
+        const sc = g > 0 && i % 3 !== 0 && sv > 1;
+        P.luce.emetti(pos, v, { col: sc ? chiaro : colore, I: 2.2, vita: vita * casuale(.55, 1), dim: sc ? dim * .7 : dim * casuale(1, 2), tipo: sc ? "scintilla" : "bagliore", g, att: .5, cresce: sc ? 1 : .4 });
+      }
+      if (n >= 30 && g > 0 && !scuro) {
+        const f = Math.min(1.6, n / 60);
+        P.luce.emetti(pos, V(0, 0, 0), { col: 0xffffff, I: 2.6, vita: .16, dim: .9 * f + .4, tipo: "bagliore" });
+        P.luce.emetti(pos, V(0, 0, 0), { col: colore, I: 1.8, vita: .35, dim: 1.6 * f + .4, tipo: "bagliore", cresce: 1.3 });
+        this._luce(pos, colore, 3 + 5 * f, 380);
+        if (n >= 55) { this.nOnda(V(pos.x, .04, pos.z), colore, 1.2 + 1.4 * f, 600); this.nGuscio(pos, colore, 1.1 * f, 380); this.fermo(40 + 30 * f); this._sfx(.004 * f, .05 * f); }
+      }
+    }
+    // ---- colonna di luce: bande che salgono e granelli di luce attorno ----
+    _nColonna(pos, colore, { alt = 4, larg = .45, dur = 900 } = {}) {
+      const P = this.px, mC = matAdditivo(VS_UV, FS_COLONNA, { uCol: { value: new T.Color(colore) }, uI: { value: 0 }, uT: { value: 0 } });
+      const c = new T.Mesh(new T.CylinderGeometry(larg, larg * 1.2, alt, 32, 1, true), mC); c.position.set(pos.x, alt / 2, pos.z); this.scena.add(c);
+      const n = Math.round(30 * qualitaFx());
+      for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = larg * casuale(.6, 1.2); P.luce.emetti(V(pos.x + Math.cos(a) * r, casuale(0, alt * .3), pos.z + Math.sin(a) * r * .7), V(0, casuale(1.5, 3.5) * alt / 4, 0), { col: piuChiaro(colore, .3), I: 2.2, vita: casuale(.5, .9), dim: casuale(.04, .08), tipo: "bagliore", att: .4, ritardo: Math.random() * dur / 2000 }); }
+      this.nOnda(V(pos.x, .04, pos.z), colore, larg * 3 + .6, dur * .8);
+      return this.anima(dur, t => { mC.uniforms.uI.value = 1.6 * Math.sin(t * Math.PI); mC.uniforms.uT.value = t * dur / 1000; c.scale.set(1 + t * .3, .2 + t * .8, 1 + t * .3); c.position.y = alt / 2 * (.2 + t * .8); }, easing.lin).then(() => this.scena.remove(c));
     }
     // ---- carica: particelle che vengono risucchiate verso la carta prima di una mossa forte ----
     async nCarica(l, { colore = 0xffffff, dur = 650 } = {}) {
@@ -1144,7 +1190,11 @@ const Scena3D = (() => {
       const u = this._u(l); if (!u) return;
       u.occupata = true;
       const p0 = u.gruppo.position.clone(), verso = this.pos(1 - l).sub(p0).multiplyScalar(k);
-      await this.anima(andata, t => { u.gruppo.position.copy(p0).addScaledVector(verso, t); u.gruppo.rotation.z = (l ? 1 : -1) * ruota * t; }, easing.in);
+      const scia = this.px && colore != null;
+      await this.anima(andata, t => {
+        u.gruppo.position.copy(p0).addScaledVector(verso, t); u.gruppo.rotation.z = (l ? 1 : -1) * ruota * t;
+        if (scia) for (let i = 0; i < 2; i++) this.px.luce.emetti(u.gruppo.position.clone().add(V((Math.random() - .5) * .7, (Math.random() - .5) * .9, 0)), verso.clone().multiplyScalar(-1.2), { col: colore, I: 2, vita: .3, dim: .05, tipo: "scintilla", att: 3 });
+      }, easing.in);
       if (colore) this.esplosione(p0.clone().add(verso), colore, 24, { velocita: 2.2 });
       this.anima(ritorno, t => { u.gruppo.position.copy(p0).addScaledVector(verso, 1 - t); u.gruppo.rotation.z = (l ? 1 : -1) * ruota * (1 - t); }, easing.out).then(() => { u.occupata = false; });
       await this.attendi(60);
@@ -1190,6 +1240,31 @@ const Scena3D = (() => {
     async proiettile(da, a, { colore = 0xffffff, dim = .5, arco = .5, dur = 420, scia = true, simbolo = null, ruota = 0, ritorno = false } = {}) {
       const corpo = simbolo ? glifo(simbolo, "#" + colore.toString(16).padStart(6, "0"), dim) : aloneSprite(colore, dim);
       if (!simbolo) corpo.add(aloneSprite(0xffffff, .45));
+      const P = this.px;
+      if (P) {   // dic 2026: nucleo che brilla e scia di luce, lampo all'arrivo
+        if (!simbolo) { corpo.material.color.multiplyScalar(2.2); corpo.children[0].material.color.multiplyScalar(2.6); }
+        else P.luce.emetti(da, V(0, 0, 0), { col: colore, I: 1.6, vita: .25, dim: dim * 1.1, tipo: "bagliore" });
+        let prima = da.clone();
+        this.scena.add(corpo);
+        const vola = (p, q, d) => this.anima(d, t => {
+          corpo.position.set(lerp(p.x, q.x, t), lerp(p.y, q.y, t) + Math.sin(t * Math.PI) * arco, lerp(p.z, q.z, t));
+          if (ruota) corpo.material.rotation += ruota;
+          if (scia) {
+            const v = corpo.position.clone().sub(prima).multiplyScalar(-8);
+            for (let i = 0; i < 3; i++) P.luce.emetti(corpo.position.clone().lerp(prima, i / 3).add(sfera(dim * .12)), v.clone().multiplyScalar(.2).add(sfera(.25)), { col: colore, I: 2.2, vita: casuale(.18, .34), dim: dim * casuale(.22, .38), tipo: "bagliore", att: 2, cresce: .3 });
+            if (Math.random() < .5) P.luce.emetti(corpo.position, v.add(sfera(1.2)), { col: piuChiaro(colore, .5), I: 2.6, vita: .25, dim: .035, tipo: "scintilla", att: 2 });
+          }
+          prima = corpo.position.clone();
+        }, easing.inOut);
+        await vola(da, a, dur);
+        P.luce.emetti(a, V(0, 0, 0), { col: 0xffffff, I: 2.4, vita: .14, dim: dim * 1.6 + .3, tipo: "bagliore" });
+        P.luce.emetti(a, V(0, 0, 0), { col: colore, I: 1.8, vita: .3, dim: dim * 2.4 + .3, tipo: "bagliore", cresce: 1.4 });
+        this.esplosione(a.clone(), colore, 20, { velocita: 2 });
+        this._luce(a, colore, 3 + dim * 4, 300);
+        if (ritorno) await vola(a, da, dur * .8);
+        this.scena.remove(corpo);
+        return;
+      }
       this.scena.add(corpo);
       const vola = (p, q, d) => this.anima(d, t => {
         corpo.position.set(lerp(p.x, q.x, t), lerp(p.y, q.y, t) + Math.sin(t * Math.PI) * arco, lerp(p.z, q.z, t));
@@ -1202,6 +1277,7 @@ const Scena3D = (() => {
       this.scena.remove(corpo);
     }
     async raggio(da, a, { colore = 0xffffff, spessore = .12, dur = 520 } = {}) {
+      if (this.px) return this.nRaggio(da, a, { colore, dur: Math.max(300, dur), spessore: Math.max(.35, spessore / .14) });
       const dist = da.distanceTo(a);
       const mat = new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false });
       const nucleoM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false });
@@ -1221,6 +1297,7 @@ const Scena3D = (() => {
       return fine;
     }
     async getto(da, a, { colore = 0xff7a45, dur = 700, densita = 6, dimensione = .16, apertura = .25 } = {}) {
+      if (this.px) return this.nGetto(da, a, { colore, dur });
       const dir = a.clone().sub(da);
       const lung = dir.length(); dir.normalize();
       await this.anima(dur, () => {
@@ -1240,10 +1317,16 @@ const Scena3D = (() => {
       arco.rotation.z = rot;
       arco.rotation.x = this.inclina;
       this.scena.add(arco);
+      if (this.px) {
+        arco.material.color.multiplyScalar(2.6);
+        for (let i = 0; i < 16; i++) { const t = i / 15 * Math.PI * .9 + rot, r = .6 * scala; const p = pos.clone().add(V(Math.cos(t) * r, Math.sin(t) * r * .8, .15)); this.px.luce.emetti(p, V(-Math.sin(t), Math.cos(t), 0).multiplyScalar(2.5 * scala), { col: piuChiaro(colore, .4), I: 2.6, vita: casuale(.15, .3), dim: .04 * scala + .02, tipo: "scintilla", att: 3 }); }
+        this.fermo(35);
+      }
       this.esplosione(pos.clone(), colore, 14, { velocita: 2.4 });
       return this.anima(dur, t => { const k = .4 + t * .9; arco.scale.set(k, k, k); arco.rotation.z = rot + t * 1.4; arco.material.opacity = 1 - t; }).then(() => this.scena.remove(arco));
     }
     async fulmine(da, a, { colore = 0x9fd8ff, volte = 3, spessore = 1 } = {}) {
+      if (this.px) return this.nFulmine(da, a, { colore, volte, spessore, rami: volte > 1 ? 3 : 2 });
       for (let v = 0; v < volte; v++) {
         const punti = [];
         const passi = 10;
@@ -1265,11 +1348,18 @@ const Scena3D = (() => {
       }
     }
     ondaTerra(pos, colore = 0xffffff, quanto = 5) {
+      if (this.px) {
+        const P = this.px, n = Math.round(Math.min(40, quanto * 3) * qualitaFx());
+        for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = casuale(.8, 1.6) * (1 + quanto * .25); P.luce.emetti(V(pos.x, .08, pos.z), V(Math.cos(a) * s, casuale(.1, .6), Math.sin(a) * s * .8), { col: colore, I: 1.8, vita: casuale(.3, .55), dim: casuale(.05, .1), tipo: "bagliore", att: 2.5, g: 1 }); }
+        if (quanto >= 8) this.scossa = Math.max(this.scossa, .15);
+        return this.nOnda(V(pos.x, .04, pos.z), colore, .3 * (1 + quanto), 700);
+      }
       const anello = new T.Mesh(new T.RingGeometry(.2, .3, 64), new T.MeshBasicMaterial({ color: colore, transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }));
       anello.rotation.x = -Math.PI / 2; anello.position.set(pos.x, .05, pos.z); this.scena.add(anello);
       return this.anima(700, t => { const k = 1 + t * quanto; anello.scale.set(k, k, k); anello.material.opacity = 1 - t; }).then(() => this.scena.remove(anello));
     }
     colonna(pos, colore = 0xffffff, { alt = 4, larg = .45, dur = 900 } = {}) {
+      if (this.px) return this._nColonna(pos, colore, { alt, larg, dur });
       const m = new T.MeshBasicMaterial({ color: colore, transparent: true, opacity: .0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
       const c = new T.Mesh(new T.CylinderGeometry(larg, larg * 1.2, alt, 24, 1, true), m);
       c.position.set(pos.x, alt / 2, pos.z);
@@ -1277,6 +1367,7 @@ const Scena3D = (() => {
       return this.anima(dur, t => { m.opacity = Math.sin(t * Math.PI) * .7; c.scale.set(1 + t * .3, .2 + t * .8, 1 + t * .3); c.rotation.y += .05; }, easing.lin).then(() => this.scena.remove(c));
     }
     simboli(pos, testo, colore, { n = 6, dim = .35, velocita = 1.6, su = 1.2, durata = 900, verso = null } = {}) {
+      if (this.px) { const c = numCol(colore); this.px.luce.emetti(pos, V(0, .6, 0), { col: c, I: 1.4, vita: .5, dim: dim * 1.8 + .2, tipo: "bagliore", att: 2 }); for (let i = 0; i < 6; i++) this.px.luce.emetti(pos, sfera(casuale(.8, 1.6)).add(V(0, .6, 0)), { col: piuChiaro(c, .4), I: 2.2, vita: casuale(.3, .6), dim: .035, tipo: "brace", att: 1.5 }); }
       for (let k = 0; k < n; k++) {
         const s = glifo(testo, colore, dim * (.7 + Math.random() * .6));
         s.position.copy(pos);
@@ -1296,6 +1387,7 @@ const Scena3D = (() => {
       for (let k = 0; k < n; k++) {
         setTimeout(() => {
           const s = testo ? glifo(testo, "#" + colore.toString(16).padStart(6, "0"), .35) : aloneSprite(colore, .35);
+          if (this.px && !testo) s.material.color.multiplyScalar(2.4);
           const x = pos.x + (Math.random() - .5) * larg * 2, z = pos.z + (Math.random() - .5) * larg;
           s.position.set(x, 4.5, z); this.scena.add(s);
           this.anima(420 + Math.random() * 200, t => { s.position.y = lerp(4.5, pos.y - .3, t); }, easing.in).then(() => {
@@ -1309,9 +1401,14 @@ const Scena3D = (() => {
       const g = new T.Group(); g.position.copy(this.pos(l)); this.scena.add(g);
       for (let k = 0; k < n; k++) {
         const s = testo ? glifo(testo, "#" + colore.toString(16).padStart(6, "0"), .3) : aloneSprite(colore, .3);
+        if (this.px && !testo) s.material.color.multiplyScalar(2.4);
         const a = k / n * Math.PI * 2; s.position.set(Math.cos(a) * raggio, (k % 2) * .3 - .15, Math.sin(a) * raggio); g.add(s);
       }
-      return this.anima(dur, t => { g.rotation.y = t * Math.PI * 4; const k = Math.sin(t * Math.PI); g.scale.set(k, k, k); }, easing.lin).then(() => this.scena.remove(g));
+      const P = this.px, w = new T.Vector3();
+      return this.anima(dur, t => {
+        g.rotation.y = t * Math.PI * 4; const k = Math.sin(t * Math.PI); g.scale.set(k, k, k);
+        if (P && k > .2) g.children.forEach(c => { if (Math.random() < .5) { c.getWorldPosition(w); P.luce.emetti(w, V(0, .3, 0), { col: colore, I: 2, vita: .3, dim: .06, tipo: "bagliore", att: 2 }); } });
+      }, easing.lin).then(() => this.scena.remove(g));
     }
     async cloni(l, { n = 2, colore = 0x4fd38a, dur = 600, carica = false } = {}) {
       const u = this._u(l); if (!u) return;
@@ -1334,6 +1431,7 @@ const Scena3D = (() => {
     linea(da, a, colore, { dur = 600, spessore = .025, onde = 0 } = {}) {
       const curva = new T.CatmullRomCurve3([da, da.clone().lerp(a, .5).add(V(0, .5 + onde, 0)), a]);
       const tubo = new T.Mesh(new T.TubeGeometry(curva, 30, spessore, 6, false), new T.MeshBasicMaterial({ color: colore, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+      if (this.px) { tubo.material.color.multiplyScalar(2.4); for (let i = 0; i < 20; i++) this.px.luce.emetti(curva.getPoint(i / 19), sfera(.3), { col: colore, I: 2, vita: casuale(.3, .6), dim: spessore * 3 + .03, tipo: "bagliore", att: 2, ritardo: i * .015 }); }
       this.scena.add(tubo);
       return this.anima(dur, t => { tubo.material.opacity = t < .8 ? 1 : (1 - t) * 5; }, easing.lin).then(() => this.scena.remove(tubo));
     }
@@ -1374,6 +1472,7 @@ const Scena3D = (() => {
       }, easing.lin).then(() => { this.ambiente.color.copy(c0); this.ambiente.intensity = .5; this.scena.fog.color.copy(f0); this._luceBase = 2.2; });
     }
     lampo(colore = 0xffffff, forza = 6, pos = null) {
+      if (this.px) this._sfx(0, .04 * Math.min(2, forza / 6));
       this.flash.color.setHex(colore); if (pos) this.flash.position.copy(pos); else this.flash.position.set(0, 3, 0);
       return this.anima(380, t => { this.flash.intensity = (1 - t) * forza; });
     }
@@ -1466,6 +1565,7 @@ const Scena3D = (() => {
       if (!u) return;
       const col = e.brucia ? 0xff7a45 : (COL_STILE[e.stile] || 0xffffff);
       const pos = u.gruppo.position.clone();
+      if (this.px) { this.fermo(e.crit ? 110 : e.danno > 30 ? 70 : 45); this._sfx(e.crit ? .012 : 0, e.crit ? .1 : .03); }
       this.esplosione(pos, col, e.crit ? 60 : 32, { velocita: e.crit ? 3.4 : 2.4 });
       const testo = (e.crit ? "CRITICO " : "") + "-" + e.danno;
       this.scritta(testo, e.crit ? "#f2c14e" : e.efficace > 1 ? "#ff7a45" : "#f4ece8", pos.clone().add(V(0, .95, .3)), e.crit ? .55 : .42);
@@ -1489,6 +1589,7 @@ const Scena3D = (() => {
     async cura(l, n) {
       const u = this._u(l);
       if (!u) return;
+      if (this.px) return this.nCura(l, n);
       this.esplosione(u.gruppo.position.clone().add(V(0, -.5, 0)), 0x4fd38a, 30, { velocita: .8, su: 2.5, gravita: -1, durata: 1100, dimensione: .11 });
       this.scritta("+" + n, "#4fd38a", u.gruppo.position.clone().add(V(0, .95, .3)), .4);
       u.pv = Math.min(u.pvMax, u.pv + n); this._barra(u);
