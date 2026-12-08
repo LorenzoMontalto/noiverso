@@ -835,6 +835,7 @@ function apriModale(html, opz = {}) {
 }
 function chiudiModale() {
   const eraApertura = !!$("#modale-corpo .apertura2d"), eraOrdine = !!$("#modale-corpo .ordine-entrata");
+  if ($("#modale-corpo .lab3d")) LabFX.chiudi();
   if ($("#modale-corpo .mini-gioco")) { try { Minigiochi.ferma(); } catch (e) {} if (typeof B === "undefined" || !B) schermoIntero(false); }   // dic 2026: i minigiochi sono a schermo intero
   $("#modale").hidden = true; $("#modale-corpo").innerHTML = "";
   if (eraApertura) { SerieCompleta.svuota(); Trofei.controlla(); setTimeout(() => { if ($("#modale").hidden && $("#apertura").hidden) mostraAvviso.libera(); }, 300); }   // chiusa la bustina: annunci rimandati (e la serie, se non avevi girato tutto)
@@ -3089,6 +3090,9 @@ function vistaAdmin() {
           <select id="prova-mossa">${PER_ID[CARTE[0].id].mosse.map((m, i) => `<option value="${i}">${esc(m.nome)} (${m.costo}⚡)</option>`).join("")}</select>
           <button class="btn primario" data-fx="spinta" data-admin="prova">Guarda l'animazione</button>
         </div></div>
+      <div class="admin-box largo"><h3>🎆 Laboratorio effetti 3D</h3>
+        <p class="nota">Prova gli effetti nuovi (bagliore, particelle, fulmini veri, fermo sul colpo) e confrontali con quelli di adesso. Per ora si vedono solo qui: in battaglia restano quelli di sempre.</p>
+        <div class="azioni"><button class="btn primario" data-fx="spinta" data-admin="lab3d">Apri il laboratorio</button></div></div>
       <div class="admin-box"><h3>In battaglia</h3>
         <p class="nota">Nelle sfide da admin trovi in alto i tasti <b>⚡ Piena</b> (energia al massimo) e <b>Vinci</b> (vittoria immediata).</p>
         <p class="nota">Versione del gioco: <b>${VERSIONE}</b> · ${CARTE.length} carte. Il gioco si aggiorna da solo quando pubblico una versione nuova. <button class="btn piccolo" data-fx="salto" data-azione="controlla-versione">Controlla adesso</button></p></div>
@@ -3510,11 +3514,100 @@ async function salvaEditor(el) {
   disegna();
 }
 
+// dic 2026: LABORATORIO EFFETTI 3D (solo admin). Una piccola arena con due squadre di prova: ogni tasto lancia un effetto,
+// nella versione "di adesso" o in quella nuova (bagliore, particelle sulla scheda grafica, fermo sul colpo), per confrontarle.
+const LabFX = (() => {
+  let ar = null, qualita0 = null, nuovo = true, bagliore = true, occupato = false, raf = 0, carte = null;
+  const EFFETTI = [["esplosione", "💥 Esplosione"], ["fuoco", "🔥 Fuoco"], ["fulmine", "⚡ Fulmine"], ["raggio", "🔆 Raggio"], ["cura", "💚 Cura"], ["combo", "✨ Combo"]];
+  const QUALITA = [["alta", "Alta"], ["media", "Media"], ["bassa", "Bassa"]];
+  function comandi() {
+    const q = Scena3D.impostazioni.qualita, b = (v, k, t, on) => `<button class="btn piccolo ${on ? "primario" : ""}" data-lab="${k}" data-v="${v}">${t}</button>`;
+    return `<div class="lab-riga"><span>Versione</span>${b("1", "nuovo", "Nuovi", nuovo)}${b("0", "nuovo", "Di adesso", !nuovo)}</div>
+      <div class="lab-riga lab-effetti">${EFFETTI.map(([k, t]) => `<button class="btn" data-lab="fx" data-v="${k}">${t}</button>`).join("")}</div>
+      <div class="lab-riga"><span>Qualità</span>${QUALITA.map(([k, t]) => b(k, "qualita", t, q === k)).join("")}
+        <span>Bagliore</span>${b("1", "bagliore", "Sì", bagliore)}${b("0", "bagliore", "No", !bagliore)}
+        ${b("", "carte", "🔀 Altre carte", false)}<button class="btn piccolo" data-lab="chiudi">✕ Chiudi</button></div>`;
+  }
+  async function crea() {
+    if (ar) { cancelAnimationFrame(raf); ar.distruggi(); ar = null; }
+    $("#lab-scena").innerHTML = ""; $("#lab-fx").innerHTML = "";
+    const mie = carte.slice(0, 3).map(id => ({ id, liv: LIVELLO_MAX, lode: false, olo: false, ultra: false, asc: 0 }));
+    const loro = carte.slice(3, 6).map(id => ({ id, liv: LIVELLO_MAX, lode: false, olo: false, ultra: false, asc: 0 }));
+    const B0 = new Battaglia(mie, loro, "Tu", "Prova", Math.random);
+    ar = new Scena3D.Arena($("#lab-scena"), { schermo: $("#lab-fx"), onTocco: () => {} });
+    await ar.sincronizza(B0);
+    if (nuovo) ar.attivaNuovi(true, bagliore);
+    // contatore dei fotogrammi al secondo, per capire quanto pesa sul telefono
+    let n = 0, t0 = performance.now();
+    const conta = () => { n++; const ora = performance.now(); if (ora - t0 > 1000) { const el = $("#lab-fps"); if (el) el.textContent = Math.round(n * 1000 / (ora - t0)) + " fps · " + (nuovo ? (ar.bagliore && ar.bagliore.on ? "nuovi + bagliore" : "nuovi") : "di adesso"); n = 0; t0 = ora; } raf = requestAnimationFrame(conta); };
+    raf = requestAnimationFrame(conta);
+  }
+  const rinfresca = () => { const c = $("#lab-comandi"); if (c) c.innerHTML = comandi(); };
+  async function lancia(k) {
+    if (!ar || occupato) return;
+    occupato = true;
+    const da = ar.pos(0), a = ar.pos(1), col = { esplosione: 0xff7a45, fuoco: 0xff6a1a, fulmine: 0x8fd0ff, raggio: 0x5ad0ff, cura: 0x4fd38a, combo: 0xc86eff }[k];
+    const colpo = () => ar.colpito(1, { danno: 0, crit: false, efficace: 1, stile: "" });
+    try {
+      if (!nuovo) {
+        if (k === "esplosione") { await ar.proiettile(da, a, { colore: col, dim: .7 }); ar.esplosione(a, col, 60, { velocita: 3.4 }); ar.scossa = .2; await colpo(); }
+        if (k === "fuoco") { await ar.getto(da, a, { colore: col }); await colpo(); }
+        if (k === "fulmine") { await ar.fulmine(da, a, { colore: col }); await colpo(); }
+        if (k === "raggio") { await ar.raggio(da, a, { colore: col, dur: 900 }); await colpo(); }
+        if (k === "cura") await ar.cura(0, 25);
+        if (k === "combo") { await ar.colonna(da, col); await ar.raggio(da, a, { colore: col, dur: 700 }); ar.esplosione(a, col, 80, { velocita: 4 }); ar.scossa = .3; await colpo(); }
+      } else {
+        if (k === "esplosione") { await ar.nCarica(0, { colore: col, dur: 450 }); await ar.proiettile(da, a, { colore: col, dim: .7 }); ar.nEsplosione(a, col, 1.1); await colpo(); }
+        if (k === "fuoco") { await ar.nGetto(da, a, { colore: col }); await colpo(); }
+        if (k === "fulmine") { await ar.nFulmine(da.clone().add(new THREE.Vector3(0, 2.6, 0)), a, { colore: col }); await colpo(); }
+        if (k === "raggio") { await ar.nRaggio(da, a, { colore: col }); await colpo(); }
+        if (k === "cura") await ar.nCura(0, 25);
+        if (k === "combo") { await ar.nCarica(0, { colore: col, dur: 750 }); await ar.nRaggio(da, a, { colore: col, dur: 750, spessore: 1.4 }); ar.nEsplosione(a, col, 1.2); ar.nFulmine(a.clone().add(new THREE.Vector3(0, 3.2, 0)), a, { colore: 0xffffff, volte: 2, spessore: .7 }); await colpo(); }
+      }
+    } catch (e) { console.error("laboratorio:", e); }
+    // i PV tornano pieni, così si può provare all'infinito
+    for (const l of [0, 1]) { const u = ar.attiva(l); if (u) { u.pv = u.pvMax; ar._barra(u); } }
+    occupato = false;
+  }
+  async function azione(k, v) {
+    if (k === "fx") return lancia(v);
+    if (k === "chiudi") return chiudiModale();
+    if (occupato) return;
+    if (k === "nuovo") nuovo = v === "1";
+    if (k === "bagliore") bagliore = v === "1";
+    if (k === "qualita") Scena3D.imposta({ qualita: v });
+    if (k === "carte") carte = scegliCarte();
+    rinfresca(); await crea();
+  }
+  function scegliCarte() {
+    const conFoto = CARTE.filter(c => !eJolly(c)).map(c => c.id).sort(() => Math.random() - .5);
+    return conFoto.slice(0, 6);
+  }
+  async function apri() {
+    if (!Scena3D.disponibile) { mostraAvviso("Il 3D non è disponibile su questo dispositivo"); return; }
+    qualita0 = Scena3D.impostazioni.qualita; carte = carte || scegliCarte();
+    apriModale(`<div class="lab3d"><div class="lab-palco"><div class="scena3d" id="lab-scena"></div><div class="fx-livello" id="lab-fx"></div><span class="lab-fps" id="lab-fps"></span></div>
+      <div class="lab-comandi" id="lab-comandi">${comandi()}</div></div>`, { tipo: "mini" });
+    $(".lab3d").addEventListener("click", e => { const b = e.target.closest("[data-lab]"); if (b) azione(b.dataset.lab, b.dataset.v); });
+    schermoIntero(true);
+    try { await crea(); } catch (e) { console.error(e); mostraAvviso("Laboratorio: errore nel 3D (" + e.message + ")"); }
+  }
+  function chiudi() {
+    cancelAnimationFrame(raf);
+    if (ar) { try { ar.distruggi(); } catch (e) {} ar = null; }
+    if (qualita0) { Scena3D.imposta({ qualita: qualita0 }); qualita0 = null; }
+    occupato = false;
+    if (typeof B === "undefined" || !B) schermoIntero(false);
+  }
+  return { apri, chiudi };
+})();
+
 async function azioneAdmin(cosa, el) {
   if (!S.admin) return;
   if (cosa === "ed-salva") { salvaEditor(el); return; }
   if (cosa === "img-trasferisci") { trasferisciImmagini(); return; }
   if (cosa === "img-esporta") { esportaImmagini(); return; }
+  if (cosa === "lab3d") { LabFX.apri(); return; }
   if (cosa.startsWith("stat-")) { StatCarte.azione(cosa.slice(5), el); return; }
   if (cosa.startsWith("cod-")) { azioneCodici(cosa, el); return; }
   if (cosa.startsWith("ctl-")) { azioneControlli(cosa, el); return; }

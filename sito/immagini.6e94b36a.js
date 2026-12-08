@@ -16,7 +16,7 @@ const ImmaginiCarte = (() => {
   // (chiave_foto) e la tengo nella memoria del dispositivo; il service worker (sw.js) la usa per decifrare
   // foto/<nome>.bin e rispondere come se fosse una normale foto foto/<nome>.webp.
   // Se il service worker non c'è ancora (primissima apertura) o manca la chiave, uso i link di Supabase come prima.
-  const CIFRATE = new Set([]);
+  const CIFRATE = new Set(["alesspark", "alicebrio", "auroray", "diegofumo", "giulight", "lollostorm", "ludorally", "mauriboss", "pipster", "ritruck", "samupick", "senesprint", "simonator", "tizitank", "vikyrush"]);
   const DEPOSITO_CHIAVE = "noiverso-chiave", URL_CHIAVE = "/__chiave-foto";
   let cifrateOk = false;
   const daSito = f => cifrateOk && CIFRATE.has(f);

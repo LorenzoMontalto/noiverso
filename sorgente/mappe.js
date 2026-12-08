@@ -49,6 +49,7 @@ const MappeStoria = (() => {
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // La scuola delle fate (Winx)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il monastero dei ninja (Ninjago)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il mondo a blocchi (Minecraft)
+    [[180, 1030], [500, 850], [850, 980], [1200, 780], [1500, 650], [1050, 250]], // Il mondo delle corse (Cars)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -164,9 +165,15 @@ const MappeStoria = (() => {
     [[110, 860, "🏯", "Il Villaggio"], [610, 640, "👑", "Il Palazzo"], [1180, 880, "⚙", "Fabbrica dei Robot"], [1180, 620, "🌸", "Ciliegi in Fiore"],
      [1690, 880, "🐍", "Tempio dei Serpenti"], [1600, 460, "⛩", "Il Monastero"], [1700, 300, "🏔", "Le Montagne"], [420, 560, "🏮", "Le Lanterne"],
      [140, 270, "🐉", "Valle dei Draghi"], [1300, 110, "🏴", "Fortezza Oscura"]],
+    // Minecraft
     [[110, 860, "🏠", "Il Villaggio"], [610, 640, "⛏", "La Miniera"], [1180, 880, "🧪", "Capanna della Strega"], [1180, 620, "🌳", "Il Bosco"],
      [1690, 880, "🔥", "Terra di Fuoco"], [1600, 450, "🌙", "Foresta di Notte"], [1700, 300, "☀", "Il Sole Quadrato"], [420, 520, "🐑", "Il Pascolo"],
      [140, 270, "⛰", "Le Montagne"], [1300, 110, "🐉", "L'Isola del Drago"]],
+    // Cars
+    [[110, 1080, "🏁", "Borgo dei Motori"], [560, 700, "🔧", "Officina dei Campioni"], [760, 1120, "⛽", "Stazione di Servizio"], [1200, 870, "🛣", "Route 66"],
+     [1690, 1000, "🏜", "Deserto Rovente"], [1540, 800, "🏎", "Circuito della Coppa d'Oro"], [1660, 400, "⛰", "Monti Cromati"], [980, 600, "🚦", "Tribuna dei Campioni"],
+     [380, 350, "🚧", "Tunnel della Montagna"], [1300, 130, "🏆", "Gran Premio Finale"]],
+
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
     [[100, 1050, "⌂", "Stazione"], [330, 560, "☕", "Carrozza Ristorante"], [760, 1060, "☾", "Carrozza Letto"], [1060, 520, "⌒", "Ponte Sospeso"],
@@ -1651,6 +1658,125 @@ const MappeStoria = (() => {
     s += `<path d="${curva(via)}" stroke="#a89a7a" stroke-width="40" fill="none" stroke-linecap="square"/><path d="${curva(via)}" stroke="#c8b89a" stroke-width="24" fill="none" stroke-linecap="square" stroke-dasharray="20 20"/>`;
     return s;
   }
+  function cars(r) {
+  // Il deserto delle corse: il Borgo dei Motori, la Route 66, le montagne e il circuito della Coppa d'Oro
+  let s = `<defs>
+    <linearGradient id="cieloCars" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f28b52"/>
+      <stop offset=".55" stop-color="#f7bd78"/>
+      <stop offset="1" stop-color="#f5d69b"/>
+    </linearGradient>
+    <linearGradient id="desertoCars" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d98b4c"/>
+      <stop offset="1" stop-color="#8f472d"/>
+    </linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#cieloCars)"/>`;
+
+  // Sole del deserto
+  s += `<circle cx="1450" cy="210" r="110" fill="#ffe49a" opacity=".9"/>
+        <circle cx="1450" cy="210" r="155" fill="#ffe49a" opacity=".18"/>`;
+
+  // Montagne rocciose sullo sfondo
+  s += `<path d="M0,610 L180,390 L330,470 L520,250 L720,510 L900,340 L1100,520 L1320,300 L1510,470 L1700,320 L1800,410 L1800,850 L0,850Z" fill="#a95136"/>
+        <path d="M0,680 L260,490 L430,570 L650,390 L850,620 L1080,440 L1280,610 L1510,430 L1800,620 L1800,950 L0,950Z" fill="#c66b40"/>`;
+
+  // Prateria e terreno desertico
+  s += `<rect y="680" width="${W}" height="520" fill="url(#desertoCars)"/>`;
+  s += `<path d="M0,850 Q350,760 650,900 T1250,850 T1800,900 L1800,1200 L0,1200Z" fill="#c47a43"/>`;
+
+  // Nuvole
+  for (const [x, y, sc] of [[250,180,1],[700,130,.8],[1100,260,.7],[1700,180,.9]]) {
+    s += `<g transform="translate(${x} ${y}) scale(${sc})" fill="#fff0d6" opacity=".7">
+      <ellipse cx="0" cy="0" rx="70" ry="22"/>
+      <ellipse cx="-35" cy="-12" rx="35" ry="25"/>
+      <ellipse cx="25" cy="-18" rx="42" ry="30"/>
+    </g>`;
+  }
+
+  // Rocce e dettagli del deserto
+  for (let i=0;i<45;i++) {
+    const x=r()*W, y=750+r()*430;
+    s += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(8+r()*20)}" ry="${f(4+r()*9)}" fill="${["#8b4935","#a65c3b","#d3945b"][i%3]}" opacity=".8"/>`;
+  }
+
+  // Cactus
+  const cactus = (x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})" fill="#477447">
+    <rect x="-12" y="-100" width="24" height="100" rx="10"/>
+    <path d="M-12,-55 H-40 V-90 H-28 V-65 H-12Z"/>
+    <path d="M12,-35 H38 V-75 H26 V-45 H12Z"/>
+    <path d="M-40,-90 V-55 M26,-75 V-45" stroke="#477447" stroke-width="12" fill="none"/>
+  </g>`;
+  for (const [x,y,sc] of [[100,1080,1.1],[400,980,.8],[900,1120,1],[1500,1080,1.2],[1740,850,.8]]) {
+    s += cactus(x,y,sc);
+  }
+
+  // Il Borgo dei Motori: casette e negozi lungo la strada
+  const edificio = (x,y,w,h,col) => `<g>
+    <rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${col}" stroke="#693b2c" stroke-width="5"/>
+    <path d="M${x-12},${y-h} L${x+w/2},${y-h-45} L${x+w+12},${y-h}Z" fill="#a33c2c"/>
+    <rect x="${x+w*.15}" y="${y-h*.65}" width="${w*.22}" height="${h*.25}" fill="#9ed7df"/>
+    <rect x="${x+w*.62}" y="${y-h*.65}" width="${w*.22}" height="${h*.25}" fill="#9ed7df"/>
+    <rect x="${x+w*.42}" y="${y-45}" width="${w*.18}" height="45" fill="#5a3327"/>
+  </g>`;
+
+  s += edificio(100,1050,150,115,"#e8c28c");
+  s += edificio(270,1060,125,90,"#d7a16d");
+  s += edificio(440,1040,170,130,"#e0b47c");
+
+  // Insegna del Borgo dei Motori
+  s += `<g transform="translate(300 790)">
+    <rect x="-5" y="0" width="10" height="130" fill="#5b3528"/>
+    <path d="M-115,-60 L0,-92 L115,-60 L115,18 L-115,18Z" fill="#d53b2e" stroke="#fff0c8" stroke-width="7"/>
+    <text x="0" y="-24" text-anchor="middle" font-size="26" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="#fff0c8">BORGO DEI</text>
+    <text x="0" y="8" text-anchor="middle" font-size="28" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="#fff0c8">MOTORI</text>
+  </g>`;
+
+  // Officina e garage
+  s += `<g transform="translate(760 1000)">
+    <rect x="-110" y="-130" width="220" height="130" fill="#c5a16d" stroke="#653d2b" stroke-width="6"/>
+    <path d="M-130,-130 L0,-205 L130,-130Z" fill="#a83c2e"/>
+    <rect x="-65" y="-95" width="130" height="95" fill="#343a40"/>
+    <rect x="-48" y="-80" width="96" height="80" fill="#65717a"/>
+    <rect x="-100" y="-120" width="200" height="12" fill="#f3d16b"/>
+    <text x="0" y="-145" text-anchor="middle" font-size="26" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="#fff4d0">GARAGE</text>
+  </g>`;
+
+  // Route 66: strada che attraversa il deserto
+  const via = [[110,1160],[180,1030],[500,850],[850,980],[1200,780],[1500,650],[1050,250]];
+  s += `<path d="${curva(via)}" stroke="#473a34" stroke-width="100" fill="none" stroke-linecap="round"/>
+        <path d="${curva(via)}" stroke="#d6c6a5" stroke-width="88" fill="none" stroke-linecap="round"/>
+        <path d="${curva(via)}" stroke="#fff0c8" stroke-width="5" fill="none" stroke-dasharray="35 35"/>`;
+
+  // Cartello Route 66
+  s += `<g transform="translate(1080 1060)">
+    <rect x="-5" y="0" width="10" height="110" fill="#5a4030"/>
+    <path d="M-65,-72 H65 V-2 H-65Z" fill="#f3e5c4" stroke="#292929" stroke-width="5"/>
+    <text x="0" y="-12" text-anchor="middle" font-size="32" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="#222">66</text>
+    <text x="0" y="-50" text-anchor="middle" font-size="15" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="#222">ROUTE</text>
+  </g>`;
+
+  // Circuito della Coppa d'Oro
+  s += `<g transform="translate(1500 650)">
+    <ellipse cx="0" cy="0" rx="180" ry="90" fill="none" stroke="#333" stroke-width="32"/>
+    <ellipse cx="0" cy="0" rx="180" ry="90" fill="none" stroke="#f2e5c9" stroke-width="5" stroke-dasharray="18 15"/>
+    <rect x="-3" y="-150" width="6" height="110" fill="#333"/>
+    ${Array.from({ length: 12 }, (_, i) => `<rect x="${3 + (i % 4) * 14}" y="${-150 + Math.floor(i / 4) * 14}" width="14" height="14" fill="${(i + Math.floor(i / 4)) % 2 ? "#222" : "#fff"}"/>`).join("")}
+  </g>`;
+
+  // Tribuna dei campioni
+  s += `<g transform="translate(980 570)">
+    <rect x="-150" y="-60" width="300" height="100" fill="#5d4034"/>
+    ${Array.from({length:10},(_,i)=>`<rect x="${-135+i*29}" y="-45" width="20" height="25" fill="${i%2?"#f5d36b":"#e9e1d0"}"/>`).join("")}
+    <rect x="-160" y="-75" width="320" height="18" fill="#d53b32"/>
+    <text x="0" y="-85" text-anchor="middle" font-size="26" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="#fff0c8">COPPA D'ORO</text>
+  </g>`;
+
+  // Striscione a scacchi sopra la tribuna
+  s += `<g transform="translate(830 418)">${Array.from({ length: 22 }, (_, i) => `<rect x="${(i % 11) * 28}" y="${Math.floor(i / 11) * 14}" width="28" height="14" fill="${(i + Math.floor(i / 11)) % 2 ? "#222" : "#fff"}"/>`).join("")}</g>`;
+
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1817,7 +1943,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, spongebob, winx, ninjago, minecraft, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, spongebob, winx, ninjago, minecraft, cars, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1845,7 +1971,7 @@ const MappeStoria = (() => {
     // colore di base e colore delle nuvole per ogni capitolo
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
-      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"], ["#0a0818", "200,255,150"], ["#0e3a5a", "200,240,255"], ["#3a1a6a", "255,220,250"], ["#4a2a1a", "255,230,200"], ["#1a3a1a", "220,255,220"],
+      ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"], ["#0a0818", "200,255,150"], ["#0e3a5a", "200,240,255"], ["#3a1a6a", "255,220,250"], ["#4a2a1a", "255,230,200"], ["#1a3a1a", "220,255,220"], ["#3b2115", "255,190,120"],
       ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);

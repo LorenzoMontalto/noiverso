@@ -708,6 +708,24 @@ const STORIA = [
     ],
   },
   {
+    id: "c44", campo: "stadio", titolo: "Il mondo delle corse", serie: "cars", colore: "#e63946", simbolo: "🏁",
+    intro: "Un rombo di motori rompe il silenzio del deserto. Ti ritrovi al Borgo dei Motori, una cittadina dove tutti vivono per le corse. Tra circuiti, officine, autostrade e vecchi campioni, i tuoi amici sono diventati piloti leggendari. Ma per conquistare la Coppa d'Oro dovrai dimostrare di essere il più veloce di tutti.",
+    tappe: [
+      { titolo: "Borgo dei Motori", nemici: ["samupick", "giulight", "pipster", "auroray", "diegofumo"], liv: [1, 1], abilita: 0.9, monete: 350,
+        parla: "samupick", frase: "Benvenuto al Borgo dei Motori! Qui tutti sanno guidare. Ma non tutti sanno arrivare primi." },
+      { titolo: "L'officina dei campioni", nemici: ["mauriboss", "tizitank", "samupick", "pipster", "giulight"], liv: [1, 1], abilita: 0.92, monete: 360,
+        parla: "mauriboss", frase: "Puoi anche avere il motore più potente del mondo. Ma senza una buona messa a punto non vai da nessuna parte." },
+      { titolo: "La Route 66", nemici: ["vikyrush", "diegofumo", "auroray", "senesprint", "samupick"], liv: [1, 1], abilita: 0.93, monete: 370, bustina: "epica",
+        parla: "vikyrush", frase: "Questa strada è mia! Se vuoi superarmi, dovrai prima riuscire a vedermi." },
+      { titolo: "La corsa notturna", nemici: ["diegofumo", "senesprint", "tizitank", "vikyrush", "pipster"], liv: [1, 1], abilita: 0.94, monete: 380,
+        parla: "diegofumo", frase: "Di notte non conta quanto sei bello o quanto sei famoso. Conta solo chi vede il traguardo per primo." },
+      { titolo: "La semifinale della Coppa d'Oro", nemici: ["giulight", "auroray", "mauriboss", "ludorally", "senesprint"], liv: [1, 1], abilita: 0.95, monete: 390,
+        parla: "ludorally", frase: "Hai superato tutti gli altri. Ma qui corrono soltanto i migliori. E io non ho intenzione di arrivare secondo." },
+      { titolo: "Il Gran Premio finale", boss: true, nemici: ["lollostorm", "mauriboss", "ritruck", "tizitank", "samupick"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
+        parla: "lollostorm", frase: "Questa è la gara che tutti aspettavano. Cinque piloti, una sola coppa. Preparati, perché oggi non ti lascerò passare!", vittoria: "La bandiera a scacchi sventola e il pubblico esplode in un boato. Hai conquistato la Coppa d'Oro! I motori si spengono, ma mentre festeggi noti qualcosa sul podio: una vecchia mappa con un simbolo misterioso…" }
+    ],
+  },
+  {
     id: "c13", campo: "notte", titolo: "Lo specchio dei mondi", sottotitolo: "Multiverso", colore: "#c38bff", simbolo: "∞",
     intro: "Tocchi il mappamondo di vetro e la sua superficie si muove come acqua, sempre più grande. Ci entri e ti ritrovi nel Multiverso: ogni amico è lì in tutte le sue versioni, e insieme sono più forti.",
     tappe: [

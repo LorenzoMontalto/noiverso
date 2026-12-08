@@ -42,6 +42,7 @@ const SERIE = {
   winx: { nome: "Winx", colore: "#ff6ad8", simbolo: "🧚", desc: "Fate, cavalieri e stregoni in una scuola di magia sospesa tra le nuvole: ali di luce, incantesimi e spade di energia. E quando usano il loro colpo più forte, si trasformano." },
   ninjago: { nome: "Ninjago", colore: "#e8283e", simbolo: "⛩", desc: "Ninja degli elementi in una città di mattoncini: fuoco, acqua, terra, vento e serpenti che strisciano nell'ombra. E quando non combattono si allenano al monastero: le carte in panchina recuperano le forze." },
   minecraft: { nome: "Minecraft", colore: "#5aa83a", simbolo: "⛏", desc: "Un mondo fatto tutto di cubi: miniere, villaggi, mostri della notte e un drago su un'isola lontana. E più restano in campo, più si costruiscono l'armatura pezzo dopo pezzo." },
+  cars: { nome: "Cars", colore: "#ff6a1f", simbolo: "🏎", desc: "Macchine da corsa, fuoristrada e auto da città: i tuoi amici sono diventati veicoli che corrono a tutta velocità. E quando sono più veloci del nemico, i loro colpi fanno ancora più male." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1229,8 +1230,42 @@ const CARTE = [
     mosse: [m("Bancone", 0, 26), m("Affare Fatto", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Prezzi Folli", 5, 13, { colpi: 6 })] },
   { id: "vikyzombie", nome: "Vikyzombie", serie: "minecraft", rarita: "comune", stile: "VEL", ruolo: "assassino", frase: "La zombi sul carrello: capelli al vento, braccia tese e binari che vanno dritti verso di te. Non sa frenare, e nemmeno vuole.",
     mosse: [m("Carrello Lanciato", 0, 28), m("Giù nella Galleria", 2, 0, { eff: { tipo: "nebbia" } }), m("Binario Finale", 5, 76)] },
+  // ---------------- Cars (dic 2026, foto di Lorenzo) ----------------
+  // Comuni
+  { id: "alesspark", nome: "Alesspark", serie: "cars", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "La piccola scheggia gialla: city car compatta, occhiali da sole e riflessi da pilota professionista. Riesce a infilarsi dove nessun'altra macchina oserebbe passare.",
+    mosse: [m("Sorpasso Lampo", 0, 26), m("Parcheggio Impossibile", 2, 0, { eff: { tipo: "nebbia" } }), m("Slalom Urbano", 5, 76)] },
+  { id: "alicebrio", nome: "Alicebrio", serie: "cars", rarita: "comune", stile: "DIF", ruolo: "guaritore", frase: "L'eleganza senza tempo: roadster verde menta, interni raffinati e carrozzeria vintage. Sembra delicata, ma riesce sempre a rimettere in sesto la squadra.",
+    mosse: [m("Carezza Cromata", 0, 26), m("Pit Stop di Lusso", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Restauro Perfetto", 5, 76, { eff: { tipo: "cura", val: 30 } })] },
+  { id: "auroray", nome: "Auroray", serie: "cars", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "La regina del silenzio: automobile elettrica bianco perla, linee futuristiche e una carrozzeria praticamente impenetrabile. Non fa rumore, ma quando reagisce la senti eccome.",
+    mosse: [m("Impulso Silenzioso", 0, 26), m("Barriera Energetica", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Clacson Sonico", 5, 76)] },
+  { id: "ludorally", nome: "Ludorally", serie: "cars", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "Il re delle curve impossibili: auto da rally verde scuro, assetto rialzato e gomme da sterrato. La sua specialità è arrivare primo anche quando sbaglia strada.",
+    mosse: [m("Curva Assassina", 0, 26), m("Polvere negli Occhi", 2, 0, { eff: { tipo: "nebbia" } }), m("Rally Estremo", 5, 76)] },
+  // Rare
+  { id: "giulight", nome: "Giulight", serie: "cars", rarita: "rara", stile: "VEL", ruolo: "tiratore", frase: "La principessa della costa: cabriolet lilla perlato, cerchi argentati e un sorriso che conquista la strada. Elegante anche quando affronta una curva a tutta velocità.",
+    mosse: [m("Brezza Lilla", 0, 28, { penetra: 15 }), m("Curva di Seta", 2, 0, { eff: { tipo: "nebbia" } }), m("Luce al Traguardo", 5, 80, { penetra: 20 })] },
+  { id: "senesprint", nome: "Senèsprint", serie: "cars", rarita: "rara", stile: "FOR", ruolo: "stratega", frase: "La regina delle polemiche: coupé color ocra, carattere esplosivo e una risposta pronta per ogni avversario. Prima ti supera, poi ti spiega perché non te lo meritavi.",
+    mosse: [m("Clacson Furioso", 0, 28), m("Contestazione Ufficiale", 2, 0, { eff: { tipo: "stordisci", val: 25 } }), m("Ricorso Immediato", 5, 16, { colpi: 5 })] },
+  { id: "pipster", nome: "Pipster", serie: "cars", rarita: "rara", stile: "DIF", ruolo: "difensore", frase: "Il meccanico del caos: carro attrezzi grigio grafite, gru posteriore e attrezzi sempre pronti. Può recuperare qualsiasi veicolo, anche quelli che non vorrebbero essere recuperati.",
+    mosse: [m("Gancio d'Acciaio", 0, 28), m("Riparazione d'Emergenza", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Traino Devastante", 5, 80, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "samupick", nome: "Samupick", serie: "cars", rarita: "rara", stile: "FOR", ruolo: "picchiatore", frase: "Il fuoristrada senza limiti: pickup arancione, cassone strapieno e pneumatici pronti a divorare qualsiasi terreno. Se qualcosa gli sbarra la strada, la attraversa portandosela dietro.",
+    mosse: [m("Ariete Fuoristrada", 0, 28), m("Carico Esplosivo", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Carica del Deserto", 5, 80)] },
+  // Epiche
+  { id: "diegofumo", nome: "Diegofumo", serie: "cars", rarita: "epica", stile: "FOR", ruolo: "assassino", frase: "Il fantasma del drift: coupé rosso fuoco, spoiler enorme e pneumatici sempre sul punto di esplodere. Nessuno riesce a capire da dove arrivi, finché non vede il fumo.",
+    mosse: [m("Derapata Tagliente", 0, 30), m("Nuvola di Fumo", 2, 0, { eff: { tipo: "nebbia" } }), m("Drift Finale", 5, 90, { penetra: 15 })] },
+  { id: "vikyrush", nome: "Vikyrush", serie: "cars", rarita: "epica", stile: "VEL", ruolo: "tiratore", frase: "La diva della velocità: supercar fucsia metallizzata, linee affilate e riflessi neon. Non corre per vincere: corre per farsi guardare mentre vince.",
+    mosse: [m("Flash Magenta", 0, 30, { penetra: 15 }), m("Abbaglio Neon", 2, 0, { eff: { tipo: "nebbia" } }), m("Rush Stellare", 5, 88, { penetra: 20 })] },
+  { id: "tizitank", nome: "Tizitank", serie: "cars", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "La fortezza su quattro ruote: SUV verde acido, carrozzeria squadrata e pneumatici enormi. Può attraversare una montagna senza nemmeno accorgersene.",
+    mosse: [m("Pugno di Paraurti", 0, 30), m("Corazza da Montagna", 2, 0, { eff: { tipo: "scudo", val: 55 } }), m("Valanga di Metallo", 5, 88)] },
+  { id: "simonator", nome: "Simonator", serie: "cars", rarita: "epica", stile: "FOR", ruolo: "picchiatore", frase: "Il re dei motori: muscle car nera, cofano aggressivo e un motore sovralimentato che fa tremare l'asfalto. Non conosce mezze misure: accelera e colpisce.",
+    mosse: [m("Partenza Bruciante", 0, 30), m("Motore Sovralimentato", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Burnout Devastante", 5, 88)] },
+  // Leggendarie
+  { id: "mauriboss", nome: "Mauriboss", serie: "cars", rarita: "leggendaria", stile: "DIF", ruolo: "capo", frase: "Il boss della strada: limousine grafite, carrozzeria interminabile e dettagli cromati. Non ha bisogno di correre: quando arriva lui, il traffico si ferma.",
+    mosse: [m("Ordine del Boss", 0, 32), m("Blindatura di Lusso", 2, 0, { eff: { tipo: "scudo", val: 55 } }), m("Blocco del Traffico", 5, 94, { eff: { tipo: "stordisci", val: 35 } })] },
+  { id: "lollostorm", nome: "Lollostorm", serie: "cars", rarita: "leggendaria", stile: "VEL", ruolo: "assassino", frase: "Il temporale della pista: hypercar blu elettrico, aerodinamica estrema e una scia luminosa che taglia il circuito. Quando compare all'orizzonte, il traguardo è già suo.",
+    mosse: [m("Scatto Elettrico", 0, 34), m("Turbo Magnetico", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Tempesta Blu", 5, 96, { penetra: 15 })] },
+  { id: "ritruck", nome: "Ritruck", serie: "cars", rarita: "leggendaria", stile: "FOR", ruolo: "tank", frase: "Il colosso delle demolizioni: quattro ruote gigantesche, sospensioni mostruose e una carrozzeria che sembra impossibile da scalfire. Quando entra nell'arena, gli altri veicoli cercano subito una via di fuga.",
+    mosse: [m("Schianto Titanico", 0, 34), m("Sospensioni Rinforzate", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Demolizione Totale", 5, 96)] },
 ];
-
 
 // Chi è la persona dietro ogni carta (dedotto dai nomi delle carte).
 // Regola: ogni persona ha al massimo UNA carta leggendaria (o ultra) per serie (può averne in più serie).
@@ -1349,6 +1384,10 @@ const PERSONE = {
   // Minecraft
   maurigolem: "Maurizio", pipblaze: "Pips", giulipper: "Giulia", simender: "Simone", seneleton: "Senè", lollother: "Lorenzo", alicex: "Alice",
   ludobrine: "Ludovico", diegozombie: "Diego", tiziglin: "Tiziano", ritwitch: "Rita", samve: "Samuele", alessay: "Alessia", aurorillager: "Aurora", vikyzombie: "Viky",
+  // Cars
+  ritruck: "Rita", simonator: "Simone" , samupick: "Samuele", senesprint: "Senè", diegofumo: "Diego", mauriboss: "Maurizio", tizitank: "Tiziano",
+  alicebrio: "Alice", auroray: "Aurora", pipster: "Pips", lollostorm: "Lorenzo", alesspark: "Alessia", ludorally: "Ludovico", vikyrush: "Viky", giulight: "Giulia",
+
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
 
@@ -1363,7 +1402,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon", "maurigolem"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon", "maurigolem","lollostorm"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, img: c.img, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {

@@ -282,6 +282,232 @@ const Scena3D = (() => {
   }
 
   // ---------------- Base comune: renderer, animazioni, particelle ----------------
+  // ============================================================
+  //  EFFETTI NUOVI (dic 2026): bagliore, particelle sulla scheda grafica, fulmini, raggi, fuoco, cura, esplosioni.
+  //  Tutto disegnato con il codice (shader): niente immagini da fuori.
+  //  - Bagliore (bloom): la scena si disegna in una texture; le parti più luminose si sfocano a più risoluzioni e si
+  //    sommano sopra. È quello che fa "brillare" fuoco, fulmini ed energia.
+  //  - Particelle: un'unica geometria con migliaia di quadratini; posizione, colore e vita le calcola la scheda grafica
+  //    (vertex shader) dal momento in cui nascono: il processore scrive solo i dati di partenza.
+  // ============================================================
+  const QUAD = new T.PlaneGeometry(1, 1); tieni(QUAD);
+  const VS_SCHERMO = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }";
+  const GL_RUMORE = `
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float rumore(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+
+  class Bagliore {
+    constructor(r) {
+      this.r = r; this.forza = .9; this.aberr = 0; this.lampo = 0;
+      const gl2 = r.capabilities.isWebGL2, ext = n => { try { return !!r.extensions.get(n); } catch (e) { return false; } };
+      this.hdr = gl2 ? (ext("EXT_color_buffer_float") || ext("EXT_color_buffer_half_float")) : (ext("OES_texture_half_float") && ext("EXT_color_buffer_half_float"));
+      const tipo = this.hdr ? T.HalfFloatType : T.UnsignedByteType;
+      const opz = { type: tipo, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false };
+      this.scena = (gl2 && this.hdr && T.WebGLMultisampleRenderTarget && imp.qualita === "alta") ? new T.WebGLMultisampleRenderTarget(4, 4, { type: tipo, format: T.RGBAFormat }) : new T.WebGLRenderTarget(4, 4, { type: tipo, format: T.RGBAFormat });
+      if (this.scena.samples !== undefined) this.scena.samples = 4;
+      this.livelli = imp.qualita === "alta" ? 5 : 4;
+      this.giu = []; this.su = [];
+      for (let i = 0; i < this.livelli; i++) { this.giu.push(new T.WebGLRenderTarget(4, 4, opz)); this.su.push(new T.WebGLRenderTarget(4, 4, opz)); }
+      const mat = (fs, u) => new T.ShaderMaterial({ vertexShader: VS_SCHERMO, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+      this.mSoglia = mat(`uniform sampler2D tMappa; uniform vec2 uTexel; uniform float uSoglia; uniform float uScala; varying vec2 vUv;
+        void main(){ vec3 c = (texture2D(tMappa, vUv + uTexel * vec2(-.5,-.5)).rgb + texture2D(tMappa, vUv + uTexel * vec2(.5,-.5)).rgb
+          + texture2D(tMappa, vUv + uTexel * vec2(-.5,.5)).rgb + texture2D(tMappa, vUv + uTexel * vec2(.5,.5)).rgb) * .25;
+          c = clamp(c, 0.0, 48.0);   // niente valori infiniti: rovinerebbero tutto il bagliore
+          float l = max(c.r, max(c.g, c.b)); float m = max(0.0, l - uSoglia); m = m * m / (m + .25);
+          gl_FragColor = vec4(c * (m / max(l, 1e-4)) * uScala, 1.0); }`, { tMappa: { value: null }, uTexel: { value: new T.Vector2() }, uSoglia: { value: this.hdr ? 1.0 : .72 }, uScala: { value: this.hdr ? 1 : 2.5 } });
+      this.mGiu = mat(`uniform sampler2D tMappa; uniform vec2 uTexel; varying vec2 vUv;
+        void main(){ vec3 s = texture2D(tMappa, vUv).rgb * 4.0;
+          s += texture2D(tMappa, vUv + uTexel * vec2(-1.0,-1.0)).rgb + texture2D(tMappa, vUv + uTexel * vec2(1.0,-1.0)).rgb;
+          s += texture2D(tMappa, vUv + uTexel * vec2(-1.0,1.0)).rgb + texture2D(tMappa, vUv + uTexel * vec2(1.0,1.0)).rgb;
+          gl_FragColor = vec4(s / 8.0, 1.0); }`, { tMappa: { value: null }, uTexel: { value: new T.Vector2() } });
+      this.mSu = mat(`uniform sampler2D tMappa; uniform sampler2D tAlto; uniform vec2 uTexel; varying vec2 vUv;
+        void main(){ vec3 s = texture2D(tMappa, vUv + uTexel * vec2(-2.0, 0.0)).rgb + texture2D(tMappa, vUv + uTexel * vec2(2.0, 0.0)).rgb;
+          s += texture2D(tMappa, vUv + uTexel * vec2(0.0, -2.0)).rgb + texture2D(tMappa, vUv + uTexel * vec2(0.0, 2.0)).rgb;
+          s += (texture2D(tMappa, vUv + uTexel * vec2(-1.0,-1.0)).rgb + texture2D(tMappa, vUv + uTexel * vec2(1.0,-1.0)).rgb
+            + texture2D(tMappa, vUv + uTexel * vec2(-1.0,1.0)).rgb + texture2D(tMappa, vUv + uTexel * vec2(1.0,1.0)).rgb) * 2.0;
+          gl_FragColor = vec4(s / 12.0 + texture2D(tAlto, vUv).rgb, 1.0); }`, { tMappa: { value: null }, tAlto: { value: null }, uTexel: { value: new T.Vector2() } });
+      this.mFinale = mat(`uniform sampler2D tScena; uniform sampler2D tBagliore; uniform float uForza; uniform float uAberr; uniform float uLampo; varying vec2 vUv;
+        vec3 comprimi(vec3 c){ return mix(c, 1.0 - (1.0 - .82) * exp(-(c - .82) / (1.0 - .82)), step(.82, c)); }
+        vec3 inSRGB(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(pow(c, vec3(.41666)) * 1.055 - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308)))); }
+        void main(){
+          vec4 s = texture2D(tScena, vUv);
+          if (uAberr > 0.0) { vec2 d = (vUv - .5) * uAberr; s.r = texture2D(tScena, vUv + d).r; s.b = texture2D(tScena, vUv - d).b; }
+          vec3 b = texture2D(tBagliore, vUv).rgb * uForza;
+          vec3 c = comprimi(s.rgb + b) + uLampo;
+          float a = max(s.a, clamp(max(b.r, max(b.g, b.b)) + uLampo, 0.0, 1.0));
+          gl_FragColor = vec4(inSRGB(c), a); }`, { tScena: { value: null }, tBagliore: { value: null }, uForza: { value: 1 }, uAberr: { value: 0 }, uLampo: { value: 0 } });
+      this.quad = new T.Mesh(QUAD, this.mFinale); this.quad.frustumCulled = false;
+      this.scenaQ = new T.Scene(); this.scenaQ.add(this.quad);
+      this.camQ = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      this._dim = new T.Vector2();
+    }
+    _passo(m, dest) { this.quad.material = m; this.r.setRenderTarget(dest); this.r.render(this.scenaQ, this.camQ); }
+    render(scena, cam) {
+      const r = this.r, d = r.getDrawingBufferSize(this._dim);
+      if (this.scena.width !== d.x || this.scena.height !== d.y) {
+        this.scena.setSize(d.x, d.y);
+        let w = d.x, h = d.y;
+        for (let i = 0; i < this.livelli; i++) { w = Math.max(2, Math.round(w / 2)); h = Math.max(2, Math.round(h / 2)); this.giu[i].setSize(w, h); this.su[i].setSize(w, h); }
+      }
+      r.setRenderTarget(this.scena); r.clear(); r.render(scena, cam);
+      const tx = rt => new T.Vector2(1 / rt.width, 1 / rt.height);
+      this.mSoglia.uniforms.tMappa.value = this.scena.texture; this.mSoglia.uniforms.uTexel.value = tx(this.scena);
+      this._passo(this.mSoglia, this.giu[0]);
+      for (let i = 1; i < this.livelli; i++) { this.mGiu.uniforms.tMappa.value = this.giu[i - 1].texture; this.mGiu.uniforms.uTexel.value = tx(this.giu[i - 1]); this._passo(this.mGiu, this.giu[i]); }
+      let basso = this.giu[this.livelli - 1];
+      for (let i = this.livelli - 2; i >= 0; i--) {
+        this.mSu.uniforms.tMappa.value = basso.texture; this.mSu.uniforms.tAlto.value = this.giu[i].texture; this.mSu.uniforms.uTexel.value = tx(basso);
+        this._passo(this.mSu, this.su[i]); basso = this.su[i];
+      }
+      const u = this.mFinale.uniforms;
+      u.tScena.value = this.scena.texture; u.tBagliore.value = basso.texture; u.uForza.value = this.forza; u.uAberr.value = this.aberr; u.uLampo.value = this.lampo;
+      this._passo(this.mFinale, null);
+    }
+    distruggi() { [this.scena, ...this.giu, ...this.su].forEach(t => t.dispose()); [this.mSoglia, this.mGiu, this.mSu, this.mFinale].forEach(m => m.dispose()); }
+  }
+
+  // Particelle: tipo 0 bagliore, 1 scintilla (allungata nel verso in cui vola), 2 fumo, 3 fiamma, 4 brace
+  const P_TIPI = { bagliore: 0, scintilla: 1, fumo: 2, fiamma: 3, brace: 4 };
+  const VS_PART = `attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aCol; attribute vec4 aVita; attribute vec4 aFis;
+    uniform float uT; varying vec2 vUv; varying vec4 vCol; varying float vK; varying float vTipo; varying float vSeme;
+    void main(){
+      float t = uT - aVita.x; float k = t / max(aVita.y, 1e-4);
+      vUv = uv; vTipo = aVita.w; vSeme = aFis.w; vK = k; vCol = aCol;
+      if (k < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+      float att = aFis.y, f = att > .001 ? (1.0 - exp(-att * t)) / att : t;
+      vec3 p = aPos + aVel * f - vec3(0.0, .5 * aFis.x * t * t, 0.0);
+      vec3 v = aVel * exp(-att * t) - vec3(0.0, aFis.x * t, 0.0);
+      if (aVita.w > 1.5 && aVita.w < 3.5) { p.x += sin(t * 6.0 + aFis.w * 31.0) * .08 * t; p.z += cos(t * 5.0 + aFis.w * 17.0) * .06 * t; }
+      float dim = aVita.z * mix(1.0, aFis.z, k);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      vec2 c = position.xy;
+      if (aVita.w > .5 && aVita.w < 1.5) {
+        vec2 d = (modelViewMatrix * vec4(v, 0.0)).xy; float lv = length(d);
+        vec2 dir = lv > 1e-4 ? d / lv : vec2(1.0, 0.0), n = vec2(-dir.y, dir.x);
+        mv.xy += dir * c.x * (dim + lv * .045) + n * c.y * dim * .28;
+      } else {
+        float a = aFis.w * 6.2831 + t * (aFis.w - .5) * 2.5;
+        mv.xy += vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a)) * dim;
+      }
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const FS_PART = `uniform float uAdd; varying vec2 vUv; varying vec4 vCol; varying float vK; varying float vTipo; varying float vSeme;
+    ${GL_RUMORE}
+    void main(){
+      vec2 q = vUv - .5; float d = length(q) * 2.0, a, vi = clamp(1.0 - vK, 0.0, 1.0); vec3 col = vCol.rgb;
+      if (vTipo < .5) { a = (exp(-d * d * 5.0) * .7 + exp(-d * d * 28.0)) * vi * vi * smoothstep(0.0, .06, vK + .001); }
+      else if (vTipo < 1.5) { a = exp(-q.x * q.x * 7.0 - q.y * q.y * 26.0) * vi; col = mix(col, vec3(1.0), exp(-q.y * q.y * 120.0) * .7); }
+      else if (vTipo < 2.5) { float n = rumore(q * 3.5 + vSeme * 13.0 + vK * 1.5); a = smoothstep(1.0, .15, d + (n - .5) * .5) * sin(vK * 3.1416) * .5; }
+      else if (vTipo < 3.5) { float n = rumore(q * 4.5 + vec2(vSeme * 9.0, -vK * 3.0));
+        a = smoothstep(1.0, 0.0, d + (n - .5) * .7) * pow(vi, .6);
+        col = mix(mix(vec3(1.0, .96, .82), col, smoothstep(0.0, .3, vK)), vec3(.45, .06, .02), smoothstep(.3, 1.0, vK)); }
+      else { a = exp(-d * d * 9.0) * (.55 + .45 * sin(vK * 70.0 + vSeme * 40.0)) * vi; }
+      if (a < .004) discard;
+      if (uAdd > .5) gl_FragColor = vec4(col * a * vCol.a, 0.0); else gl_FragColor = vec4(col * vCol.a, a);
+    }`;
+  class Particelle {
+    constructor(scena, n, additive) {
+      this.n = n; this.i = 0; this.t = 0; this.min = Infinity; this.max = -1;
+      const g = new T.InstancedBufferGeometry();
+      g.index = QUAD.index; g.attributes.position = QUAD.attributes.position; g.attributes.uv = QUAD.attributes.uv;
+      const att = (nome, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(nome, a); return a; };
+      this.aPos = att("aPos", 3); this.aVel = att("aVel", 3); this.aCol = att("aCol", 4); this.aVita = att("aVita", 4); this.aFis = att("aFis", 4);
+      for (let k = 0; k < n; k++) this.aVita.array[k * 4 + 1] = -1;   // tutte "morte"
+      g.instanceCount = n;
+      this.m = new T.ShaderMaterial({ vertexShader: VS_PART, fragmentShader: FS_PART, uniforms: { uT: { value: 0 }, uAdd: { value: additive ? 1 : 0 } },
+        transparent: true, depthWrite: false, blending: additive ? T.CustomBlending : T.NormalBlending });
+      if (additive) { this.m.blendSrc = T.OneFactor; this.m.blendDst = T.OneFactor; this.m.blendSrcAlpha = T.ZeroFactor; this.m.blendDstAlpha = T.OneFactor; }
+      this.mesh = new T.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = additive ? 6 : 5;
+      tieni(this.mesh); tieni(g); tieni(this.m);
+      scena.add(this.mesh);
+    }
+    // una particella: p posizione, v velocità, col colore (hex), I intensità (>1 = brilla col bagliore), vita in secondi
+    emetti(p, v, { col = 0xffffff, I = 1, vita = .8, dim = .1, tipo = 0, g = 0, att = 0, cresce = 1, ritardo = 0 } = {}) {
+      const k = this.i; this.i = (this.i + 1) % this.n;
+      const c = _col.setHex(col);
+      this.aPos.array.set([p.x, p.y, p.z], k * 3); this.aVel.array.set([v.x, v.y, v.z], k * 3);
+      this.aCol.array.set([c.r, c.g, c.b, I], k * 4);
+      this.aVita.array.set([this.t + ritardo, vita, dim, typeof tipo === "string" ? P_TIPI[tipo] : tipo], k * 4);
+      this.aFis.array.set([g, att, cresce, Math.random()], k * 4);
+      this.min = Math.min(this.min, k); this.max = Math.max(this.max, k);
+    }
+    aggiorna(dt) {
+      this.t += dt; this.m.uniforms.uT.value = this.t;
+      if (this.max < 0) return;
+      for (const a of [this.aPos, this.aVel, this.aCol, this.aVita, this.aFis]) { a.updateRange.offset = this.min * a.itemSize; a.updateRange.count = (this.max - this.min + 1) * a.itemSize; a.needsUpdate = true; }
+      this.min = Infinity; this.max = -1;
+    }
+  }
+  const _col = new T.Color();
+
+  // Nastro sempre rivolto alla telecamera lungo una linea spezzata (fulmini, raggi): uv.x lungo, uv.y attraverso
+  function nastro(punti, largh, cam, geo) {
+    const n = punti.length, pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = [];
+    const tan = new T.Vector3(), verso = new T.Vector3(), lato = new T.Vector3();
+    for (let i = 0; i < n; i++) {
+      const p = punti[i], a = punti[Math.max(0, i - 1)], b = punti[Math.min(n - 1, i + 1)];
+      tan.subVectors(b, a).normalize(); verso.subVectors(cam.position, p).normalize();
+      lato.crossVectors(tan, verso).normalize().multiplyScalar(typeof largh === "function" ? largh(i / (n - 1)) : largh);
+      pos.set([p.x + lato.x, p.y + lato.y, p.z + lato.z, p.x - lato.x, p.y - lato.y, p.z - lato.z], i * 6);
+      uv.set([i / (n - 1), 0, i / (n - 1), 1], i * 4);
+      if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    geo = geo || new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3)); geo.setAttribute("uv", new T.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    return geo;
+  }
+  const FS_NASTRO = `uniform vec3 uCol; uniform float uI; uniform float uT; uniform float uRumore; varying vec2 vUv;
+    ${GL_RUMORE}
+    void main(){
+      float y = vUv.y * 2.0 - 1.0, n = uRumore > 0.0 ? rumore(vec2(vUv.x * 14.0 - uT * 9.0, y * 2.0)) : .5;
+      float nucleo = exp(-y * y * 26.0), alone = exp(-abs(y) * 3.2) * (.55 + uRumore * (n - .5) * 1.4);
+      float bordi = smoothstep(0.0, .04, vUv.x) * smoothstep(1.0, .96, vUv.x);
+      vec3 c = (uCol * alone * 1.3 + vec3(1.0) * nucleo * 1.6) * uI * bordi;
+      gl_FragColor = vec4(c, 0.0);
+    }`;
+  const VS_UV = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+  function matNastro(colore, I = 2, rumore = 0) {
+    const m = new T.ShaderMaterial({ vertexShader: VS_UV, fragmentShader: FS_NASTRO, uniforms: { uCol: { value: new T.Color(colore) }, uI: { value: I }, uT: { value: 0 }, uRumore: { value: rumore } },
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending });
+    m.blendSrc = T.OneFactor; m.blendDst = T.OneFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor;
+    return m;
+  }
+  // linea spezzata di un fulmine: si divide a metà più volte spostando il punto di mezzo (più corto il pezzo, meno si sposta)
+  function spezzata(a, b, livelli = 5, forza = .5) {
+    let punti = [a.clone(), b.clone()];
+    let ampiezza = a.distanceTo(b) * forza * .5;
+    for (let l = 0; l < livelli; l++) {
+      const nuovi = [punti[0]];
+      for (let i = 0; i < punti.length - 1; i++) {
+        const m = punti[i].clone().lerp(punti[i + 1], .5);
+        m.add(new T.Vector3((Math.random() - .5) * ampiezza, (Math.random() - .5) * ampiezza * .7, (Math.random() - .5) * ampiezza * .5));
+        nuovi.push(m, punti[i + 1]);
+      }
+      punti = nuovi; ampiezza *= .52;
+    }
+    return punti;
+  }
+  // anello o guscio che si allarga (onda d'urto)
+  const FS_ANELLO = `uniform vec3 uCol; uniform float uK; uniform float uI; varying vec2 vUv;
+    void main(){ float r = length(vUv - .5) * 2.0, d1 = (r - uK) * (9.0 + uK * 4.0), d2 = (r - uK) * 30.0, banda = exp(-d1 * d1) + exp(-d2 * d2) * .8;
+      gl_FragColor = vec4(uCol * banda * uI * (1.0 - uK), 0.0); }`;
+  const FS_GUSCIO = `uniform vec3 uCol; uniform float uK; uniform float uI; varying vec3 vN; varying vec3 vV;
+    void main(){ float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.5); gl_FragColor = vec4(uCol * f * uI * (1.0 - uK) * (1.0 - uK), 0.0); }`;
+  const VS_FRESNEL = "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }";
+  function matAdditivo(vs, fs, u) {
+    const m = new T.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending });
+    m.blendSrc = T.OneFactor; m.blendDst = T.OneFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor;
+    return m;
+  }
+  // colonna di luce morbida (cura, energia): sfuma verso l'alto e ha delle bande che salgono
+  const FS_COLONNA = `uniform vec3 uCol; uniform float uI; uniform float uT; varying vec2 vUv;
+    void main(){ float su = clamp(1.0 - vUv.y, 0.0, 1.0), bande = .6 + .4 * sin(vUv.y * 22.0 - uT * 9.0 + vUv.x * 6.2831 * 3.0);
+      gl_FragColor = vec4(uCol * pow(clamp(su, 0.0, 1.0), 1.6) * bande * uI, 0.0); }`;
+  const casuale = (a, b) => a + Math.random() * (b - a);
+  const sfera = s => { const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1); return new T.Vector3(Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s, Math.sin(b) * Math.sin(a) * s); };
+  const piuChiaro = (c, k) => _col.setHex(c).lerp(new T.Color(0xffffff), k).getHex();
+
   class Base {
     constructor(contenitore) {
       this.box = contenitore;
@@ -374,6 +600,14 @@ const Scena3D = (() => {
           this._fps = { t: 0, n: 0 };
         }
       }
+      // fermo (hit-stop): per qualche centesimo di secondo animazioni e particelle restano immobili; poi riprendono da dove erano
+      if (this._fermoFino) {
+        if (ora < this._fermoFino) { this._disegna(); return; }
+        const fine = this._fermoFino, ini = this._fermoInizio; this._fermoFino = 0;
+        this.tween.forEach(tw => { tw.inizio += Math.max(0, fine - Math.max(tw.inizio, ini)); });
+      }
+      if (this.px) { this.px.luce.aggiorna(dt); this.px.fumo.aggiorna(dt); }
+      if (this.bagliore) { this.bagliore.aberr *= Math.pow(.004, dt); this.bagliore.lampo *= Math.pow(.0005, dt); if (this.bagliore.aberr < 1e-4) this.bagliore.aberr = 0; if (this.bagliore.lampo < .002) this.bagliore.lampo = 0; }
       this.tween = this.tween.filter(tw => {
         const t = Math.min(1, (ora - tw.inizio) / tw.durata);
         tw.fn(tw.ease(t), t);
@@ -403,11 +637,19 @@ const Scena3D = (() => {
         }
         this.cam.lookAt(this.guarda);
       }
+      this._disegna();
+    }
+    _disegna() {
+      if (this.bagliore && this.bagliore.on) {
+        try { this.bagliore.render(this.scena, this.cam); return; }
+        catch (e) { console.warn("bagliore spento", e); this.bagliore.on = false; this.r.setRenderTarget(null); }
+      }
       this.r.render(this.scena, this.cam);
     }
     distruggi() {
       this.vivo = false;
       this._ro.disconnect();
+      if (this.bagliore) this.bagliore.distruggi();
       this.scena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
       this.r.dispose();
       if (this.r.forceContextLoss) this.r.forceContextLoss();
@@ -648,6 +890,181 @@ const Scena3D = (() => {
       return u;
     }
     _barra(u) { this._targa(u); }
+    // ================= EFFETTI NUOVI (dic 2026) =================
+    // Si accendono con attivaNuovi(true): bagliore (se la qualità non è "bassa") e particelle sulla scheda grafica.
+    attivaNuovi(on = true, bagliore = imp.qualita !== "bassa") {
+      if (on && !this.px) {
+        const n = imp.qualita === "alta" ? 6000 : imp.qualita === "media" ? 3000 : 1200;
+        this.px = { luce: new Particelle(this.scena, n, true), fumo: new Particelle(this.scena, Math.round(n / 4), false) };
+      }
+      if (on && bagliore && !this.bagliore) { try { this.bagliore = new Bagliore(this.r); } catch (e) { this.bagliore = null; } }
+      if (this.bagliore) this.bagliore.on = on && bagliore;
+      this.nuovi = on;
+    }
+    // ferma tutto per un attimo (hit-stop): fa sentire il colpo
+    fermo(ms = 70) { if (ridotto) return; const ora = performance.now(); if (!this._fermoFino) this._fermoInizio = ora; this._fermoFino = Math.max(this._fermoFino || 0, ora + ms); }
+    _sfx(aberr = 0, lampo = 0) { if (!this.bagliore) return; this.bagliore.aberr = Math.max(this.bagliore.aberr, aberr); this.bagliore.lampo = Math.max(this.bagliore.lampo, lampo); }
+    _luce(pos, colore, forza = 8, dur = 450) {
+      const L = new T.PointLight(colore, forza, 7, 2); L.position.copy(pos); this.scena.add(L);
+      return this.anima(dur, t => { L.intensity = forza * (1 - t) * (1 - t); }, easing.lin).then(() => this.scena.remove(L));
+    }
+    // ---- esplosione: lampo, palla di fuoco, scintille, fumo, onda d'urto, luce ----
+    nEsplosione(pos, colore = 0xff7a45, forza = 1, { fumo = true, fermo = true } = {}) {
+      const P = this.px; if (!P) return this.esplosione(pos, colore, 40);
+      const q = imp.qualita === "bassa" ? .45 : imp.qualita === "media" ? .75 : 1, f = forza;
+      if (fermo && f >= .8) this.fermo(55 + 35 * f);
+      this.scossa = Math.max(this.scossa, .12 * f + .05);
+      this._sfx(.006 * f, .08 * f);
+      P.luce.emetti(pos, V(0, 0, 0), { col: 0xffffff, I: 3.2, vita: .18, dim: 1.6 * f, tipo: "bagliore" });
+      P.luce.emetti(pos, V(0, 0, 0), { col: colore, I: 2.2, vita: .42, dim: 2.6 * f, tipo: "bagliore", cresce: 1.4 });
+      for (let i = 0; i < 26 * f * q; i++) P.luce.emetti(pos.clone().add(sfera(.15)), sfera(casuale(1.2, 3.2) * f), { col: colore, I: 2.4, vita: casuale(.35, .7), dim: casuale(.28, .5) * f, tipo: "fiamma", att: 4, cresce: 1.8, g: -.6 });
+      for (let i = 0; i < 46 * f * q; i++) { const v = sfera(casuale(4, 9) * f); v.y = Math.abs(v.y) * .8 + 1; P.luce.emetti(pos, v, { col: piuChiaro(colore, .55), I: 3, vita: casuale(.3, .8), dim: casuale(.05, .09), tipo: "scintilla", g: 9, att: 1.2 }); }
+      for (let i = 0; i < 14 * f * q; i++) P.luce.emetti(pos, sfera(casuale(.5, 1.8)).add(V(0, 1.2, 0)), { col: 0xffb35a, I: 2.2, vita: casuale(.9, 1.6), dim: .045, tipo: "brace", g: 1.2, att: 1.4 });
+      if (fumo) for (let i = 0; i < 12 * f * q; i++) P.fumo.emetti(pos.clone().add(sfera(.25)), sfera(casuale(.4, 1.1) * f).add(V(0, .7, 0)), { col: 0x2a2224, I: 1, vita: casuale(1.1, 1.9), dim: casuale(.5, .8) * f, tipo: "fumo", att: 2.2, cresce: 2.6, g: -.25, ritardo: .08 });
+      this.nOnda(V(pos.x, .04, pos.z), colore, 2.6 * f);
+      this.nGuscio(pos, colore, 1.5 * f);
+      this._luce(pos, colore, 10 * f, 500);
+      return this.attendi(120);
+    }
+    nOnda(pos, colore, raggio = 2.5, dur = 650) {
+      const m = matAdditivo(VS_UV, FS_ANELLO, { uCol: { value: new T.Color(colore) }, uK: { value: 0 }, uI: { value: 2.2 } });
+      const a = new T.Mesh(new T.PlaneGeometry(raggio * 2, raggio * 2), m); a.rotation.x = -Math.PI / 2; a.position.copy(pos); a.renderOrder = 4; this.scena.add(a);
+      return this.anima(dur, t => { m.uniforms.uK.value = t; }, easing.out).then(() => this.scena.remove(a));
+    }
+    nGuscio(pos, colore, raggio = 1.4, dur = 420) {
+      const m = matAdditivo(VS_FRESNEL, FS_GUSCIO, { uCol: { value: new T.Color(colore) }, uK: { value: 0 }, uI: { value: 2.4 } });
+      const s = new T.Mesh(new T.SphereGeometry(1, 32, 16), m); s.position.copy(pos); this.scena.add(s);
+      return this.anima(dur, t => { m.uniforms.uK.value = t; s.scale.setScalar(.15 + t * raggio); }, easing.out).then(() => this.scena.remove(s));
+    }
+    // ---- fuoco: fiamme che salgono, braci e fumo; "getto" = fiamme che volano verso il bersaglio ----
+    nFuoco(pos, { colore = 0xff6a1a, dur = 900, larg = .35, forza = 1 } = {}) {
+      const P = this.px; if (!P) return this.esplosione(pos, colore, 30, { su: 2, gravita: -.5 });
+      const q = imp.qualita === "bassa" ? .4 : imp.qualita === "media" ? .7 : 1;
+      const L = new T.PointLight(colore, 0, 6, 2); L.position.copy(pos).add(V(0, .5, 0)); this.scena.add(L);
+      let acc = 0;
+      return this.anima(dur, (t, raw) => {
+        L.intensity = (4 + Math.random() * 2.5) * Math.sin(raw * Math.PI) * forza;
+        acc += 3.2 * q * forza;
+        for (; acc >= 1; acc--) {
+          const r = Math.sqrt(Math.random()) * larg, a = Math.random() * 6.283, p = pos.clone().add(V(Math.cos(a) * r, -.35 + Math.random() * .1, Math.sin(a) * r * .6));
+          P.luce.emetti(p, V((Math.random() - .5) * .3, casuale(.8, 1.6), (Math.random() - .5) * .2), { col: colore, I: 2.3, vita: casuale(.45, .85), dim: casuale(.22, .38) * (1 - r / larg * .5), tipo: "fiamma", g: -1.2, att: .9, cresce: .25 });
+          if (Math.random() < .25) P.luce.emetti(p, V((Math.random() - .5) * 1.2, casuale(1.4, 2.8), (Math.random() - .5) * .8), { col: 0xffc060, I: 2.4, vita: casuale(.8, 1.4), dim: .04, tipo: "brace", g: -.3, att: .6 });
+          if (Math.random() < .12) P.fumo.emetti(p.clone().add(V(0, .9, 0)), V((Math.random() - .5) * .3, casuale(.6, 1), 0), { col: 0x2a2020, vita: casuale(1, 1.6), dim: .35, tipo: "fumo", cresce: 2.8, att: .8 });
+        }
+      }, easing.lin).then(() => this.scena.remove(L));
+    }
+    async nGetto(da, a, { colore = 0xff6a1a, dur = 800 } = {}) {
+      const P = this.px; if (!P) return this.getto(da, a, { colore, dur });
+      const q = imp.qualita === "bassa" ? .4 : imp.qualita === "media" ? .7 : 1;
+      const dir = a.clone().sub(da), lung = dir.length(); dir.normalize();
+      const L = new T.PointLight(colore, 0, 6, 2); this.scena.add(L);
+      let acc = 0, colpito = false;
+      await this.anima(dur, (t, raw) => {
+        L.position.copy(da).lerp(a, .5); L.intensity = 5 * Math.sin(raw * Math.PI);
+        acc += 5 * q;
+        for (; acc >= 1; acc--) {
+          const v = dir.clone().multiplyScalar(lung * casuale(1.6, 2.3)).add(V((Math.random() - .5) * .9, (Math.random() - .3) * .7, (Math.random() - .5) * .6));
+          P.luce.emetti(da.clone().add(sfera(.08)), v, { col: colore, I: 2.4, vita: casuale(.45, .6), dim: casuale(.16, .26), tipo: "fiamma", att: 1.4, cresce: 2.6, g: -.4 });
+          if (Math.random() < .3) P.luce.emetti(da, v.clone().multiplyScalar(1.2), { col: 0xffd27a, I: 3, vita: .4, dim: .05, tipo: "scintilla", att: .8 });
+        }
+        if (!colpito && raw > .45) { colpito = true; this.nFuoco(a.clone(), { colore, dur: dur * .9, larg: .45, forza: .8 }); }
+      }, easing.lin);
+      this.scena.remove(L);
+    }
+    // ---- fulmine: linea spezzata con rami, nucleo bianco e alone colorato; lampeggia più volte ----
+    async nFulmine(da, a, { colore = 0x8fd0ff, volte = 3, spessore = 1, rami = 3 } = {}) {
+      if (!this.px) return this.fulmine(da, a, { colore, volte });
+      const m = matNastro(colore, 2.6), mR = matNastro(colore, 1.8);
+      for (let v = 0; v < volte; v++) {
+        const g = new T.Group(), punti = spezzata(da, a, 5, .45);
+        g.add(new T.Mesh(nastro(punti, s => .09 * spessore * (1 - s * .35), this.cam), m));
+        for (let r = 0; r < rami; r++) {
+          const i = 4 + Math.floor(Math.random() * (punti.length - 10)), p = punti[i];
+          const fine = p.clone().add(a.clone().sub(da).multiplyScalar(casuale(.15, .35))).add(sfera(casuale(.4, .9)));
+          g.add(new T.Mesh(nastro(spezzata(p, fine, 4, .5), s => .045 * spessore * (1 - s), this.cam), mR));
+        }
+        this.scena.add(g);
+        if (v === 0) { this.fermo(60); this._sfx(.008, .12); }
+        this._luce(a, colore, 9, 260);
+        this.px.luce.emetti(a, V(0, 0, 0), { col: 0xffffff, I: 3, vita: .14, dim: 1.2, tipo: "bagliore" });
+        this.px.luce.emetti(da, V(0, 0, 0), { col: colore, I: 2, vita: .18, dim: .8, tipo: "bagliore" });
+        for (let i = 0; i < 22; i++) { const vv = sfera(casuale(3, 7)); vv.y = Math.abs(vv.y); this.px.luce.emetti(a, vv, { col: piuChiaro(colore, .5), I: 3, vita: casuale(.25, .55), dim: .045, tipo: "scintilla", g: 8, att: 1.5 }); }
+        this.scossa = Math.max(this.scossa, .1);
+        await this.attendi(75);
+        m.uniforms.uI.value = 1.2; mR.uniforms.uI.value = .8;
+        await this.attendi(35);
+        this.scena.remove(g); g.children.forEach(x => x.geometry.dispose());
+        m.uniforms.uI.value = 2.6; mR.uniforms.uI.value = 1.8;
+        await this.attendi(45);
+      }
+      this.nEsplosione(a, colore, .55, { fumo: false, fermo: false });
+      m.dispose(); mR.dispose();
+    }
+    // ---- raggio d'energia: si accende, pulsa con un rumore che scorre, colpisce con scintille continue ----
+    async nRaggio(da, a, { colore = 0x5ad0ff, dur = 900, spessore = 1 } = {}) {
+      const P = this.px; if (!P) return this.raggio(da, a, { colore, dur });
+      const m = matNastro(colore, 2.4, 1), m2 = matNastro(colore, .7, 1);
+      const n = 24, punti = [...Array(n)].map((_, i) => da.clone().lerp(a, i / (n - 1)));
+      const geo = new T.BufferGeometry(), geo2 = new T.BufferGeometry();
+      const raggio = new T.Mesh(geo, m), alone = new T.Mesh(geo2, m2); this.scena.add(raggio, alone);
+      const L = new T.PointLight(colore, 0, 7, 2); L.position.copy(a); this.scena.add(L);
+      this.fermo(40); this._sfx(.004, .05);
+      const dir = a.clone().sub(da).normalize();
+      await this.anima(dur, (t, raw) => {
+        const k = raw < .12 ? easing.out(raw / .12) : raw > .82 ? 1 - easing.in((raw - .82) / .18) : 1 + Math.sin(raw * 70) * .08;
+        const w = .16 * spessore * k;
+        const onda = punti.map((p, i) => p.clone().add(V(0, Math.sin(i * .7 + raw * 40) * .025 * k, 0)));
+        nastro(onda, s => w * (1 - s * .25), this.cam, geo); nastro(onda, s => w * 3.2 * (1 - s * .2), this.cam, geo2);
+        m.uniforms.uT.value = m2.uniforms.uT.value = raw * dur / 1000;
+        L.intensity = 7 * k;
+        if (k > .3) {
+          P.luce.emetti(da, V(0, 0, 0), { col: colore, I: 2.4, vita: .12, dim: .7 * k, tipo: "bagliore" });
+          P.luce.emetti(a, V(0, 0, 0), { col: piuChiaro(colore, .4), I: 2.6, vita: .14, dim: 1.1 * k, tipo: "bagliore" });
+          for (let i = 0; i < 3; i++) { const v = sfera(casuale(2.5, 6)).addScaledVector(dir, -2); P.luce.emetti(a, v, { col: piuChiaro(colore, .6), I: 3, vita: casuale(.2, .45), dim: .04, tipo: "scintilla", g: 4, att: 2 }); }
+          if (Math.random() < .5) this.scossa = Math.max(this.scossa, .05);
+        }
+      }, easing.lin);
+      this.scena.remove(raggio, alone, L); m.dispose(); m2.dispose();
+      this.nOnda(V(a.x, .04, a.z), colore, 1.8);
+    }
+    // ---- cura: anello a terra, colonna di luce, scintille che salgono a spirale, la carta che si illumina ----
+    async nCura(l, n = 0, { colore = 0x4fd38a } = {}) {
+      const P = this.px, u = this._u(l); if (!P || !u) return this.cura(l, n);
+      const p = u.gruppo.position.clone(), base = V(p.x, .05, p.z);
+      this.nOnda(base, colore, 1.6, 900);
+      const mC = matAdditivo(VS_UV, FS_COLONNA, { uCol: { value: new T.Color(colore) }, uI: { value: 0 }, uT: { value: 0 } });
+      const col = new T.Mesh(new T.CylinderGeometry(.62, .72, 2.8, 32, 1, true), mC); col.position.set(p.x, 1.4, p.z); this.scena.add(col);
+      const mF = u.carta.userData.materiali[1];
+      if (n) { this.scritta("+" + n, "#4fd38a", p.clone().add(V(0, .95, .3)), .4); u.pv = Math.min(u.pvMax, u.pv + n); this._barra(u); }
+      let acc = 0;
+      await this.anima(1100, (t, raw) => {
+        const k = Math.sin(raw * Math.PI);
+        mC.uniforms.uI.value = 1.4 * k; mC.uniforms.uT.value = raw * 1.1;
+        mF.emissive.setHex(colore); mF.emissiveIntensity = .18 + k * .5;
+        acc += 2.5;
+        for (; acc >= 1; acc--) for (const s of [0, Math.PI]) {
+          const a = raw * 14 + s, q = V(p.x + Math.cos(a) * .7, .1 + raw * .4, p.z + Math.sin(a) * .5);
+          P.luce.emetti(q, V(-Math.sin(a) * .4, casuale(1.4, 2.2), Math.cos(a) * .3), { col: Math.random() < .3 ? 0xfff0a0 : piuChiaro(colore, .3), I: 2.4, vita: casuale(.7, 1.1), dim: casuale(.06, .12), tipo: "bagliore", att: .6, cresce: .3 });
+        }
+      }, easing.lin);
+      mF.emissive.setHex(0xffffff); mF.emissiveIntensity = .18;
+      this.scena.remove(col);
+      for (let i = 0; i < 24; i++) P.luce.emetti(p.clone().add(V(0, .6, 0)), sfera(casuale(.8, 2)), { col: 0xfff6c0, I: 2.6, vita: casuale(.4, .8), dim: .05, tipo: "brace", g: -.4, att: 2 });
+    }
+    // ---- carica: particelle che vengono risucchiate verso la carta prima di una mossa forte ----
+    async nCarica(l, { colore = 0xffffff, dur = 650 } = {}) {
+      const P = this.px, u = this._u(l); if (!P || !u) return this.attendi(dur);
+      const p = u.gruppo.position.clone();
+      let acc = 0;
+      await this.anima(dur, (t, raw) => {
+        acc += 4;
+        for (; acc >= 1; acc--) { const d = sfera(casuale(1.4, 2.2)); P.luce.emetti(p.clone().add(d), d.clone().multiplyScalar(-1 / .38), { col: piuChiaro(colore, .3), I: 2.4, vita: .38, dim: .05, tipo: "scintilla" }); }
+        P.luce.emetti(p, V(0, 0, 0), { col: colore, I: 1 + raw * 2, vita: .1, dim: .5 + raw * 1.2, tipo: "bagliore" });
+        u.gruppo.position.x = p.x + (Math.random() - .5) * .04 * raw;
+      }, easing.in);
+      u.gruppo.position.copy(p);
+      this.nOnda(V(p.x, .04, p.z), colore, 1.6, 450);
+    }
     _targa(u) {
       const st = u.stat || {}, chiave = [u.pv, u.pvMax, st.att, st.dif, st.vel, st.mod].join("|");
       if (u._chiave === chiave) return;
@@ -4524,6 +4941,99 @@ const Scena3D = (() => {
     "senemune:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#7dffb0"); ar.schermo("dorato", 1600); const a = ar.pos(l), d = ar.pos(1 - l);
       await ar.colonna(a, 0x7dffb0, { alt: 3 }); await ar.raggio(a.clone().add(V(0, .9, 0)), d, { colore: 0x7dffb0, spessore: .2, dur: 400 });
       ar.esplosione(d, 0x7dffb0, 55, { velocita: 2.6 }); ar.simboli(a, "♥", "#7dffb0", { n: 4, dim: .35, su: 1.3 }); ar.scossa = .35; },
+    // ================= Cars =================
+    // ---- Alesspark ----
+    "alesspark:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.linea(a.clone().add(V(0, .3, 0)), d.clone().add(V(0, .3, 0)), 0xffd23a, { dur: 260, spessore: .03 }); await ar.scatto(l, { k: 1, andata: 90, ritorno: 140, ruota: .1, colore: 0xffd23a }); ar.esplosione(d, 0xffd23a, 14, { velocita: 1.6 }); },
+    "alesspark:1": async (ar, l) => { const p = ar.pos(l); await ar.teletrasporto(l, { colore: 0xffd23a, dietro: false }); ar.simboli(p.clone().add(V(0, 1.6, 0)), "P", "#4aa8ff", { n: 1, dim: .55 }); ar.esplosione(p, 0xffd23a, 12, { velocita: 1, su: 2, gravita: -.3 }); },
+    "alesspark:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ffd23a"); ar.schermo("velocita", 1800); const d = ar.pos(1 - l);
+      for (let k = 0; k < 3; k++) { await ar.scatto(l, { k: .55 + k * .2, andata: 80, ritorno: 90, ruota: k % 2 ? -.4 : .4, colore: 0xffd23a }); ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0xffd23a, scala: 1.1 }); }
+      await ar.scatto(l, { k: 1, andata: 70, ritorno: 160, ruota: .2, colore: 0xffffff }); ar.ondaTerra(d, 0xffd23a, 8); ar.esplosione(d, 0xffd23a, 60, { velocita: 3 }); ar.scossa = .6; },
+    // ---- Alicebrio ----
+    "alicebrio:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: .9, andata: 160, ritorno: 220, ruota: .15, colore: 0x7fe8c0 }); ar.simboli(d, "✦", "#d8fff0", { n: 5, dim: .25 }); ar.esplosione(d, 0x7fe8c0, 12, { velocita: 1.3 }); },
+    "alicebrio:1": async (ar, l) => { const p = ar.pos(l); ar.simboli(p.clone().add(V(0, 1.6, 0)), "🔧", "#7fe8c0", { n: 1, dim: .45 }); await ar.orbita(l, { colore: 0x7fe8c0, testo: "✦", n: 6, dur: 800 }); },
+    "alicebrio:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#7fe8c0"); ar.schermo("fiori", 2000); const a = ar.pos(l), d = ar.pos(1 - l);
+      await ar.crescita(l, { scala: 1.3, dur: 500, colore: 0x7fe8c0 }); await ar.raggio(a.clone().add(V(0, .6, 0)), d.clone().add(V(0, .6, 0)), { colore: 0x7fe8c0, spessore: .2, dur: 600 });
+      ar.esplosione(d, 0x7fe8c0, 55, { velocita: 2.8 }); ar.scossa = .45; ar.colonna(a, 0x7fe8c0, { alt: 2.6, larg: .9 }); ar.simboli(a, "+", "#7fe8c0", { n: 6, dim: .35 }); },
+    // ---- Auroray ----
+    "auroray:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.proiettile(a.clone().add(V(0, .6, 0)), d.clone().add(V(0, .6, 0)), { colore: 0xbfe6ff, dim: .4, arco: 0, dur: 260 }); ar.esplosione(d, 0xbfe6ff, 14, { velocita: 1.5 }); },
+    "auroray:1": async (ar, l) => { const p = ar.pos(l); ar.luceScena(0x0c1626, { intensita: .5, dur: 900 }); await ar.colonna(p, 0xbfe6ff, { alt: 2.6, larg: 1.2 }); ar.simboli(p, "🛡", "#e8f4ff", { n: 1, dim: .55 }); },
+    "auroray:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#e8f4ff"); ar.schermo("bianco", 300); const a = ar.pos(l), d = ar.pos(1 - l);
+      for (let k = 0; k < 4; k++) { ar.ondaTerra(a, 0xbfe6ff, 3 + k * 2); await ar.attendi(140); }
+      ar.simboli(d, "📯", "#ffffff", { n: 1, dim: .55 }); ar.schermo("terremoto", 900); ar.ondaTerra(d, 0xbfe6ff, 10); ar.esplosione(d, 0xe8f4ff, 60, { velocita: 3 }); ar.scossa = .65; },
+    // ---- Ludorally ----
+    "ludorally:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 130, ritorno: 200, ruota: .6, colore: 0x2f8a4a }); ar.esplosione(d, 0xb08a5a, 18, { velocita: 1.8, su: .6 }); ar.fendente(d.clone().add(V(0, .4, 0)), { colore: 0x8ad08a, rot: .2 }); },
+    "ludorally:1": async (ar, l) => { const p = ar.pos(l); await ar.vortice(l, { giri: 2, dur: 600, colore: 0xb08a5a }); ar.esplosione(p, 0xb08a5a, 30, { velocita: 1.4, su: 1.5, gravita: .4, durata: 1300 }); },
+    "ludorally:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2f8a4a"); ar.schermo("polvere", 2000); const d = ar.pos(1 - l);
+      await ar.salto(l, { h: 1.8, dur: 520, giri: 1, sulBersaglio: true, colore: 0x2f8a4a }); ar.ondaTerra(d, 0xb08a5a, 10);
+      ar.esplosione(d, 0xb08a5a, 50, { velocita: 2.6, su: .8 }); ar.esplosione(d, 0x2f8a4a, 30, { velocita: 2.2 }); ar.scossa = .6; },
+    // ---- Giulight ----
+    "giulight:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.proiettile(a.clone().add(V(0, .8, 0)), d.clone().add(V(0, .6, 0)), { colore: 0xc8a0ff, dim: .45, arco: .25, dur: 320 }); ar.simboli(d, "✧", "#e8d8ff", { n: 5, dim: .25 }); },
+    "giulight:1": async (ar, l) => { const p = ar.pos(l); await ar.vortice(l, { giri: 2, dur: 650, colore: 0xc8a0ff }); ar.simboli(p.clone().add(V(0, .8, 0)), "〰", "#c8a0ff", { n: 4, dim: .3 }); },
+    "giulight:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#c8a0ff"); ar.schermo("incanto", 2000); const a = ar.pos(l), d = ar.pos(1 - l);
+      await ar.orbita(l, { colore: 0xc8a0ff, testo: "✦", n: 8, dur: 700, raggio: .9 }); await ar.raggio(a.clone().add(V(0, .7, 0)), d.clone().add(V(0, .6, 0)), { colore: 0xe8d8ff, spessore: .22, dur: 650 });
+      ar.schermo("bianco", 160); ar.esplosione(d, 0xc8a0ff, 65, { velocita: 3.2 }); ar.simboli(d, "🏁", "#ffffff", { n: 1, dim: .5 }); ar.scossa = .55; },
+    // ---- Senèsprint ----
+    "senesprint:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.simboli(a.clone().add(V(0, 1.4, 0)), "📯", "#d49a2a", { n: 1, dim: .4 }); await ar.scatto(l, { k: .95, andata: 120, ritorno: 180, ruota: .2, colore: 0xd49a2a }); ar.esplosione(d, 0xd49a2a, 14, { velocita: 1.5 }); },
+    "senesprint:1": async (ar, l) => { const d = ar.pos(1 - l); ar.simboli(d.clone().add(V(0, 1.4, 0)), "⚠", "#ffd04a", { n: 1, dim: .55 }); ar.schermo("allarme", 900); await ar.attendi(300); ar.simboli(d, "💫", "#ffd04a", { n: 3, dim: .35 }); },
+    "senesprint:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d49a2a"); ar.schermo("rosso", 1800); const a = ar.pos(l), d = ar.pos(1 - l);
+      for (let k = 0; k < 5; k++) { ar.proiettile(a.clone().add(V(0, 1, 0)), d.clone().add(V((k - 2) * .15, .5, 0)), { colore: 0xd49a2a, simbolo: "📄", dim: .4, arco: .5, dur: 300 }); ar.esplosione(d, 0xd49a2a, 10, { velocita: 1.6 }); await ar.attendi(130); }
+      await ar.attendi(200); ar.simboli(d, "!!", "#ffffff", { n: 1, dim: .6 }); ar.esplosione(d, 0xffd04a, 40, { velocita: 2.6 }); ar.scossa = .5; },
+    // ---- Pipster ----
+    "pipster:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.proiettile(a.clone().add(V(0, 1, 0)), d.clone().add(V(0, .6, 0)), { colore: 0x9aa3ad, simbolo: "🪝", dim: .5, arco: .4, dur: 340, ritorno: true }); ar.esplosione(d, 0x9aa3ad, 14, { velocita: 1.5 }); },
+    "pipster:1": async (ar, l) => { const p = ar.pos(l); for (const s of ["🔧", "🔩", "⚙"]) { ar.simboli(p.clone().add(V(0, 1.4, 0)), s, "#c8ccd2", { n: 1, dim: .4 }); await ar.attendi(180); } ar.colonna(p, 0x8ad08a, { alt: 2.2, larg: .9 }); },
+    "pipster:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#9aa3ad"); ar.schermo("allarme", 2000); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.linea(a.clone().add(V(0, 1, 0)), d.clone().add(V(0, .7, 0)), 0xc8ccd2, { dur: 900, spessore: .04, onde: 2 }); await ar.attendi(300);
+      await ar.salto(1 - l, { h: 2.2, dur: 600, giri: 1, colore: 0x9aa3ad }); ar.ondaTerra(d, 0x9aa3ad, 10); ar.esplosione(d, 0x9aa3ad, 60, { velocita: 3 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .4 }); ar.scossa = .7; },
+    // ---- Samupick ----
+    "samupick:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 170, ritorno: 220, ruota: .1, colore: 0xff8a2a }); ar.ondaTerra(d, 0xff8a2a, 3); ar.esplosione(d, 0xff8a2a, 16, { velocita: 1.6 }); },
+    "samupick:1": async (ar, l) => { const p = ar.pos(l); await ar.crescita(l, { scala: 1.25, dur: 500, colore: 0xff8a2a }); ar.simboli(p.clone().add(V(0, 1.5, 0)), "📦", "#ff8a2a", { n: 1, dim: .45 }); ar.esplosione(p, 0xff8a2a, 20, { velocita: 1.2, su: 2, gravita: -.4 }); },
+    "samupick:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff8a2a"); ar.schermo("polvere", 2000); ar.luceScena(0x2a1200, { intensita: .7, dur: 2000 }); const d = ar.pos(1 - l);
+      await ar.crescita(l, { scala: 1.4, dur: 450, colore: 0xff8a2a }); await ar.scatto(l, { k: 1, andata: 110, ritorno: 200, ruota: .1, colore: 0xff8a2a });
+      ar.schermo("terremoto", 900); ar.ondaTerra(d, 0xb08a5a, 12); ar.esplosione(d, 0xff8a2a, 70, { velocita: 3.4 }); ar.esplosione(d, 0xb08a5a, 30, { velocita: 2, su: .6 }); ar.scossa = .75; },
+    // ---- Diegofumo ----
+    "diegofumo:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: 1, andata: 110, ritorno: 170, ruota: .8, colore: 0xff2e2e }); ar.fendente(d.clone().add(V(0, .5, 0)), { colore: 0xff2e2e, rot: .1 }); ar.esplosione(d, 0x8a8a8a, 14, { velocita: 1.2, su: 1.5, gravita: -.3 }); },
+    "diegofumo:1": async (ar, l) => { const p = ar.pos(l); await ar.vortice(l, { giri: 3, dur: 650, colore: 0xaaaaaa }); ar.esplosione(p, 0xbbbbbb, 40, { velocita: 1.3, su: 1.4, gravita: -.2, durata: 1400, dimensione: .2 }); },
+    "diegofumo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff2e2e"); ar.schermo("calore", 2000); const d = ar.pos(1 - l);
+      for (let k = 0; k < 3; k++) { await ar.scatto(l, { k: .6 + k * .15, andata: 90, ritorno: 80, ruota: 1, colore: 0xff2e2e }); ar.esplosione(d, 0xaaaaaa, 18, { velocita: 1.4, su: 1.5, gravita: -.3 }); }
+      await ar.teletrasporto(l, { colore: 0xff2e2e, dietro: true }); ar.fendente(d.clone().add(V(0, .6, 0)), { colore: 0xff2e2e, scala: 1.6 }); ar.esplosione(d, 0xff2e2e, 60, { velocita: 3 }); ar.scossa = .7; },
+    // ---- Vikyrush ----
+    "vikyrush:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); await ar.raggio(a.clone().add(V(0, .6, 0)), d.clone().add(V(0, .6, 0)), { colore: 0xff3aa8, spessore: .1, dur: 300 }); ar.esplosione(d, 0xff3aa8, 14, { velocita: 1.6 }); },
+    "vikyrush:1": async (ar, l) => { const p = ar.pos(l); ar.schermo("disco", 900); ar.lampo(0xff3aa8, 6, p.clone().add(V(0, 1, 0))); await ar.teletrasporto(l, { colore: 0xff3aa8, dietro: false }); ar.simboli(p, "✦", "#ff9ad8", { n: 6, dim: .3 }); },
+    "vikyrush:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3aa8"); ar.schermo("spazio", 2000); const a = ar.pos(l), d = ar.pos(1 - l);
+      await ar.cloni(l, { n: 3, colore: 0xff3aa8, dur: 500 }); ar.missili(a.clone().add(V(0, 1, 0)), d.clone().add(V(0, .6, 0)), { n: 6, colore: 0xff3aa8 });
+      await ar.scatto(l, { k: 1, andata: 80, ritorno: 160, ruota: .2, colore: 0xff9ad8 }); ar.schermo("bianco", 160); ar.esplosione(d, 0xff3aa8, 70, { velocita: 3.4 }); ar.simboli(d, "⭐", "#ffe9a8", { n: 3, dim: .4 }); ar.scossa = .65; },
+    // ---- Tizitank ----
+    "tizitank:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.scatto(l, { k: .95, andata: 200, ritorno: 240, ruota: .05, colore: 0xa8ff2a }); ar.ondaTerra(d, 0xa8ff2a, 3); ar.esplosione(d, 0xa8ff2a, 14, { velocita: 1.4 }); },
+    "tizitank:1": async (ar, l) => { const p = ar.pos(l); ar.ondaTerra(p, 0x8a7a5a, 4); await ar.colonna(p, 0xa8ff2a, { alt: 2.4, larg: 1.3 }); ar.simboli(p, "⛰", "#a8ff2a", { n: 1, dim: .55 }); },
+    "tizitank:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#a8ff2a"); ar.schermo("terremoto", 2000); const a = ar.pos(l), d = ar.pos(1 - l);
+      ar.pioggia(d, { colore: 0x9aa3ad, testo: "▮", n: 14, dur: 900, larg: 1.4 }); await ar.attendi(400);
+      await ar.scatto(l, { k: 1, andata: 160, ritorno: 220, ruota: .05, colore: 0xa8ff2a }); ar.ondaTerra(d, 0xa8ff2a, 12); ar.esplosione(d, 0xa8ff2a, 55, { velocita: 3 }); ar.esplosione(d, 0x9aa3ad, 30, { velocita: 2.2 }); ar.scossa = .8; },
+    // ---- Simonator ----
+    "simonator:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.esplosione(a, 0xff5a1a, 12, { velocita: 1.2, su: .4 }); await ar.scatto(l, { k: 1, andata: 100, ritorno: 180, ruota: .1, colore: 0xff5a1a }); ar.esplosione(d, 0xff5a1a, 16, { velocita: 1.7 }); },
+    "simonator:1": async (ar, l) => { const p = ar.pos(l); ar.luceScena(0x2a0800, { intensita: .6, dur: 900 }); await ar.crescita(l, { scala: 1.3, dur: 550, colore: 0xff5a1a }); ar.colonna(p, 0xff5a1a, { alt: 2.6 }); ar.esplosione(p, 0xff8a2a, 25, { velocita: 1.6, su: 2, gravita: -.4 }); },
+    "simonator:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff5a1a"); ar.schermo("inferno", 2000); ar.luceScena(0x1a0600, { intensita: .9, dur: 2000 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      for (let k = 0; k < 6; k++) { ar.esplosione(a, k % 2 ? 0x777777 : 0xff5a1a, 16, { velocita: 1.6, su: .5 }); ar.scossa = .25; await ar.attendi(90); }
+      await ar.scatto(l, { k: 1, andata: 90, ritorno: 180, ruota: .15, colore: 0xff5a1a }); ar.schermo("bianco", 160); ar.ondaTerra(d, 0xff5a1a, 12); ar.esplosione(d, 0xff5a1a, 75, { velocita: 3.6 }); ar.scossa = .8; },
+    // ---- Mauriboss ----
+    "mauriboss:0": async (ar, l) => { const d = ar.pos(1 - l); ar.simboli(ar.pos(l).clone().add(V(0, 1.5, 0)), "☝", "#d8dde4", { n: 1, dim: .45 }); await ar.attendi(200); ar.colonna(d, 0xd8dde4, { alt: 2, larg: .6, dur: 500 }); ar.esplosione(d, 0xd8dde4, 16, { velocita: 1.5 }); },
+    "mauriboss:1": async (ar, l) => { const p = ar.pos(l); await ar.orbita(l, { colore: 0xd8dde4, testo: "◆", n: 6, dur: 700 }); ar.colonna(p, 0xd8dde4, { alt: 2.6, larg: 1.3 }); ar.simboli(p, "🛡", "#d8dde4", { n: 1, dim: .55 }); },
+    "mauriboss:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d8dde4"); ar.schermo("dorato", 2200); ar.luceScena(0x101216, { intensita: .85, dur: 2200 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      for (let k = 0; k < 4; k++) { ar.proiettile(a.clone().add(V((k - 1.5) * .3, 1.2, 0)), d.clone().add(V((k - 1.5) * .2, .4, 0)), { colore: 0xff2e2e, simbolo: "🚦", dim: .45, arco: .5, dur: 330 }); await ar.attendi(110); }
+      await ar.attendi(250); ar.schermo("allarme", 900); ar.ondaTerra(d, 0xd8dde4, 12); ar.esplosione(d, 0xd8dde4, 70, { velocita: 3.2 }); ar.simboli(d, "💫", "#ffd04a", { n: 2, dim: .45 }); ar.scossa = .75; },
+    // ---- Lollostorm (Ultra) ----
+    "lollostorm:0": async (ar, l) => { const a = ar.pos(l), d = ar.pos(1 - l); ar.linea(a.clone().add(V(0, .35, 0)), d.clone().add(V(0, .35, 0)), 0x2a8aff, { dur: 300, spessore: .035 }); await ar.scatto(l, { k: 1, andata: 80, ritorno: 140, ruota: .1, colore: 0x2a8aff }); ar.fulmine(d.clone().add(V(0, 2, 0)), d, { colore: 0x8fd0ff, volte: 1 }); ar.esplosione(d, 0x2a8aff, 16, { velocita: 1.8 }); },
+    "lollostorm:1": async (ar, l) => { const p = ar.pos(l); ar.schermo("tempesta", 1000); await ar.orbita(l, { colore: 0x2a8aff, testo: "⚡", n: 6, dur: 750, raggio: .85 }); ar.fulmine(p.clone().add(V(0, 3, 0)), p, { colore: 0x8fd0ff, volte: 2 }); ar.colonna(p, 0x2a8aff, { alt: 2.8 }); },
+    "lollostorm:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2a8aff"); ar.schermo("tempesta", 2400); ar.luceScena(0x040a1c, { intensita: .9, dur: 2400 }); const a = ar.pos(l), d = ar.pos(1 - l);
+      await ar.crescita(l, { scala: 1.4, dur: 500, colore: 0x2a8aff }); ar.linea(a.clone().add(V(0, .35, 0)), d.clone().add(V(0, .35, 0)), 0x8fd0ff, { dur: 700, spessore: .06, onde: 1 });
+      await ar.scatto(l, { k: 1, andata: 70, ritorno: 200, ruota: .1, colore: 0x2a8aff });
+      for (let k = 0; k < 3; k++) { ar.fulmine(d.clone().add(V((k - 1) * .6, 3.2, 0)), d, { colore: 0x8fd0ff, volte: 1 }); await ar.attendi(120); }
+      ar.schermo("bianco", 200); ar.ondaTerra(d, 0x2a8aff, 12); ar.esplosione(d, 0x2a8aff, 85, { velocita: 3.8 }); ar.esplosione(d, 0xffffff, 30, { velocita: 2.4 }); ar.scossa = .9; },
+    // ---- Ritruck ----
+    "ritruck:0": async (ar, l) => { const d = ar.pos(1 - l); await ar.salto(l, { h: 1.2, dur: 480, giri: 0, sulBersaglio: true, colore: 0xff6a1f }); ar.ondaTerra(d, 0xff6a1f, 5); ar.esplosione(d, 0xff6a1f, 18, { velocita: 1.8 }); ar.scossa = .3; },
+    "ritruck:1": async (ar, l) => { const p = ar.pos(l); for (let k = 0; k < 3; k++) { ar.ondaTerra(p, 0xff6a1f, 2 + k); await ar.attendi(160); } await ar.colonna(p, 0xff6a1f, { alt: 2.4, larg: 1.3 }); ar.simboli(p, "🛡", "#ffb07a", { n: 1, dim: .55 }); },
+    "ritruck:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff6a1f"); ar.schermo("terremoto", 2400); ar.luceScena(0x1c0a00, { intensita: .85, dur: 2400 }); const d = ar.pos(1 - l);
+      await ar.crescita(l, { scala: 1.6, dur: 600, colore: 0xff6a1f }); await ar.salto(l, { h: 3, dur: 700, giri: 0, sulBersaglio: true, colore: 0xff6a1f });
+      ar.schermo("crepe", 1200); ar.ondaTerra(d, 0xff6a1f, 14); ar.esplosione(d, 0xff6a1f, 85, { velocita: 3.8 }); ar.esplosione(d, 0x9aa3ad, 40, { velocita: 2.6 }); ar.scossa = 1; },
   };
 
   // ============================================================
