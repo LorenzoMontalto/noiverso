@@ -2774,6 +2774,217 @@ const Scena3D = (() => {
     "simotengu:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3a3a44"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("tempesta", 2200);
       for (let i = 0; i < 20; i++) forma(ar.px, "petalo", ALTO(a, casuale(.4, 1.4)).add(sfera(.4)), d.clone().sub(a).multiplyScalar(1.7).add(sfera(.8)), { col: 0x1a1a22, vita: .6, dim: .2, ritardo: i * .03 });
       await ar.salto(l, { h: 2.2, dur: 600, giri: 1, sulBersaglio: true, colore: 0x3a3a44 }); NV.ruba(ar, d, a); EXTRA.sakura(ar, d, 0x3a3a44, .8); NV.finale(ar, d, 0x6a6a7a, 1.2); ar.scossa = .8; },
+    // ================= Epiche, secondo blocco (dic 2026) =================
+    "lollovni:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d8283a"); const d = ar.pos(1 - l); ar.luceScena(0x0a0604, { intensita: .9, dur: 2200 });
+      ar._nColonna(d, 0xfff0b0, { alt: 4, larg: .7, dur: 1300 }); await ar.attendi(400); EXTRA.coriandoli(ar, d, 0, 1.4); EXTRA.stelle(ar, d, 0xffd04a, 1); await ar.attendi(300); NV.finale(ar, d, 0xd8283a, 1.3); ar.scossa = .7; },
+    "samufo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#9b4dff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("spazio", 2200);
+      for (let i = 0; i < 10; i++) forma(ar.px, scelta(["rombo", "cuore"]), ALTO(a, .6), d.clone().sub(a).multiplyScalar(2).add(sfera(1)), { col: scelta([0xffffff, 0xd8283a]), vita: .5, dim: .25, ritardo: i * .04 });
+      await ar.attendi(400); await ar.teletrasporto(l, { colore: 0x9b4dff, dietro: true }); EXTRA.ufo(ar, d, 0x9b4dff, 1); NV.finale(ar, d, 0x9b4dff, 1.2); ar.scossa = .7; },
+    "senebula:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#b88aff"); const d = ar.pos(1 - l); ar.schermo("bianco", 300);
+      NV.elica(ar, d, { colori: [0xb88aff, 0xff8fe8, 0x8fd8ff], fo: "stella", n: 60, dur: .8, dim: .12 }); await ar.attendi(600); ar._sfx(.01, .3); NV.finale(ar, d, 0xb88aff, 1.4); NV.stordito(ar, d); ar.scossa = .8; },
+    "alessiastro:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ffd04a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("spazio", 2200);
+      await NV.risucchio(ar, ALTO(a, 1.4), { col: 0xffd04a, n: 70, r: 1.4, dur: .7 }); await ar.proiettile(ALTO(a, 1.4), d, { colore: 0xffd04a, dim: 1, arco: .3, dur: 500 });
+      ar.nGuscio(d, 0xffd04a, 3, 500); EXTRA.stelle(ar, d, 0xffd04a, 1.3); NV.finale(ar, d, 0xffd04a, 1.5); ar.scossa = .9; },
+    "alicronos:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#c8a86a"); const d = ar.pos(1 - l); ar.schermo("incanto", 2300);
+      forma(ar.px, "runa", ALTO(d, .4), V(0, 0, 0), { col: 0xc8a86a, I: 2.2, vita: 1.4, dim: 1.6 }); ar.fermo(500); await ar.attendi(700);
+      NV.pioggia(ar, d, { fo: "cubo", colori: [0xe8d8a8], n: 40, larg: .3, alt: 2, dim: .05 }); await ar.attendi(400); NV.finale(ar, d, 0xc8a86a, 1.2); NV.stordito(ar, d); ar.scossa = .6; },
+    "maurizap:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#9aff3a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("terremoto", 2100);
+      for (let k = 0; k < 4; k++) { ar.nGuscio(ALTO(a.clone().lerp(d, k / 3), .4), 0x9aff3a, .9 + k * .2, 400); await ar.attendi(140); }
+      EXTRA.tossico(ar, d, 0x9aff3a, 1); NV.brucia(ar, d); NV.finale(ar, d, 0x9aff3a, 1.2); ar.scossa = .9; },
+    "diegigante:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff8fc8"); const d = ar.pos(1 - l); ar.schermo("fiori", 2100);
+      await ar.scatto(l, { k: .7, andata: 200, ritorno: 0, ruota: 1.2, colore: 0xff8fc8 }); await ar.salto(l, { h: 1.2, dur: 400, giri: 2, sulBersaglio: true, colore: 0xff8fc8 });
+      EXTRA.fumetto(ar, d, 0xff8fc8, 1); EXTRA.stelle(ar, d, 0xffd04a, 1); NV.finale(ar, d, 0xff8fc8, 1.2); ar.scossa = .8; },
+    "samufi:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4fa8ff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("codice", 2100);
+      for (let k = 0; k < 3; k++) { forma(ar.px, "runa", ALTO(d, 1.3), V(0, 0, 0), { col: 0x4fa8ff, I: 2, vita: .4, dim: .4 + k * .3, ritardo: k * .1 }); }
+      await ar.attendi(400); forma(ar.px, "croce", ALTO(d, 1.3), V(0, 0, 0), { col: 0xff2e46, I: 2.2, vita: .8, dim: .6 }); EXTRA.glitch(ar, d, 0x4fa8ff, 1); NV.ruba(ar, d, a, 0x4fa8ff); NV.finale(ar, d, 0x4fa8ff, 1.1); ar.scossa = .6; },
+    "mauzzurro:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2a8adf"); const d = ar.pos(1 - l); ar.schermo("mare", 2200);
+      NV.elica(ar, d, { colori: [0x2a8adf, 0x9ad8ff, 0xffffff], fo: "goccia", n: 80, dur: 1, dim: .1 }); ar.nOnda(V(d.x, .04, d.z), 0x2a8adf, 3, 900); await ar.attendi(700);
+      EXTRA.mare(ar, d, 0x2a8adf, 1.3); NV.finale(ar, d, 0x2a8adf, 1.2); NV.stordito(ar, d); ar.scossa = .8; },
+    "giulilla:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#b88aff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("luna", 2200);
+      ar.px.luce.emetti(d.clone().add(V(0, 3, -1)), V(0, 0, 0), { col: 0xd8c8ff, I: 2.2, vita: 1.6, dim: 1.3, tipo: "bagliore" }); NV.elica(ar, d, { colori: [0xb88aff, 0xd8c8ff], fo: "petalo", n: 60, dur: 1, dim: .1 });
+      await ar.attendi(800); NV.finale(ar, d, 0xb88aff, 1.2); NV.stordito(ar, d); ar.scossa = .6; },
+    "simoborg:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8a0a2a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("luna", 2200); ar.luceScena(0x0a0204, { intensita: .9, dur: 2200 });
+      const luna = d.clone().add(V(0, 3, -1)); ar.px.luce.emetti(luna, V(0, 0, 0), { col: 0xff2e46, I: 2.4, vita: 1.6, dim: 1.4, tipo: "bagliore" }); await ar.attendi(500);
+      await ar.nRaggio(luna, d, { colore: 0xd8283a, dur: 700, spessore: 1.3 }); EXTRA.mare(ar, d, 0x8a0a2a, .8); NV.finale(ar, d, 0x8a0a2a, 1.3); ar.scossa = .8; },
+    "vikfuchsia:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3aa8"); const d = ar.pos(1 - l); ar.schermo("fiori", 2200); ar.luceScena(0x1a0610, { intensita: .7, dur: 2200 });
+      NV.elica(ar, d, { colori: [0xff3aa8, 0xff8fc8, 0xffd04a], fo: "petalo", n: 80, raggio: 1.2, dur: 1, dim: .14 }); await ar.attendi(700); EXTRA.sakura(ar, d, 0xff3aa8, 1.2); NV.finale(ar, d, 0xff3aa8, 1.3); ar.scossa = .7; },
+    "bonaparte:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d8283a"); const d = ar.pos(1 - l); ar.schermo("dorato", 2200);
+      await ar.salto(l, { h: 1.6, dur: 450, giri: 0, sulBersaglio: false, colore: 0xffffff }); await ar.scatto(l, { k: 1, andata: 160, ritorno: 220, ruota: .3, colore: 0xd8283a });
+      EXTRA.raggiOro(ar, d, 0xf2c14e, 1.2); EXTRA.vernice(ar, d, 0xd8283a, .8); NV.finale(ar, d, 0xd8283a, 1.3); ar.scossa = .9; },
+    "lollante:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8fa8c8"); const d = ar.pos(1 - l); ar.schermo("gelo", 2300);
+      for (let i = 0; i < 16; i++) ar.px.fumo.emetti(V(d.x + casuale(-1.5, 1.5), .2, d.z + casuale(-.6, .6)), V(casuale(-.3, .3), .2, 0), { col: 0xe8eef8, vita: 1.6, dim: .7, tipo: "fumo", cresce: 2, ritardo: i * .03 });
+      await ar.attendi(700); await ar.nFulmine(ALTO(d, 3.5), d, { colore: 0xcfe8ff, volte: 1, spessore: .9, rami: 2 }); NV.finale(ar, d, 0x8fa8c8, 1.2); NV.stordito(ar, d); ar.scossa = .7; },
+    "seneberta:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2a4adf"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("rosso", 2200);
+      for (const [k, c] of [0x2a4adf, 0xffffff, 0xd8283a].entries()) ar.nRaggio(ALTO(a, .3 + k * .12), d.clone().add(V(0, .3 + k * .12, 0)), { colore: c, dur: 600, spessore: .5 });
+      await ar.attendi(650); await NV.raffica(ar, ALTO(a, .5), d, { col: 0xffd27a, n: 5, dim: .14, dur: 140, pausa: 60 }); NV.brucia(ar, d); EXTRA.polvere(ar, d, 0x8a8a8a, 1); NV.finale(ar, d, 0xd8283a, 1.2); ar.scossa = .8; },
+    "pipsgothic:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8a6a4a"); const d = ar.pos(1 - l); ar.schermo("polvere", 2100);
+      await ar.scatto(l, { k: .9, andata: 160, ritorno: 0, ruota: .1, colore: 0x8a6a4a }); for (let k = 0; k < 3; k++) { forma(ar.px, "su", ALTO(d, .2).add(V((k - 1) * .2, 0, .3)), V(0, 1.5, 0), { col: 0xc8ccd2, I: 1.8, vita: .5, dim: .4 }); }
+      ar.fermo(80); EXTRA.foglie(ar, d, 0xd8a84a, 1.2); NV.finale(ar, d, 0x8a6a4a, 1.2); ar.scossa = .8; },
+    "vikysciabola:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#c8ccd2"); const d = ar.pos(1 - l); ar.schermo("tagli", 2100);
+      await ar.salto(l, { h: 1.4, dur: 420, giri: 1, sulBersaglio: true, colore: 0xc8ccd2 }); for (let k = 0; k < 6; k++) { ar.fendente(ALTO(d, .3), { colore: 0xffffff, scala: 1.2, rot: k * 1.05, dur: 200 }); ar.fermo(30); await ar.attendi(80); }
+      EXTRA.mare(ar, d, 0x4fb8ff, .7); NV.finale(ar, d, 0xc8ccd2, 1.2); ar.scossa = .8; },
+    "ritimone:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8a5a2a"); const d = ar.pos(1 - l); ar.schermo("mare", 2200);
+      forma(ar.px, "runa", ALTO(ar.pos(l), .4), V(0, 0, 0), { col: 0xc8883a, vita: 1, dim: 1 }); NV.elica(ar, d, { colori: [0x4fb8ff, 0xffffff], fo: "goccia", n: 70, dur: 1, dim: .1 });
+      await ar.nFulmine(ALTO(d, 4), d, { colore: 0x9ad8ff, volte: 1, spessore: 1, rami: 2 }); EXTRA.mare(ar, d, 0x4fb8ff, 1.2); NV.finale(ar, d, 0x8a5a2a, 1.2); NV.stordito(ar, d); ar.scossa = .8; },
+    "aurorum:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#c8883a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("inferno", 2200);
+      await ar.proiettile(ALTO(a, .7), ALTO(d, .3), { colore: 0xc8883a, simbolo: "🍾", dim: .45, arco: 1, dur: 520, ruota: .3 });
+      ar.nEsplosione(d, 0xff7a1a, 1.4); NV.brucia(ar, d); EXTRA.mare(ar, d, 0xc8883a, .6); await ar.attendi(300); NV.finale(ar, d, 0xff7a1a, 1.2); ar.scossa = 1; },
+    "tiziancora:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6a6e78"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("mare", 2200);
+      await ar.proiettile(ALTO(a, 1.2), ALTO(d, .2), { colore: 0x6a6e78, simbolo: "⚓", dim: .7, arco: 1.4, dur: 600, ruota: .2 }); ar.fermo(140);
+      ar.nOnda(V(d.x, .04, d.z), 0x4fb8ff, 3, 800); EXTRA.mare(ar, d, 0x4fb8ff, 1.4); NV.finale(ar, d, 0x6a6e78, 1.4); ar.scossa = 1; },
+    "ludorco:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6f8f3a"); const d = ar.pos(1 - l); ar.schermo("terremoto", 2200);
+      await ar.crescita(l, { scala: 1.8, dur: 650, colore: 0x6f8f3a }); await ar.salto(l, { h: 2, dur: 550, giri: 0, sulBersaglio: true, colore: 0x6f8f3a });
+      EXTRA.foglie(ar, d, 0x6f8f3a, 1.3); EXTRA.cubi(ar, d, 0x8a6a4a, 1); NV.finale(ar, d, 0x6f8f3a, 1.4); ar.scossa = 1; },
+    "bellambrita:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ffd04a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.luceScena(0x0e0a04, { intensita: .7, dur: 2100 });
+      ar._nColonna(a, 0xffd04a, { alt: 3, larg: .6, dur: 900 }); for (let i = 0; i < 12; i++) forma(ar.px, "stella", ALTO(a, 1), d.clone().sub(a).multiplyScalar(1.6).add(sfera(.8)), { col: 0xffe08a, I: 2, vita: .7, dim: .2, ritardo: i * .04 });
+      await ar.attendi(900); NV.finale(ar, d, 0xffd04a, 1.1); NV.stordito(ar, d); ar.scossa = .6; },
+    "aurofatua:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4fc3ff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("buio", 2200); ar.luceScena(0x02040a, { intensita: .9, dur: 2200 });
+      for (let k = 0; k < 5; k++) { ar.proiettile(ALTO(a, .6).add(sfera(.4)), d.clone().add(V(casuale(-.4, .4), casuale(0, .5), 0)), { colore: 0x4fc3ff, dim: .4, arco: casuale(.3, 1), dur: 600 }); await ar.attendi(130); }
+      await ar.attendi(450); ar.nFuoco(d.clone().add(V(0, -.2, 0)), { colore: 0x4fc3ff, dur: 800, larg: .5 }); NV.finale(ar, d, 0x4fc3ff, 1.2); ar.scossa = .7; },
+    "colalice:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2f8fa8"); const d = ar.pos(1 - l); ar.schermo("mare", 2200);
+      ar._nColonna(d, 0x4fb8ff, { alt: 4, larg: .9, dur: 1200 }); NV.elica(ar, d, { colori: [0x4fb8ff, 0xffffff], fo: "bolla", n: 50, dur: 1, dim: .12 });
+      await ar.attendi(800); EXTRA.mare(ar, d, 0x2f8fa8, 1.4); NV.finale(ar, d, 0x2f8fa8, 1.3); ar.scossa = .8; },
+    "ludosveglia:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ffd04a"); const d = ar.pos(1 - l); ar.schermo("allarme", 2100);
+      ar.simboli(ALTO(d, 1.2), "⏰", "#ffd04a", { n: 1, dim: .6 }); for (let k = 0; k < 6; k++) { ar.nGuscio(ALTO(d, .5), 0xffd04a, .8 + k * .25, 300); ar.scossa = .3; await ar.attendi(120); }
+      EXTRA.sogno(ar, d, 0xffd04a, 1); NV.finale(ar, d, 0xffd04a, 1.2); ar.scossa = .8; },
+    "cuscinrita:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff8fc8"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("fiori", 2100);
+      for (let k = 0; k < 5; k++) { ar.proiettile(ALTO(a, .5), d.clone().add(V(casuale(-.3, .3), casuale(0, .4), 0)), { colore: scelta([0xffffff, 0xff8fc8, 0x9ad8ff]), dim: .5, arco: .8, dur: 380 }); await ar.attendi(110); }
+      await ar.attendi(350); for (let i = 0; i < 30; i++) forma(ar.px, "petalo", ALTO(d, .4), sfera(casuale(1, 2.5)).add(V(0, 1, 0)), { col: 0xffffff, vita: 1.4, dim: .1, g: .8, att: 1.2 });
+      NV.finale(ar, d, 0xff8fc8, 1.1); NV.stordito(ar, d); ar.scossa = .6; },
+    "senefebbre:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff5a1a"); const d = ar.pos(1 - l); ar.schermo("calore", 2300);
+      const torna = await ar.zoom(1 - l, { quanto: .25, dur: 400 }); NV.elica(ar, d, { colori: [0xff5a1a, 0xffd04a], n: 70, dur: .9 }); await ar.attendi(500); await torna();
+      NV.brucia(ar, d); NV.finale(ar, d, 0xff5a1a, 1.2); ar.scossa = .8; },
+    "pipsonnambulo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#b8a8ff"); const d = ar.pos(1 - l); ar.schermo("luna", 2200);
+      ar.simboli(ALTO(ar.pos(l), 1), "💤", "#ffffff", { n: 3, dim: .4 }); await ar.scatto(l, { k: 1, andata: 700, ritorno: 400, ruota: 0, colore: 0xb8a8ff });
+      EXTRA.sogno(ar, d, 0xb8a8ff, 1.2); NV.finale(ar, d, 0xb8a8ff, 1.2); ar.scossa = .7; },
+    "valchirita:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#cfe8ff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("dorato", 2200);
+      NV.elica(ar, a, { colori: [0xffffff, 0xcfe8ff], fo: "petalo", n: 40, dur: .6, dim: .16 }); await ar.salto(l, { h: 2.8, dur: 650, giri: 0, sulBersaglio: true, colore: 0xcfe8ff });
+      ar.fendente(ALTO(d, .3), { colore: 0xfff0b0, scala: 1.8 }); EXTRA.neve(ar, d, 0xcfe8ff, 1); NV.finale(ar, d, 0xcfe8ff, 1.3); ar.scossa = .9; },
+    "baldovico:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#fff0b0"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("dorato", 2200);
+      ar._nColonna(a, 0xfff0b0, { alt: 3.5, larg: .6, dur: 800 }); await ar.attendi(400); await ar.nRaggio(ALTO(a, .5), d, { colore: 0xfff0b0, dur: 700, spessore: 1.4 });
+      EXTRA.raggiOro(ar, d, 0xf2c14e, 1); NV.finale(ar, d, 0xfff0b0, 1.2); NV.stordito(ar, d); ar.scossa = .7; },
+    "surtalice:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3a1a"); const d = ar.pos(1 - l); ar.schermo("inferno", 2300); ar.luceScena(0x1a0400, { intensita: .9, dur: 2300 });
+      await ar.crescita(l, { scala: 1.6, dur: 550, colore: 0xff3a1a }); await ar.salto(l, { h: 2.4, dur: 600, giri: 0, sulBersaglio: true, colore: 0xff3a1a });
+      ar.fendente(ALTO(d, .3), { colore: 0xff7a1a, scala: 2, rot: 1.2 }); for (let i = 0; i < 4; i++) ar.nFuoco(d.clone().add(V((i - 1.5) * .6, -.3, 0)), { colore: 0xff4a1a, dur: 800, larg: .3, forza: .8 });
+      NV.finale(ar, d, 0xff3a1a, 1.4); ar.scossa = 1; },
+    "samuymir:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#cfe8ff"); const d = ar.pos(1 - l); ar.schermo("gelo", 2300);
+      await NV.pioggia(ar, d, { fo: "cubo", colori: [0xffffff, 0xcfe8ff, 0x9ad8ff], n: 50, larg: 1.3, alt: 3.5, dur: .9, dim: .2 });
+      EXTRA.neve(ar, d, 0xffffff, 1.5); ar.nOnda(V(d.x, .04, d.z), 0xcfe8ff, 3, 800); NV.finale(ar, d, 0xcfe8ff, 1.4); ar.scossa = 1; },
+    "pipsfighter:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4fa8ff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("ki", 2200);
+      await ar.nCarica(l, { colore: 0x4fa8ff, dur: 600 }); await ar.proiettile(ALTO(a, .3), ALTO(d, .3), { colore: 0x4fa8ff, dim: .9, arco: 0, dur: 450 });
+      EXTRA.pixel(ar, d, 0x4fa8ff, 1); NV.finale(ar, d, 0x4fa8ff, 1.3); ar.scossa = .9; },
+    "simonstro:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#7dff5a"); const d = ar.pos(1 - l); ar.schermo("terremoto", 2300);
+      await ar.crescita(l, { scala: 2, dur: 700, colore: 0x7dff5a }); await ar.salto(l, { h: 2, dur: 550, giri: 0, sulBersaglio: true, colore: 0x7dff5a });
+      EXTRA.pixel(ar, d, 0x7dff5a, 1.5); NV.pioggia(ar, d, { fo: "cubo", colori: [0x6a6e78, 0xffd04a, 0x3fd8ff], n: 30, alt: .2, dim: .14 }); NV.finale(ar, d, 0x7dff5a, 1.4); ar.scossa = 1; },
+    "seneturbo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3fa4"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("velocita", 2100);
+      EXTRA.gomme(ar, a, 0xff3fa4, 1); await ar.scatto(l, { k: 1, andata: 100, ritorno: 200, ruota: .2, colore: 0xff3fa4 }); EXTRA.pixel(ar, d, 0xff3fa4, 1); EXTRA.gomme(ar, d, 0xff3fa4, 1); NV.finale(ar, d, 0xff3fa4, 1.2); ar.scossa = .8; },
+    "aliglitch:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#2a4adf"); const d = ar.pos(1 - l); ar.schermo("codice", 2200);
+      for (let k = 0; k < 4; k++) { EXTRA.glitch(ar, d, 0x2a4adf, .8); await ar.attendi(120); } ar.luceScena(0x0a2aaf, { intensita: .8, dur: 600 }); await ar.attendi(400); NV.finale(ar, d, 0x2a4adf, 1.2); ar.scossa = .7; },
+    "alessabella:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3a6a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("fiori", 2100);
+      for (let i = 0; i < 14; i++) forma(ar.px, "cuore", ALTO(a, .6), d.clone().sub(a).multiplyScalar(1.8).add(sfera(.7)), { col: 0xff3a6a, vita: .6, dim: .25, ritardo: i * .04 });
+      await ar.attendi(800); forma(ar.px, "croce", ALTO(d, .5), V(0, 0, 0), { col: 0xff3a6a, I: 2, vita: .6, dim: .7 }); NV.finale(ar, d, 0xff3a6a, 1.1); NV.stordito(ar, d); ar.scossa = .6; },
+    "giulanzona:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3a3a44"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("incanto", 2100);
+      for (let k = 0; k < 5; k++) { ar.proiettile(ALTO(a, .8), d.clone().add(V(casuale(-.3, .3), casuale(0, .4), 0)), { colore: 0x3a3a44, simbolo: "📖", dim: .4, arco: .7, dur: 380, ruota: .3 }); await ar.attendi(110); }
+      await ar.attendi(350); EXTRA.mazzo(ar, d, 0x3a3a44, .8); NV.finale(ar, d, 0x8a8aa0, 1.2); ar.scossa = .7; },
+    "spaventaurora:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d8283a"); const d = ar.pos(1 - l); ar.schermo("tagli", 2100);
+      await ar.scatto(l, { k: .9, andata: 160, ritorno: 0, ruota: .3, colore: 0xd8283a }); for (let k = 0; k < 5; k++) { ar.fendente(ALTO(d, casuale(0, .5)), { colore: 0xffffff, scala: 1.3, rot: Math.random() * 3 }); await ar.attendi(100); }
+      EXTRA.coriandoli(ar, d, 0, 1); NV.finale(ar, d, 0xd8283a, 1.2); ar.scossa = .8; },
+    "simontalone:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#f2c14e"); const d = ar.pos(1 - l); ar.schermo("dorato", 2100);
+      await NV.pioggia(ar, d, { fo: "rombo", colori: [0xf2c14e, 0xffe08a], n: 60, dur: .9, dim: .16 }); EXTRA.raggiOro(ar, d, 0xf2c14e, 1); NV.finale(ar, d, 0xf2c14e, 1.2); ar.scossa = .8; },
+    "discopips:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#7dff5a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("spazio", 2200);
+      for (let k = 0; k < 6; k++) { ar.proiettile(ALTO(a, 1.4).add(V(casuale(-.6, .6), 0, 0)), d.clone().add(V(casuale(-.4, .4), casuale(0, .4), 0)), { colore: 0xc8ccd2, dim: .45, arco: .3, dur: 420, ruota: .6 }); await ar.attendi(90); }
+      await ar.attendi(400); EXTRA.ufo(ar, d, 0x7dff5a, 1); NV.finale(ar, d, 0x7dff5a, 1.2); ar.scossa = .8; },
+    "alessiatomica:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#38e0ff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("allarme", 2200);
+      for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3; for (let i = 0; i < 20; i++) { const t = i / 20 * Math.PI * 2; ar.px.luce.emetti(ALTO(a, 1.2).add(V(Math.cos(t) * .6 * Math.cos(an), Math.sin(t) * .3, Math.cos(t) * .6 * Math.sin(an))), V(0, 0, 0), { col: 0x38e0ff, I: 2, vita: .9, dim: .07, tipo: "bagliore" }); } }
+      await ar.attendi(500); await ar.proiettile(ALTO(a, 1.2), d, { colore: 0x38e0ff, dim: .6, arco: .3, dur: 400 }); ar.nGuscio(d, 0x38e0ff, 2.5, 500); NV.finale(ar, d, 0x38e0ff, 1.4); NV.stordito(ar, d); ar.scossa = .9; },
+    "ritarazzo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff7a1a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("spazio", 2100);
+      for (let i = 0; i < 20; i++) ar.px.luce.emetti(ALTO(a, -.4), V(casuale(-.3, .3), -2, 0), { col: 0xff7a1a, I: 2.4, vita: .5, dim: .2, tipo: "fiamma", ritardo: i * .02 });
+      await ar.salto(l, { h: 2.6, dur: 650, giri: 0, sulBersaglio: true, colore: 0xff7a1a }); EXTRA.ufo(ar, d, 0x7dff5a, .6); NV.finale(ar, d, 0xff7a1a, 1.3); ar.scossa = .9; },
+    "lolloblob:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3a6a"); const d = ar.pos(1 - l); ar.schermo("rosso", 2200);
+      await ar.crescita(l, { scala: 1.7, dur: 600, colore: 0xff3a6a }); await ar.scatto(l, { k: .9, andata: 300, ritorno: 300, ruota: 0, colore: 0xff3a6a });
+      for (let i = 0; i < 24; i++) forma(ar.px, "goccia", ALTO(d, .3), sfera(casuale(1.5, 3)).add(V(0, 1.5, 0)), { col: 0xff3a6a, vita: .9, dim: .14, g: 6 }); NV.finale(ar, d, 0xff3a6a, 1.3); ar.scossa = .8; },
+    "diegorenna:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#8a5a2a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.luceScena(0x060a14, { intensita: .8, dur: 2200 });
+      for (let i = 0; i < 40; i++) { const t = i / 40; ar.px.luce.emetti(ALTO(a.clone().lerp(d, t), .5 + Math.sin(t * Math.PI) * 1.4), V(0, 0, 0), { col: 0xfff0b0, I: 2, vita: .7, dim: .1, tipo: "bagliore", ritardo: t * .4 }); }
+      await ar.salto(l, { h: 1.8, dur: 600, giri: 0, sulBersaglio: true, colore: 0xd8283a }); EXTRA.neve(ar, d, 0xffffff, 1.2); NV.finale(ar, d, 0xd8283a, 1.2); ar.scossa = .8; },
+    "giulifana:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6a4a2a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.luceScena(0x060410, { intensita: .8, dur: 2200 });
+      await ar.salto(l, { h: 2, dur: 600, giri: 0, sulBersaglio: false, colore: 0x6a4a2a }); NV.pioggia(ar, d, { fo: "cubo", colori: [0x1a1a1a, 0xd8283a, 0xf2c14e], n: 30, dim: .16 });
+      await ar.attendi(700); EXTRA.neve(ar, d, 0xffffff, 1); NV.finale(ar, d, 0x6a4a2a, 1.2); ar.scossa = .7; },
+    "schiaccialudo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d8283a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("dorato", 2200);
+      await ar.cloni(l, { n: 4, colore: 0xd8283a, dur: 500 }); await NV.raffica(ar, ALTO(a, .5), d, { col: 0xf2c14e, n: 6, dim: .14, dur: 160, pausa: 60 });
+      EXTRA.neve(ar, d, 0xffffff, .8); NV.finale(ar, d, 0xd8283a, 1.2); ar.scossa = .8; },
+    "aurocometa:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#fff0b0"); const d = ar.pos(1 - l); ar.luceScena(0x04060e, { intensita: .9, dur: 2200 });
+      await ar.proiettile(d.clone().add(V(-3, 4, -1)), ALTO(d, .3), { colore: 0xfff0b0, dim: .9, arco: 0, dur: 650 }); EXTRA.stelle(ar, d, 0xfff0b0, 1.3); EXTRA.neve(ar, d, 0xffffff, 1); NV.finale(ar, d, 0xfff0b0, 1.4); ar.scossa = .9; },
+    "pippoopy:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ffd90f"); const d = ar.pos(1 - l); ar.schermo("fiori", 2100);
+      ar.simboli(ALTO(d, 1), "🎉", "#ffd90f", { n: 2, dim: .5 }); EXTRA.coriandoli(ar, d, 0, 1.6); await ar.attendi(400); EXTRA.portale(ar, d, 0x97ce4c, .8); NV.finale(ar, d, 0xffd90f, 1.2); ar.scossa = .7; },
+    "seneseeks:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4fa8ff"); const d = ar.pos(1 - l); ar.schermo("fiori", 2100);
+      await ar.cloni(l, { n: 3, colore: 0x4fa8ff, dur: 500 }); await ar.scatto(l, { k: 1, andata: 160, ritorno: 220, ruota: .1, colore: 0x4fa8ff });
+      forma(ar.px, "stella", ALTO(d, .9), V(0, 1, 0), { col: 0xffd04a, I: 2.2, vita: .8, dim: .5 }); EXTRA.bolle(ar, d, 0x4fa8ff, 1); NV.finale(ar, d, 0x4fa8ff, 1.2); ar.scossa = .7; },
+    "alice9000:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#38e0ff"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("codice", 2200);
+      forma(ar.px, "runa", ALTO(d, .3), V(0, 0, 0), { col: 0x38e0ff, I: 2.2, vita: 1, dim: 1 }); await ar.attendi(400);
+      await Promise.all([ALTO(a, .75).add(V(-.15, 0, .3)), ALTO(a, .75).add(V(.15, 0, .3))].map(o => ar.nRaggio(o, d, { colore: 0x38e0ff, dur: 700, spessore: .6 }))); EXTRA.glitch(ar, d, 0x38e0ff, 1); NV.finale(ar, d, 0x38e0ff, 1.2); ar.scossa = .8; },
+    "vikyvoid:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#6a2aff"); const d = ar.pos(1 - l); ar.schermo("spazio", 2300); ar.luceScena(0x020006, { intensita: .95, dur: 2300 });
+      ar.px.fumo.emetti(ALTO(d, .3), V(0, 0, 0), { col: 0x000000, vita: 1.5, dim: 1.4, tipo: "fumo", cresce: .3 }); await NV.risucchio(ar, ALTO(d, .3), { col: 0xb88aff, n: 90, r: 2.4, dur: 1 });
+      ar.nGuscio(ALTO(d, .3), 0xffffff, 3, 450); NV.finale(ar, d, 0x6a2aff, 1.5); ar.scossa = .9; },
+    "ludolandese:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3adc7a"); const d = ar.pos(1 - l); ar.schermo("buio", 2300); ar.luceScena(0x020a06, { intensita: .9, dur: 2300 });
+      for (let i = 0; i < 14; i++) ar.px.fumo.emetti(d.clone().add(V(casuale(-1.5, 1.5), casuale(.2, 1.5), -.8)), V(.3, 0, 0), { col: 0x0a2a1a, vita: 1.6, dim: .8, tipo: "fumo", cresce: 1.6, ritardo: i * .03 });
+      ar.nFuoco(ALTO(ar.pos(l), 0), { colore: 0x3adc7a, dur: 700, larg: .4 }); await ar.attendi(700); EXTRA.mare(ar, d, 0x3adc7a, 1); NV.finale(ar, d, 0x3adc7a, 1.3); ar.scossa = .8; },
+    "auraren:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3adc7a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("codice", 2100);
+      forma(ar.px, "runa", ALTO(a, .5), V(0, 0, 0), { col: 0x3adc7a, I: 2, vita: 1, dim: 1 }); await ar.attendi(400); await ar.nRaggio(ALTO(a, .5), d, { colore: 0x3adc7a, dur: 600, spessore: .9 });
+      EXTRA.pixel(ar, d, 0x3adc7a, 1); EXTRA.bolle(ar, d, 0xcff0ff, .8); NV.finale(ar, d, 0x3adc7a, 1.2); ar.scossa = .7; },
+    "alessandy:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#c8883a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("mare", 2100);
+      await ar.proiettile(ALTO(a, .7), ALTO(d, .3), { colore: 0x9aff3a, simbolo: "🧪", dim: .4, arco: 1, dur: 480, ruota: .3 }); EXTRA.bolle(ar, d, 0xcff0ff, 1.4); EXTRA.tossico(ar, d, 0x9aff3a, .6);
+      await ar.scatto(l, { k: .9, andata: 160, ritorno: 220, ruota: .3, colore: 0xc8883a }); NV.finale(ar, d, 0xc8883a, 1.2); ar.scossa = .8; },
+    "diegobass:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4a8adf"); const d = ar.pos(1 - l); ar.schermo("mira", 2100);
+      forma(ar.px, "bolla", ALTO(d, .4), V(0, 0, 0), { col: 0xffffff, I: 2, vita: 1, dim: 1.1 }); await ar.attendi(600);
+      for (let k = 0; k < 3; k++) { forma(ar.px, "giu", ALTO(d, 1.4), V(0, -1.5, 0), { col: 0xff2e46, I: 2, vita: .6, dim: .4, ritardo: k * .1 }); } EXTRA.bolle(ar, d, 0xcff0ff, 1); await ar.attendi(400); NV.finale(ar, d, 0x4a8adf, 1.1); NV.stordito(ar, d); ar.scossa = .6; },
+    "sambrandon:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3adc7a"); const d = ar.pos(1 - l); ar.schermo("tagli", 2100);
+      await ar.scatto(l, { k: .9, andata: 160, ritorno: 0, ruota: .2, colore: 0x3adc7a }); for (const r of [.4, 2.6]) { ar.fendente(ALTO(d, .3), { colore: 0x3adc7a, scala: 1.7, rot: r }); ar.fermo(70); await ar.attendi(180); }
+      EXTRA.glitter(ar, d, 0x3adc7a, 1); NV.finale(ar, d, 0x3adc7a, 1.2); ar.scossa = .8; },
+    "simsky:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4fa8ff"); const d = ar.pos(1 - l); ar.schermo("gelo", 2100);
+      await ar.scatto(l, { k: 1, andata: 160, ritorno: 0, ruota: .2, colore: 0x4fa8ff }); ar.fendente(ALTO(d, .3), { colore: 0xcfe8ff, scala: 2, rot: .3 }); ar.fermo(120);
+      EXTRA.neve(ar, d, 0xcfe8ff, 1.2); EXTRA.glitter(ar, d, 0x4fa8ff, .6); NV.finale(ar, d, 0x4fa8ff, 1.2); ar.scossa = .8; },
+    "vikbloom:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff7a1a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("inferno", 2200);
+      EXTRA.glitter(ar, a, 0xffd04a, 1); await ar.nGetto(ALTO(a, .5), d, { colore: 0xff7a1a, dur: 900 }); ar.simboli(ALTO(d, 1.2), "🐉", "#ff7a1a", { n: 1, dim: .7 });
+      NV.finale(ar, d, 0xff7a1a, 1.4); ar.scossa = .9; },
+    "maurix:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#9aa3ad"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("terremoto", 2100);
+      for (let k = 0; k < 3; k++) ar.linea(ALTO(a, .4 + k * .2), ALTO(d, .2 + k * .2), 0xc8ccd2, { dur: 900, spessore: .03, onde: 1 });
+      await ar.attendi(500); await ar.salto(1 - l, { h: .8, dur: 500, giri: 0, colore: 0x9aa3ad }); NV.finale(ar, d, 0x9aa3ad, 1.2); NV.stordito(ar, d); ar.scossa = .8; },
+    "simoyd:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3adc7a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("dorato", 2300);
+      NV.elica(ar, a, { colori: [0x3adc7a, 0xfff0b0], n: 60, dur: .7 }); await ar.nCarica(l, { colore: 0x3adc7a, dur: 500 });
+      await ar.nRaggio(ALTO(a, .3), d, { colore: 0x3adc7a, dur: 900, spessore: 1.8 }); ar.simboli(ALTO(d, 1.2), "🐉", "#3adc7a", { n: 1, dim: .7 }); NV.finale(ar, d, 0x3adc7a, 1.4); ar.scossa = .9; },
+    "samwu:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#d8a84a"); const d = ar.pos(1 - l); ar.schermo("fiori", 2100);
+      await ar.vortice(l, { giri: 3, dur: 600, colore: 0xd8a84a }); await ar.scatto(l, { k: 1, andata: 150, ritorno: 220, ruota: 0, colore: 0xd8a84a });
+      EXTRA.foglie(ar, d, 0xd8a84a, 1); NV.finale(ar, d, 0xd8a84a, 1.1); NV.stordito(ar, d); ar.scossa = .7; },
+    "pipthor:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#9b4dff"); const d = ar.pos(1 - l); ar.schermo("verde", 2200);
+      NV.elica(ar, d, { colori: [0x9b4dff, 0x3adc7a], n: 120, raggio: 1, alt: 2.4, dur: 1.1, giri: 5, dim: .1 }); await ar.attendi(900);
+      ar.fendente(ALTO(d, .3), { colore: 0x9b4dff, scala: 1.6 }); NV.finale(ar, d, 0x9b4dff, 1.3); ar.scossa = .8; },
+    "ritaxal:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff8fc8"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("allarme", 2100);
+      forma(ar.px, "runa", ALTO(d, .3), V(0, 0, 0), { col: 0xff8fc8, I: 2, vita: .8, dim: 1 }); await NV.raffica(ar, ALTO(a, .5), d, { col: 0xff8fc8, n: 6, dim: .16, dur: 150, pausa: 60 });
+      await ar.scatto(l, { k: 1, andata: 130, ritorno: 200, ruota: .2, colore: 0xffffff }); EXTRA.cubi(ar, d, 0xff8fc8, .8); NV.finale(ar, d, 0xff8fc8, 1.2); ar.scossa = .8; },
+    "simender:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#b84aff"); const d = ar.pos(1 - l); ar.schermo("buio", 2300); ar.luceScena(0x04000a, { intensita: .9, dur: 2300 });
+      for (const x of [-.25, .25]) ar.px.luce.emetti(d.clone().add(V(x, 3, -1)), V(0, 0, 0), { col: 0xb84aff, I: 3, vita: 1, dim: .3, tipo: "bagliore" });
+      await ar.attendi(500); await ar.salto(l, { h: 3.2, dur: 700, giri: 0, sulBersaglio: true, colore: 0xb84aff }); EXTRA.cubi(ar, d, 0x1a1a22, 1.4); NV.finale(ar, d, 0xb84aff, 1.4); ar.scossa = 1; },
+    "seneleton:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#e8e8e8"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("mira", 2100);
+      for (let k = 0; k < 8; k++) { ar.proiettile(ALTO(a, .8), d.clone().add(V(casuale(-.5, .5), casuale(0, .4), 0)), { colore: 0xe8e8e8, dim: .18, arco: 1.4, dur: 450 }); await ar.attendi(70); }
+      await ar.attendi(400); EXTRA.cubi(ar, d, 0xe8e8e8, 1); NV.finale(ar, d, 0xe8e8e8, 1.2); ar.scossa = .8; },
+    "lollother:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#3a3a44"); const d = ar.pos(1 - l); ar.schermo("tagli", 2100);
+      await ar.salto(l, { h: 1.4, dur: 420, giri: 0, sulBersaglio: true, colore: 0x9b4dff }); ar.fendente(ALTO(d, .3), { colore: 0xffffff, scala: 2, rot: .4 }); ar.fermo(160);
+      for (let i = 0; i < 12; i++) forma(ar.px, "stella", ALTO(d, .5), sfera(casuale(1.5, 3)), { col: 0xffffff, I: 2.2, vita: .5, dim: .12 }); EXTRA.cubi(ar, d, 0x3a3a44, 1); NV.finale(ar, d, 0x9b4dff, 1.3); ar.scossa = .9; },
+    "alicex:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#4fd8e8"); const d = ar.pos(1 - l); ar.schermo("terremoto", 2200);
+      await NV.pioggia(ar, d, { fo: "cubo", colori: [0x6a6a6a, 0x8a8a8a, 0x5a4a3a], n: 50, alt: 3.2, dur: .9, dim: .22 });
+      NV.pioggia(ar, d, { fo: "rombo", colori: [0x4fd8e8], n: 10, alt: 1 }); EXTRA.cubi(ar, d, 0x6a6a6a, 1.2); NV.finale(ar, d, 0x4fd8e8, 1.3); ar.scossa = 1; },
+    "diegofumo:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff2e2e"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("calore", 2200);
+      for (let k = 0; k < 3; k++) { EXTRA.gomme(ar, ar._u(l).gruppo.position.clone(), 0xff2e2e, .7); await ar.scatto(l, { k: .5 + k * .2, andata: 120, ritorno: 80, ruota: 1.2, colore: 0xff2e2e }); }
+      await ar.teletrasporto(l, { colore: 0xff2e2e, dietro: true }); EXTRA.gomme(ar, d, 0xff2e2e, 1.4); NV.finale(ar, d, 0xff2e2e, 1.3); ar.scossa = .9; },
+    "vikyrush:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff3aa8"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("spazio", 2200);
+      await ar.cloni(l, { n: 3, colore: 0xff3aa8, dur: 500 }); for (let i = 0; i < 30; i++) ar.px.luce.emetti(ALTO(a.clone().lerp(d, i / 30), casuale(-.3, .1)), V(0, 0, 0), { col: 0xff3aa8, I: 2.4, vita: .5, dim: .12, tipo: "bagliore", ritardo: i * .005 });
+      await ar.scatto(l, { k: 1, andata: 90, ritorno: 200, ruota: .2, colore: 0xff9ad8 }); EXTRA.stelle(ar, d, 0xffd04a, 1); EXTRA.gomme(ar, d, 0xff3aa8, 1); NV.finale(ar, d, 0xff3aa8, 1.3); ar.scossa = .8; },
+    "tizitank:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#a8ff2a"); const d = ar.pos(1 - l); ar.schermo("terremoto", 2200);
+      NV.pioggia(ar, d, { fo: "cubo", colori: [0x9aa3ad, 0x6a6e78], n: 30, dim: .2 }); await ar.attendi(400);
+      await ar.scatto(l, { k: 1, andata: 220, ritorno: 260, ruota: .05, colore: 0xa8ff2a }); EXTRA.gomme(ar, d, 0xa8ff2a, 1.2); EXTRA.cubi(ar, d, 0x9aa3ad, 1); NV.finale(ar, d, 0xa8ff2a, 1.4); ar.scossa = 1; },
+    "simonator:2": async (ar, l, e) => { await ar.cutin(l, e.id, e.nome, "#ff5a1a"); const a = ar.pos(l), d = ar.pos(1 - l); ar.schermo("inferno", 2200); ar.luceScena(0x1a0600, { intensita: .9, dur: 2200 });
+      for (let k = 0; k < 4; k++) { EXTRA.gomme(ar, a, 0xff5a1a, .6); ar.nFuoco(a.clone().add(V(0, -.4, -.3)), { colore: 0xff5a1a, dur: 300, larg: .4, forza: .6 }); ar.scossa = .25; await ar.attendi(130); }
+      await ar.scatto(l, { k: 1, andata: 90, ritorno: 200, ruota: .15, colore: 0xff5a1a }); EXTRA.gomme(ar, d, 0xff5a1a, 1.4); NV.finale(ar, d, 0xff5a1a, 1.5); ar.scossa = 1; },
   };
 
   const MOSSE_FX = {
