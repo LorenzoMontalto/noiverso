@@ -131,6 +131,9 @@ const SINERGIE_BASE = {
   // Cars: sorpasso. Quando la loro carta in campo è più veloce di quella nemica, i suoi colpi fanno il v% di danni in più.
   // Esempio v = 27: velocità 60 contro 45, un colpo da 100 ne fa 127; a velocità uguale o più bassa resta 100.
   cars: { tipo: "sorpasso", v2: 9, v3: 16, v5: 27, testo: v => `+${v}% attacco quando la loro carta in campo è più veloce del nemico` },
+  // Brand Vestiti: impeccabili. Finché la loro carta ha almeno il 70% dei PV massimi, i suoi colpi fanno il v% di danni in più.
+  // Esempio v = 25: carta da 1000 PV con 800 PV, un colpo da 100 ne fa 125; scesa a 600 PV (60%) torna a 100.
+  brand: { tipo: "impeccabile", v2: 10, v3: 17, v5: 28, testo: v => `impeccabili: finché la loro carta ha almeno il 70% dei PV, i suoi colpi fanno +${v}% di danni` },
 };
 const SINERGIE = JSON.parse(JSON.stringify(SINERGIE_BASE, (k, v) => typeof v === "function" ? undefined : v));
 for (const k in SINERGIE) SINERGIE[k].testo = SINERGIE_BASE[k].testo;
@@ -293,6 +296,7 @@ class Battaglia {
         else if (s.tipo === "monastero") x.sin.monastero = s.val;
         else if (s.tipo === "armatura") x.sin.armatura = s.val;
         else if (s.tipo === "sorpasso") x.sin.sorpasso = s.val;
+        else if (s.tipo === "impeccabile") x.sin.impeccabile = s.val;
         else if (s.tipo === "duello") { x.sin.duello = s.val; x.pronta = true; }
         else if (s.tipo === "schermo") { x.sin.schermo = s.val; if (s.liv >= 3) x.sin.rimbalza = 1; }
         else if (s.tipo === "forma") { x.sin.forma = s.val; }
@@ -438,6 +442,7 @@ class Battaglia {
     if (d.trasf) dmg *= 1 - d.trasf / 200;   // …e incassa meno
     if (d.pezzi && d.sin && d.sin.armatura) dmg *= 1 - d.pezzi * d.sin.armatura / 100;   // Minecraft: i pezzi d'armatura costruiti
     if (a.sin && a.sin.sorpasso && a.vel > d.vel) dmg *= 1 + a.sin.sorpasso / 100;   // Cars: più veloce del nemico, colpisce più forte
+    if (a.sin && a.sin.impeccabile && a.pv >= a.pvMax * .7) dmg *= 1 + a.sin.impeccabile / 100;   // Brand Vestiti: look impeccabile, colpo più forte
     return { danno: Math.max(1, Math.round(dmg)), crit, stile, parato };
   }
 

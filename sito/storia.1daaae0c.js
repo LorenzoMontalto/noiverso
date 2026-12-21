@@ -726,6 +726,24 @@ const STORIA = [
     ],
   },
   {
+    id: "c45", campo: "pioggia", titolo: "La settimana della moda", serie: "brand", colore: "#d8b25a", simbolo: "👜",
+    intro: "Il simbolo sulla vecchia mappa non era un segno qualunque: era un logo. Lo segui fino a una città di vetrine accese e passerelle sotto la pioggia, dove sta per cominciare la settimana della moda. I tuoi amici sono diventati icone di stile, ognuno con la sua firma, e per entrare alla sfilata finale dovrai battere il look di tutti.",
+    tappe: [
+      { titolo: "Il quartiere delle boutique", nemici: ["piplauren", "diegidas", "ludostone", "senevuitton", "alidior"], liv: [1, 1], abilita: 0.9, monete: 350,
+        parla: "piplauren", frase: "Benvenuto nel quartiere più elegante della città. Qui si entra solo ben vestiti… e tu, temo, hai sbagliato completo." },
+      { titolo: "L'atelier del sarto", nemici: ["alidior", "aurorcler", "ludostone", "senevuitton", "mauriface"], liv: [1, 1], abilita: 0.92, monete: 360,
+        parla: "alidior", frase: "Ogni punto, ogni cucitura, ogni bottone al suo posto. Anche la battaglia va confezionata su misura." },
+      { titolo: "La strada dello streetwear", nemici: ["suprimo", "diegidas", "tizike", "ritachino", "ludostone"], liv: [1, 1], abilita: 0.93, monete: 370, bustina: "epica",
+        parla: "suprimo", frase: "Vedi questa fila? Sono tutti qui per il nuovo drop. Tu invece sei qui per perdere: almeno non devi aspettare." },
+      { titolo: "Il backstage", nemici: ["giuliaga", "ritachino", "lolloculture", "aurorcler", "suprimo"], liv: [1, 1], abilita: 0.94, monete: 380,
+        parla: "giuliaga", frase: "Dietro le quinte non ci sono luci né applausi. Solo trucco, nervi saldi e chi è pronto a tutto pur di uscire per primo." },
+      { titolo: "La prima fila", nemici: ["mauriface", "tizike", "lolloculture", "giuliaga", "samiesel"], liv: [1, 1], abilita: 0.95, monete: 390,
+        parla: "lolloculture", frase: "La prima fila è per chi conta davvero. Se vuoi il mio posto, dovrai prendertelo." },
+      { titolo: "La sfilata finale", boss: true, nemici: ["alessikors", "vikywhite", "samiesel", "giuliaga", "tizike"], liv: [1, 1], abilita: 0.97, monete: 700, bustina: "leggendaria",
+        parla: "alessikors", frase: "Le luci si accendono, la musica parte, e tutti guardano la passerella. Stasera c'è spazio per una sola icona. Indovina chi.", vittoria: "Le luci della passerella si spengono tra gli applausi: la settimana della moda è tua. Alessikors ti consegna l'invito per la prossima collezione, Viky White ci disegna sopra una freccia e Samiesel lo chiude in una busta di jeans. Dentro, insieme all'invito, c'è un mappamondo di vetro che non riflette le luci della sfilata… ma qualcos'altro." }
+    ],
+  },
+  {
     id: "c13", campo: "notte", titolo: "Lo specchio dei mondi", sottotitolo: "Multiverso", colore: "#c38bff", simbolo: "∞",
     intro: "Tocchi il mappamondo di vetro e la sua superficie si muove come acqua, sempre più grande. Ci entri e ti ritrovi nel Multiverso: ogni amico è lì in tutte le sue versioni, e insieme sono più forti.",
     tappe: [

@@ -50,6 +50,7 @@ const MappeStoria = (() => {
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il monastero dei ninja (Ninjago)
     [[230, 1020], [610, 860], [1030, 1010], [1450, 850], [1360, 470], [830, 290]],     // Il mondo a blocchi (Minecraft)
     [[180, 1030], [500, 850], [850, 980], [1200, 780], [1500, 650], [1050, 250]], // Il mondo delle corse (Cars)
+    [[210, 1020], [560, 860], [930, 1000], [1260, 820], [1500, 560], [1000, 300]],   // La settimana della moda (Brand Vestiti)
     [[240, 980], [560, 760], [900, 920], [1220, 700], [1500, 880], [900, 300]],     // specchio dei mondi
     [[150, 900], [450, 760], [760, 860], [1060, 700], [1360, 820], [1640, 560]],    // treno tra i mondi
     [[900, 1080], [1290, 860], [560, 760], [1230, 560], [600, 420], [900, 190]],    // torre del tempo
@@ -173,6 +174,10 @@ const MappeStoria = (() => {
     [[110, 1080, "🏁", "Borgo dei Motori"], [560, 700, "🔧", "Officina dei Campioni"], [760, 1120, "⛽", "Stazione di Servizio"], [1200, 870, "🛣", "Route 66"],
      [1690, 1000, "🏜", "Deserto Rovente"], [1540, 800, "🏎", "Circuito della Coppa d'Oro"], [1660, 400, "⛰", "Monti Cromati"], [980, 600, "🚦", "Tribuna dei Campioni"],
      [380, 350, "🚧", "Tunnel della Montagna"], [1300, 130, "🏆", "Gran Premio Finale"]],
+    // Brand Vestiti
+    [[120, 1120, "🛍", "Quartiere delle Boutique"], [520, 700, "🧵", "Atelier del Sarto"], [830, 1140, "🛹", "Strada dello Streetwear"], [1290, 990, "🪞", "Il Backstage"],
+     [1690, 760, "💺", "La Prima Fila"], [1000, 120, "✨", "La Sfilata Finale"], [260, 360, "🗼", "Viale di Parigi"], [1640, 300, "🏔", "Chalet sulla Neve"],
+     [1560, 1120, "⚓", "Banchina dei Container"], [700, 440, "🏛", "Colosseo nella Nebbia"]],
 
     [[120, 1110, "◇", "Lo specchio"], [380, 600, "✦", "Mondo di Giulia"], [760, 1110, "✧", "Mondo di Viky"], [1300, 540, "⌘", "Labirinto"],
      [1660, 1010, "◈", "Mondo di Senè"], [900, 150, "∞", "Il Cuore del Multiverso"], [300, 260, "◐", "Frammenti"], [1600, 280, "◑", "Specchi rotti"]],
@@ -1777,6 +1782,80 @@ const MappeStoria = (() => {
 
     return s;
   }
+  function moda(r) {
+    // la città della moda, di notte e sotto la pioggia: grattacieli, boutique, cartelloni al neon e la passerella illuminata in cima
+    let s = `<defs><linearGradient id="cieloModa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0a18"/><stop offset=".55" stop-color="#2a1a3a"/><stop offset="1" stop-color="#5a3448"/></linearGradient>
+      <linearGradient id="stradaModa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22202a"/><stop offset="1" stop-color="#101018"/></linearGradient>
+      <radialGradient id="faroModa" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#fff3d0" stop-opacity=".55"/><stop offset="1" stop-color="#fff3d0" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${W}" height="${H}" fill="url(#cieloModa)"/>`;
+    // luna velata e stelle tra le nuvole
+    s += `<circle cx="300" cy="150" r="70" fill="#f4e6c8" opacity=".35"/><circle cx="300" cy="150" r="120" fill="#f4e6c8" opacity=".08"/>`;
+    for (let i = 0; i < 40; i++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * 330)}" r="${f(.8 + r() * 1.6)}" fill="#fff" opacity="${f(.2 + r() * .5)}"/>`;
+    // montagne innevate a destra (lo chalet)
+    s += `<path d="M1380,560 L1520,300 L1600,400 L1680,240 L1800,420 L1800,620 L1380,620Z" fill="#3a3a52"/>
+      <path d="M1520,300 L1560,370 L1540,360 L1510,390 L1490,350Z M1680,240 L1720,310 L1700,300 L1670,330 L1650,290Z" fill="#e8eef8"/>`;
+    s += `<g transform="translate(1640 470)"><rect x="-60" y="-50" width="120" height="60" fill="#6a4a32"/><path d="M-78,-50 L0,-104 L78,-50Z" fill="#e8eef8"/>
+      <rect x="-44" y="-36" width="24" height="20" fill="#ffd27a"/><rect x="20" y="-36" width="24" height="20" fill="#ffd27a"/></g>`;
+    // skyline: grattacieli con le finestre accese
+    let x = 0;
+    while (x < W) {
+      const w = 60 + r() * 90, h = 260 + r() * 360, y0 = 760 - h;
+      if (!(x > 1360 && x < 1760)) {
+        s += `<rect x="${f(x)}" y="${f(y0)}" width="${f(w)}" height="${f(h)}" fill="${["#181628", "#1e1a30", "#15131f"][Math.floor(r() * 3)]}"/>`;
+        for (let yy = y0 + 18; yy < 740; yy += 26) for (let xx = x + 10; xx < x + w - 12; xx += 18) if (r() < .38) s += `<rect x="${f(xx)}" y="${f(yy)}" width="8" height="12" fill="${r() < .8 ? "#ffd98a" : "#9fd8ff"}" opacity="${f(.45 + r() * .5)}"/>`;
+      }
+      x += w + 4 + r() * 18;
+    }
+    // la Tour Eiffel a sinistra, illuminata
+    s += `<g transform="translate(260 760)" fill="none" stroke="#d8b25a" stroke-width="5" opacity=".9">
+      <path d="M-90,0 Q-40,-150 -12,-330 L-4,-430 M90,0 Q40,-150 12,-330 L4,-430 M-55,-110 H55 M-28,-230 H28 M-60,-112 Q0,-60 60,-112"/></g>
+      <circle cx="260" cy="320" r="6" fill="#fff3c8"/>`;
+    // il Colosseo nella nebbia
+    s += `<g transform="translate(700 560)"><path d="M-140,0 V-110 Q0,-150 140,-110 V0Z" fill="#5a4a46"/>
+      ${Array.from({ length: 7 }, (_, i) => `<path d="M${-120 + i * 36},-10 v-30 a12,14 0 0 1 24,0 v30Z M${-120 + i * 36},-60 v-26 a12,14 0 0 1 24,0 v26Z" fill="#2a2030"/>`).join("")}
+      <ellipse cx="0" cy="-20" rx="190" ry="40" fill="#c8c0d8" opacity=".18"/></g>`;
+    // cartelloni al neon
+    const neon = (cx, cy, w, h, col, testo) => `<g transform="translate(${cx} ${cy})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="8" fill="#0d0b14" stroke="${col}" stroke-width="5"/>
+      <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="8" fill="none" stroke="${col}" stroke-width="14" opacity=".25"/>
+      <text y="${h * .16}" text-anchor="middle" font-size="${h * .42}" font-weight="700" font-family="Barlow Semi Condensed, Arial, sans-serif" fill="${col}">${testo}</text></g>`;
+    s += neon(1110, 520, 220, 80, "#ff4fa8", "SFILATA") + neon(420, 560, 170, 64, "#4fd8ff", "NEW DROP") + neon(1300, 330, 150, 60, "#ffd04a", "VIP");
+    // strada bagnata in basso
+    s += `<rect y="760" width="${W}" height="440" fill="url(#stradaModa)"/>`;
+    for (let i = 0; i < 70; i++) s += `<rect x="${f(r() * W)}" y="${f(780 + r() * 400)}" width="${f(20 + r() * 80)}" height="3" fill="${["#ffd98a", "#ff4fa8", "#4fd8ff"][i % 3]}" opacity="${f(.08 + r() * .18)}"/>`;
+    // boutique con le tende a strisce
+    const boutique = (bx, by, w, col) => `<g><rect x="${bx}" y="${by - 120}" width="${w}" height="120" fill="#2a2434"/>
+      <rect x="${bx + 12}" y="${by - 90}" width="${w - 24}" height="70" fill="#ffe8b8" opacity=".85"/>
+      ${Array.from({ length: Math.floor(w / 20) }, (_, i) => `<path d="M${bx + i * 20},${by - 120} h20 l-4,30 h-12Z" fill="${i % 2 ? col : "#f4ece0"}"/>`).join("")}
+      <path d="M${bx + w * .3},${by - 70} l10,-14 l10,14 v34 h-20Z M${bx + w * .62},${by - 72} a10,10 0 1 1 1,0 v36 h-2Z" fill="#3a2a30" opacity=".7"/></g>`;
+    s += boutique(40, 1000, 180, "#c8283a") + boutique(240, 1010, 160, "#1a1a1a") + boutique(1360, 1000, 170, "#d8b25a");
+    // container del porto in basso a destra
+    for (let i = 0; i < 6; i++) s += `<rect x="${1480 + (i % 3) * 92}" y="${1050 - Math.floor(i / 3) * 44}" width="88" height="40" fill="${["#c8503a", "#3a6a8a", "#6a8a3a"][i % 3]}" stroke="#101018" stroke-width="3"/>`;
+    // muro con i graffiti e la fila per il drop
+    s += `<g transform="translate(830 1080)"><rect x="-150" y="-90" width="300" height="90" fill="#7a3a3a"/>
+      <path d="M-130,-30 q30,-50 60,0 t60,0 t60,0 t60,0" stroke="#4fd8ff" stroke-width="10" fill="none"/><path d="M-120,-62 h80 M20,-62 h90" stroke="#ff4fa8" stroke-width="9"/>
+      ${Array.from({ length: 9 }, (_, i) => `<circle cx="${-130 + i * 32}" cy="22" r="9" fill="#d8c8b8"/><rect x="${-138 + i * 32}" y="31" width="16" height="22" rx="5" fill="${["#c8283a", "#1a1a1a", "#f4ece0"][i % 3]}"/>`).join("")}</g>`;
+    // atelier: manichino e macchina da cucire
+    s += `<g transform="translate(560 830)"><rect x="-110" y="-110" width="220" height="110" fill="#3a2e36"/><path d="M-124,-110 L0,-170 L124,-110Z" fill="#5a3448"/>
+      <path d="M-40,-20 v-50 q0,-26 20,-26 q20,0 20,26 v50Z" fill="#e8d8c0"/><path d="M-20,-20 v18" stroke="#e8d8c0" stroke-width="5"/>
+      <path d="M30,-30 h56 v-28 h-14 v14 h-28 Z" fill="#c8c8d8"/></g>`;
+    // backstage: specchi con le lampadine
+    s += `<g transform="translate(1260 900)">${[-80, 0, 80].map(dx => `<rect x="${dx - 30}" y="-70" width="60" height="70" rx="6" fill="#9fb8d8" opacity=".6" stroke="#2a2434" stroke-width="5"/>` + Array.from({ length: 5 }, (_, i) => `<circle cx="${dx - 30 + i * 15}" cy="-76" r="5" fill="#fff3c8"/>`).join("")).join("")}</g>`;
+    // la strada della passerella che sale fino alla sfilata
+    const via = [[80, 1120], [210, 1020], [560, 860], [930, 1000], [1260, 820], [1500, 560], [1000, 300]];
+    s += `<path d="${curva(via)}" stroke="#0d0b14" stroke-width="96" fill="none" stroke-linecap="round"/>
+      <path d="${curva(via)}" stroke="#3a3040" stroke-width="82" fill="none" stroke-linecap="round"/>
+      <path d="${curva(via)}" stroke="#c8283a" stroke-width="30" fill="none" stroke-linecap="round" opacity=".85"/>`;
+    // la passerella finale con i fari e la prima fila
+    s += `<g transform="translate(1000 300)"><path d="M-260,-260 L-40,40 L40,40 L260,-260Z" fill="url(#faroModa)"/>
+      <rect x="-48" y="-150" width="96" height="190" fill="#f4ece0"/><rect x="-48" y="-150" width="96" height="190" fill="none" stroke="#d8b25a" stroke-width="6"/>
+      ${Array.from({ length: 6 }, (_, i) => `<circle cx="${-120 + i * 48}" cy="-190" r="10" fill="#fff3c8"/><circle cx="${-120 + i * 48}" cy="-190" r="22" fill="#fff3c8" opacity=".2"/>`).join("")}
+      ${Array.from({ length: 8 }, (_, i) => `<rect x="${i < 4 ? -150 + i * 22 : 70 + (i - 4) * 22}" y="-40" width="16" height="16" rx="3" fill="#c8283a"/>`).join("")}</g>`;
+    // flash dei fotografi intorno alla passerella
+    for (let i = 0; i < 14; i++) { const fx = 760 + r() * 480, fy = 200 + r() * 240; s += `<circle cx="${f(fx)}" cy="${f(fy)}" r="${f(4 + r() * 6)}" fill="#ffffff" opacity="${f(.4 + r() * .5)}"/>`; }
+    // pioggia
+    for (let i = 0; i < 160; i++) { const rx = r() * W, ry = r() * H; s += `<path d="M${f(rx)},${f(ry)} l-8,26" stroke="#c8d8ff" stroke-width="1.6" opacity="${f(.12 + r() * .22)}"/>`; }
+    return s;
+  }
   function sakura(r) {
     // la valle dei kami: luna rossa, Fuji, ciliegi in fiore, torii, pagoda, dojo, lago dell'Orochi, vetta del tengu e santuario
     let s = `<defs><linearGradient id="cieloJp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140a1e"/><stop offset=".6" stop-color="#4a1a3a"/><stop offset="1" stop-color="#b24a5a"/></linearGradient>
@@ -1943,7 +2022,7 @@ const MappeStoria = (() => {
     s += `<g transform="translate(1660 1060)"><circle r="70" fill="#0d2c4a" stroke="#d8c890" stroke-width="4"/><path d="M0,-62 L12,0 L0,62 L-12,0Z M-62,0 L0,-12 L62,0 L0,12Z" fill="#d8c890"/><text y="-74" text-anchor="middle" font-size="26" fill="#d8c890">N</text></g>`;
     return s;
   }
-  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, spongebob, winx, ninjago, minecraft, cars, specchi, treno, torre, dimensione];
+  const TERRENI = [citta, isola, metropoli, olimpo, castello, porto, deserto, lunapark, vulcano, inferi, lavoro, springfield, barbacasa, galassia, elementi, notte, futuro, tavolo, mondo, farwest, rovine, sakura, circo, inutili, colori, arte, pirati, folklore, sogni, norrena, arcade, commedia, alieni, natale, rickmorty, spongebob, winx, ninjago, minecraft, cars, moda, specchi, treno, torre, dimensione];
 
   const cache = {};
   function svg(k) {
@@ -1972,7 +2051,7 @@ const MappeStoria = (() => {
     const NEBBIE = [["#2b2433", "214,196,232"], ["#9fb4c8", "255,255,255"], ["#363e4e", "200,214,236"], ["#c9d4de", "255,255,255"], ["#1c2638", "205,220,245"],
       ["#162230", "180,210,235"], ["#c9a86a", "255,240,210"], ["#22102e", "240,180,255"], ["#2a1410", "255,190,150"], ["#1e0608", "255,120,110"], ["#b8c4cc", "255,255,255"],
       ["#4a6a8a", "255,250,220"], ["#6a4a6a", "255,220,240"], ["#070a1c", "180,200,255"], ["#1c2a34", "200,255,235"], ["#100c1c", "200,190,240"], ["#0a0818", "170,220,255"], ["#2a1a0e", "255,230,180"], ["#123c66", "230,245,255"], ["#3a1c10", "255,214,170"], ["#1c0c08", "255,170,130"], ["#1a0a1e", "255,200,220"], ["#12082a", "220,190,255"], ["#d98aa8", "255,240,245"], ["#3a2a7a", "255,220,250"], ["#2a2630", "240,225,200"], ["#0e2a3c", "200,235,250"], ["#0c1410", "190,230,200"], ["#120e2a", "210,200,255"], ["#0e1a24", "220,235,255"], ["#1a0a34", "255,190,235"], ["#3a1a14", "255,225,170"], ["#0a1428", "190,255,160"], ["#1a2a5a", "255,255,255"], ["#0a0818", "200,255,150"], ["#0e3a5a", "200,240,255"], ["#3a1a6a", "255,220,250"], ["#4a2a1a", "255,230,200"], ["#1a3a1a", "220,255,220"], ["#3b2115", "255,190,120"],
-      ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
+      ["#14101e", "230,210,180"], ["#160a26", "220,190,255"], ["#2a3240", "200,225,255"], ["#1a1206", "255,225,150"], ["#24123c", "214,170,255"]];
     const [base, nuv] = NEBBIE[k] || NEBBIE[0];
     g.fillStyle = base; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 220; i++) {

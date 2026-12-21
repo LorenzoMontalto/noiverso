@@ -43,6 +43,7 @@ const SERIE = {
   ninjago: { nome: "Ninjago", colore: "#e8283e", simbolo: "⛩", desc: "Ninja degli elementi in una città di mattoncini: fuoco, acqua, terra, vento e serpenti che strisciano nell'ombra. E quando non combattono si allenano al monastero: le carte in panchina recuperano le forze." },
   minecraft: { nome: "Minecraft", colore: "#5aa83a", simbolo: "⛏", desc: "Un mondo fatto tutto di cubi: miniere, villaggi, mostri della notte e un drago su un'isola lontana. E più restano in campo, più si costruiscono l'armatura pezzo dopo pezzo." },
   cars: { nome: "Cars", colore: "#ff6a1f", simbolo: "🏎", desc: "Macchine da corsa, fuoristrada e auto da città: i tuoi amici sono diventati veicoli che corrono a tutta velocità. E quando sono più veloci del nemico, i loro colpi fanno ancora più male." },
+  brand: { nome: "Brand Vestiti", colore: "#d8b25a", simbolo: "👜", desc: "Giacche firmate, borse di lusso e sneaker da collezione: i tuoi amici sono diventati icone della moda, dalle boutique di Parigi alle strade di New York. E finché il loro look è impeccabile, colpiscono più forte." },
 };
 
 // peso = probabilità relativa di uscire nelle prime 3 carte della bustina
@@ -1265,6 +1266,41 @@ const CARTE = [
     mosse: [m("Scatto Elettrico", 0, 34), m("Turbo Magnetico", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Tempesta Blu", 5, 96, { penetra: 15 })] },
   { id: "ritruck", nome: "Ritruck", serie: "cars", rarita: "leggendaria", stile: "FOR", ruolo: "tank", frase: "Il colosso delle demolizioni: quattro ruote gigantesche, sospensioni mostruose e una carrozzeria che sembra impossibile da scalfire. Quando entra nell'arena, gli altri veicoli cercano subito una via di fuga.",
     mosse: [m("Schianto Titanico", 0, 34), m("Sospensioni Rinforzate", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Demolizione Totale", 5, 96)] },
+  // ---------------- Brand Vestiti (dic 2026, foto di Lorenzo) ----------------
+  // Comuni
+  { id: "piplauren", nome: "Pip Lauren", serie: "brand", rarita: "comune", stile: "DIF", ruolo: "stratega", frase: "Il gentiluomo della tenuta: blazer blu, maglione sulle spalle e un bicchiere in mano tra un torneo di polo e l'altro. Non alza mai la voce: ti spiega con calma perché hai già perso.",
+    mosse: [m("Colpo di Mazza", 0, 26), m("Bon Ton Gelido", 2, 0, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Carica al Galoppo", 5, 76)] },
+  { id: "diegidas", nome: "Diegidas", serie: "brand", rarita: "comune", stile: "VEL", ruolo: "schivatore", frase: "Il re del campetto: tuta a tre strisce, sneaker bianche e un pallone sempre sotto la suola. Sotto i fari della notte nessuno riesce a rubargli la palla.",
+    mosse: [m("Tre Strisce", 0, 26), m("Finta e Tunnel", 2, 0, { eff: { tipo: "nebbia" } }), m("Rovesciata", 5, 76)] },
+  { id: "ludostone", nome: "Ludostone", serie: "brand", rarita: "comune", stile: "DIF", ruolo: "difensore", frase: "Il capitano del porto: giaccone militare, toppa con la bussola sul braccio e un sorriso tra i container. La sua giacca ha visto tempeste che tu non immagini.",
+    mosse: [m("Spallata", 0, 26), m("Giacca Corazzata", 2, 0, { eff: { tipo: "scudo", val: 45 } }), m("Rotta di Bussola", 5, 76)] },
+  { id: "senevuitton", nome: "Senè Vuitton", serie: "brand", rarita: "comune", stile: "FOR", ruolo: "ladro", frase: "La viaggiatrice di lusso: cappotto color cammello, valigie monogrammate e la Tour Eiffel sullo sfondo. Ogni volta che passa, il tuo portafoglio è un po' più leggero.",
+    mosse: [m("Colpo di Borsa", 0, 26), m("Bagaglio a Mano", 2, 0, { eff: { tipo: "stordisci", val: 25 } }), m("Monogramma Infinito", 5, 76)] },
+  // Rare
+  { id: "ritachino", nome: "Ritachino", serie: "brand", rarita: "rara", stile: "VEL", ruolo: "imprevedibile", frase: "La regina della passerella pop: pelliccia gialla, stivali rosa lucido e un orsetto di peluche come guardia del corpo. Non sai mai cosa farà, ma lo farà ridendo.",
+    mosse: [m("Orsetto Lanciato", 0, 28), m("Flash della Passerella", 2, 0, { eff: { tipo: "stordisci", val: 25 } }), m("Sfilata Pop", 5, 16, { colpi: 5 })] },
+  { id: "alidior", nome: "Alidior", serie: "brand", rarita: "rara", stile: "DIF", ruolo: "guaritore", frase: "L'eleganza parigina: giacca in tweed, borsa trapuntata e un giardino con vista sulla Tour Eiffel. Dove passa lei, anche le ferite si rimettono in ordine.",
+    mosse: [m("Carezza di Tweed", 0, 28), m("Profumo di Parigi", 2, 0, { eff: { tipo: "cura", val: 30 } }), m("Alta Moda", 5, 80, { eff: { tipo: "cura", val: 30 } })] },
+  { id: "aurorcler", nome: "Aurorcler", serie: "brand", rarita: "rara", stile: "DIF", ruolo: "tank", frase: "La regina delle piste: piumino bianco perla, guanti imbottiti e uno chalet tra le montagne innevate. Con quel piumino addosso non la scalfisce neanche una valanga.",
+    mosse: [m("Palla di Neve", 0, 28), m("Piumino Imbottito", 2, 0, { eff: { tipo: "scudo", val: 50 } }), m("Valanga Bianca", 5, 80, { eff: { tipo: "stordisci", val: 30 } })] },
+  { id: "suprimo", nome: "Suprimo", serie: "brand", rarita: "rara", stile: "FOR", ruolo: "picchiatore", frase: "Il ragazzo della fila infinita: felpa rossa, cappellino e skateboard sotto il braccio tra i graffiti di New York. Quello che indossa lui finisce esaurito in un minuto.",
+    mosse: [m("Skate in Faccia", 0, 28), m("Edizione Limitata", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Fila Infinita", 5, 80)] },
+  // Epiche
+  { id: "tizike", nome: "Tizike", serie: "brand", rarita: "epica", stile: "VEL", ruolo: "assassino", frase: "Il volo dello stadio: tuta nera e arancione, scarpe con la bolla d'aria e un salto che sembra non finire mai. Quando atterra, la partita è già sua.",
+    mosse: [m("Volo Libero", 0, 30), m("Scatto Bruciante", 2, 0, { eff: { tipo: "nebbia" } }), m("Fallo e Basta", 5, 90, { penetra: 15 })] },
+  { id: "giuliaga", nome: "Giuliaga", serie: "brand", rarita: "epica", stile: "FOR", ruolo: "stregone", frase: "La diva della pioggia: occhiali scuri, tutto nero e oversize, e una città al neon che le fa da passerella. Ti guarda dall'alto in basso anche quando è seduta.",
+    mosse: [m("Sguardo da Diva", 0, 30), m("Oversize Opprimente", 2, 0, { eff: { tipo: "indebolisci", val: 30, turni: 2 } }), m("Sfilata nella Pioggia", 5, 86, { eff: { tipo: "indebolisci", val: 25, turni: 2 } })] },
+  { id: "mauriface", nome: "Mauriface", serie: "brand", rarita: "epica", stile: "DIF", ruolo: "tank", frase: "L'alpinista della bufera: giaccone rosso, bastone da trekking e una vetta innevata alle spalle. Il freddo non lo ferma: lo indossa.",
+    mosse: [m("Bastonata da Trekking", 0, 30), m("Strato Termico", 2, 0, { eff: { tipo: "scudo", val: 55 } }), m("Vetta Conquistata", 5, 88)] },
+  { id: "lolloculture", nome: "Lollo Culture", serie: "brand", rarita: "epica", stile: "FOR", ruolo: "picchiatore", frase: "Il freddo di Roma: giubbotto nero, catena sui pantaloni e il Colosseo avvolto nella nebbia della notte. Più fa freddo, più lui è a suo agio.",
+    mosse: [m("Gelo Urbano", 0, 30), m("Brivido Imperiale", 2, 0, { eff: { tipo: "potenzia", val: 25, turni: 3 } }), m("Notte al Colosseo", 5, 88)] },
+  // Leggendarie
+  { id: "alessikors", nome: "Alessikors", serie: "brand", rarita: "leggendaria", stile: "DIF", ruolo: "capo", frase: "La regina di Manhattan: tailleur beige, orologio d'oro e la città che si accende al tramonto ai suoi piedi. Non deve mai chiedere: le basta uno sguardo da sopra gli occhiali.",
+    mosse: [m("Borsata d'Alta Quota", 0, 32), m("Riunione Esecutiva", 2, 0, { eff: { tipo: "potenzia", val: 30, turni: 3 } }), m("Skyline al Tramonto", 5, 96, { penetra: 15 })] },
+  { id: "vikywhite", nome: "Viky White", serie: "brand", rarita: "leggendaria", stile: "VEL", ruolo: "tiratore", frase: "L'artista dello streetwear: frecce incrociate, strisce diagonali e una fascetta arancione dappertutto. Trasforma ogni capannone in una galleria e ogni nemico in un'opera incompiuta.",
+    mosse: [m("Frecce Incrociate", 0, 34, { penetra: 15 }), m("Fascetta Arancione", 2, 0, { eff: { tipo: "stordisci", val: 35 } }), m("Strisce Diagonali", 5, 94, { penetra: 20 })] },
+  { id: "samiesel", nome: "Samiesel", serie: "brand", rarita: "leggendaria", stile: "FOR", ruolo: "incendiario", frase: "Il re del denim: jeans strappati, catene d'acciaio e un'insegna al neon rossa in una fabbrica piena di fumo. Ha sempre il sorriso, anche quando tutto intorno prende fuoco.",
+    mosse: [m("Catena Strappata", 0, 32), m("Gasolio sul Fuoco", 2, 30, { eff: { tipo: "brucia", val: 6, turni: 3 } }), m("Denim Infuocato", 5, 94, { eff: { tipo: "brucia", val: 6, turni: 3 } })] },
 ];
 
 // Chi è la persona dietro ogni carta (dedotto dai nomi delle carte).
@@ -1387,6 +1423,9 @@ const PERSONE = {
   // Cars
   ritruck: "Rita", simonator: "Simone" , samupick: "Samuele", senesprint: "Senè", diegofumo: "Diego", mauriboss: "Maurizio", tizitank: "Tiziano",
   alicebrio: "Alice", auroray: "Aurora", pipster: "Pips", lollostorm: "Lorenzo", alesspark: "Alessia", ludorally: "Ludovico", vikyrush: "Viky", giulight: "Giulia",
+  // Brand Vestiti
+  piplauren: "Pips", diegidas: "Diego", ludostone: "Ludovico", senevuitton: "Senè", ritachino: "Rita", alidior: "Alice", aurorcler: "Aurora", suprimo: "Simone",
+  tizike: "Tiziano", giuliaga: "Giulia", mauriface: "Maurizio", lolloculture: "Lorenzo", alessikors: "Alessia", vikywhite: "Viky", samiesel: "Samuele",
 
 };
 CARTE.forEach(c => { c.persona = PERSONE[c.id] || ""; });
@@ -1402,7 +1441,7 @@ const RARITA_PRIMA_NOV26 = {"freezovico": "epica", "gohanlollo": "epica", "bulse
 // (ma conviene darla prima a chi ne ha meno: lo mostra il riquadro «Versioni Ultra» nel pannello admin).
 // Supereroi Iron Lus, Mafiosi La Reina, Dragon Ball Gokiele (Samuele), Dei Zeu Tiz (Tiziano), Maghi Simoldemort (Simone),
 // Demoni Lollifer (Lorenzo), Mestieri Ludhacker (Ludovico), Simpson Alisa (Alice), Barbapapà Ritamma (Rita), Star Wars Giueia (Giulia).
-const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon", "maurigolem","lollostorm"];
+const ULTRA_DI_PARTENZA = ["ironlus", "reina", "gokiele", "zeutiz", "simoldemort", "lollifer", "ludhacker", "alisa", "ritamma", "giueia", "auraria", "vikyeletro", "alessiai", "maurire", "pipscozia", "seneloon", "dieghunter", "samuruele", "simoonauta", "lollimpo", "aurormo", "monnarita", "capbarbaludo", "pipsmammone", "tizincubo", "odiego", "giuliboss", "colombalice", "cervellone", "babbolollo", "simorty", "ritapuff", "aurisha", "diegarmadon", "maurigolem","lollostorm", "alessikors"];
 CARTE.forEach(c => { c.ultra = ULTRA_DI_PARTENZA.includes(c.id); });
 const CARTE_ORIGINALI = Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: c.ultra, img: c.img, mosse: c.mosse.map(m => m.nome) }]));
 function applicaConfigCarte(cfg) {
