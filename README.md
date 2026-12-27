@@ -11,6 +11,7 @@ Il gioco di carte del gruppo. Si gioca dal browser e si installa come app su iPh
 | Cartella | Cosa contiene |
 |---|---|
 | `sorgente/` | Il gioco (HTML, codice, immagini, icone). Si modifica qui. |
+| `sorgente/noidoku/` | Noidoku, il rompicapo a livelli infiniti: `https://lorenzomontalto.github.io/noiverso/noidoku/`. Usa gli stessi account; la classifica vuole `supabase/noidoku.sql` (da eseguire una volta su Supabase). |
 | `sito/` | Il gioco pronto da pubblicare. Si crea con `python3 costruisci.py`. |
 | `supabase/` | Il database: `schema.sql` (tabelle e regole di sicurezza) e `importa-progressi.sql`. |
 | `desktop/` | L'app per Windows e Mac (Electron): apre il gioco in una finestra sua. |

@@ -56,6 +56,27 @@ sw = open(os.path.join(SRC, "sw.js"), encoding="utf-8").read().replace("__VERSIO
 open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8").write(sw)
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 
+# dic 2026: Noidoku, il rompicapo (sorgente/noidoku/ → sito/noidoku/). Sta nello stesso sito, così usa lo stesso accesso di Noiverso.
+NS, NO = os.path.join(SRC, "noidoku"), os.path.join(OUT, "noidoku")
+os.makedirs(NO); shutil.copytree(os.path.join(NS, "icone"), os.path.join(NO, "icone")); shutil.copy(os.path.join(NS, "manifest.webmanifest"), NO)
+n_html, n_nomi = open(os.path.join(NS, "index.html"), encoding="utf-8").read(), {}
+for nome in ["motore", "fabbrica", "livelli", "volti", "rete", "lavoratore", "gioco"]:   # lavoratore e gioco per ultimi: citano gli altri
+    testo = open(os.path.join(NS, nome + ".js"), encoding="utf-8").read()
+    if nome in ("lavoratore", "gioco"):
+        for k, v in n_nomi.items(): testo = testo.replace(f'"{k}.js"', f'"{v}"')
+    n_nomi[nome] = f"{nome}.{hashlib.sha256(testo.encode()).hexdigest()[:8]}.js"
+    open(os.path.join(NO, n_nomi[nome]), "w", encoding="utf-8").write(testo)
+    if nome != "lavoratore":
+        assert n_html.count(f'src="{nome}.js"') == 1, nome
+        n_html = n_html.replace(f'src="{nome}.js"', f'src="{n_nomi[nome]}"')
+n_sb = "../" + next(x for x in nomi if x.startswith("supabase.min."))
+assert n_html.count("<!-- RETE -->") == 1 and n_html.count("</title>") == 1
+n_html = n_html.replace("<!-- RETE -->", f'<script src="../config.js"></script><script src="{n_sb}"></script>')
+n_html = n_html.replace("</title>", '</title>\n<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone/icona-192.png"><link rel="apple-touch-icon" href="icone/apple-touch-icon.png"><meta name="theme-color" content="#150d13"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Noidoku"><meta name="apple-mobile-web-app-status-bar-style" content="black">\n<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>')
+open(os.path.join(NO, "index.html"), "w", encoding="utf-8").write(n_html)
+n_base = ["./", "../config.js", n_sb, "manifest.webmanifest", "icone/icona-192.png"] + list(n_nomi.values())
+open(os.path.join(NO, "sw.js"), "w", encoding="utf-8").write(open(os.path.join(NS, "sw.js"), encoding="utf-8").read().replace("__VERSIONE__", hashlib.sha256((n_html + "".join(n_nomi.values())).encode()).hexdigest()[:8]).replace("__FILE__", ", ".join(f'"{x}"' for x in n_base)))
+
 print("sito/ pronto · versione", versione, "· database", VERSIONE_SCHEMA, "· foto cifrate", len(FOTO))
 
 # Controllo (nov 2026): ogni serie nuova deve avere la data di uscita in USCITA_SERIE (eventi.js),

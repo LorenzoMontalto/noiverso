@@ -28,6 +28,8 @@ jobs:
           python-version: "3.12"
       - name: 400 battaglie simulate
         run: node controlli/simula.js
+      - name: Noidoku, livelli e punti
+        run: node controlli/noidoku.js
       - name: Prepara il browser
         run: |
           pip install playwright
