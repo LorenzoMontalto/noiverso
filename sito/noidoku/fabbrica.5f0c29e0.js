@@ -36,10 +36,9 @@ function uno(n, { min = 0, max = 1e9, tetto = 99, muri = 0, buio = 0, prove = 40
 /* ---- livelli infiniti: grandezza, regola speciale, punti ---- */
 const lato = L => L <= 2 ? 5 : L <= 6 ? 6 : L <= 14 ? 7 : L <= 29 ? 8 : L % 5 === 1 ? 8 : 9;
 const SP = ["muri", "buio", "tempo", "vita"], speciale = L => L % 10 === 0 ? SP[(L / 10 - 1) % 4] : L >= 25 && L % 10 === 5 ? SP[((L - 5) / 10 + 2) % 4] : "";
-const TEMPI = { 5: [12, 50], 6: [18, 80], 7: [35, 150], 8: [55, 240], 9: [80, 360] };     // sotto il primo x3, sopra il secondo x1
-const base = L => 100 + 10 * Math.min(L, 60), perTempo = (n, t) => { const [a, b] = TEMPI[n]; return Math.round((t <= a ? 3 : t >= b ? 1 : 3 - 2 * (t - a) / (b - a)) * 10) / 10; };
-const perVite = (err, tent) => Math.max(1, 3 - err - (tent - 1)), perAiuti = (corvo, diavolo) => Math.max(20, 100 - 20 * corvo - 40 * diavolo);
-const punti = r => Math.round(base(r.L) * perVite(r.err, r.tent) * Math.round(perTempo(lato(r.L), r.t) * 10) * perAiuti(r.corvo, r.diavolo) / 1000);
+const TEMPI = { 5: [20, 50], 6: [35, 80], 7: [60, 150], 8: [100, 240], 9: [150, 360] };     // velocita': entro il primo x3, entro il secondo x2, poi x1
+const perTempo = (n, t) => { const [a, b] = TEMPI[n]; return t <= a ? 3 : t <= b ? 2 : 1; };
+const punti = r => (3 - r.err) * (r.m || 1) * perTempo(lato(r.L), Math.round(r.t));      // lingotti salvati x serie di vittorie x velocita'
 function infinito(L, chi) {
   seme = 7; for (const c of `${chi}|${L}`) seme = Math.imul(seme ^ c.charCodeAt(0), 16777619) >>> 0; cas(); cas();
   const n = lato(L), s = speciale(L), inizio = { 5: 1, 6: 3, 7: 7, 8: 15, 9: 30 }[n], fine = { 5: 2, 6: 6, 7: 14, 8: 29, 9: 90 }[n], q = Math.min(1, (L - inizio) / Math.max(1, fine - inizio)), B = { 5: 8, 6: 15, 7: 25, 8: 35, 9: 46 }[n];
@@ -47,6 +46,6 @@ function infinito(L, chi) {
   let sc = null; for (let k = 0; !sc; k++) sc = uno(n, { min: d * .85, max: d * 1.25, tetto: n < 7 ? 6 : L < 12 ? 7 : 12, muri: s === "muri" ? n + 1 : 0, buio: s === "buio" ? Math.max(4, Math.round(n * n * (.34 - .04 * k))) : 0, prove: 150 });
   return { ...sc, speciale: s };
 }
-fuori.Fabbrica = { uno, schema, infinito, lato, speciale, base, perTempo, perVite, perAiuti, punti, TEMPI, seme: v => { seme = v; } };
+fuori.Fabbrica = { uno, schema, infinito, lato, speciale, perTempo, punti, TEMPI, seme: v => { seme = v; } };
 if (typeof document === "undefined" && typeof importScripts === "function") onmessage = e => { const { id, L, chi } = e.data; try { postMessage({ id, testo: M.scrivi(infinito(L, chi)) }); } catch (x) { postMessage({ id, errore: String(x) }); } };
 })(typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : module.exports);
