@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Bungee&display=swap">
 <style>
 :root { color-scheme: dark; --notte: #0d0a0c; --asfalto: #17121a; --muro: #241b23; --linea: #3a2c36; --testo: #f4ece8; --spento: #b3a4a9; --neon: #ff2e46; --oro: #f2c14e; --ink: #1b1014; --display: "Bungee", Impact, "Arial Black", sans-serif; --molla: cubic-bezier(.34,1.56,.64,1); --su: max(10px, env(safe-area-inset-top, 0px)); --giu: max(14px, env(safe-area-inset-bottom, 0px)); }
-* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; min-width: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--notte); color: var(--testo); font: 500 17px/1.4 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.05; margin: 0; } p { margin: 0; }
@@ -20,6 +20,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .tasto { min-height: 56px; border-radius: 16px; background: var(--muro); padding: 8px 16px; text-align: left; box-shadow: 0 4px 0 #0008; transition: transform .1s; } .tasto:active { transform: translateY(3px); box-shadow: 0 1px 0 #0008; } .tasto b { display: block; font: 400 17px/1.15 var(--display); } .tasto small { font-size: 15px; color: var(--spento); }
 .tasto.rosso { background: var(--neon); color: #fff; } .tasto.rosso small { color: #ffe3e5; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#tavolo, #tavolo * { touch-action: none !important; }
 </style>
 </head>
 <body>

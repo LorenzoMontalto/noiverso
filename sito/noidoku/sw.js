@@ -1,6 +1,6 @@
 // Noidoku: la pagina arriva sempre dalla rete (così gli aggiornamenti arrivano subito) e si usa la copia solo senza rete;
 // i file con il codice hanno nel nome un'impronta, quindi una volta scaricati non cambiano più.
-const CACHE = "noidoku-ff87c4f2", BASE = ["./", "../config.js", "../supabase.min.8816af04.js", "manifest.webmanifest", "icone/icona-192.png", "motore.57beae2f.js", "fabbrica.5f0c29e0.js", "livelli.1a0e116b.js", "volti.0d948ff5.js", "rete.df49b926.js", "lavoratore.b450dac8.js", "gioco.585bfbb6.js"];
+const CACHE = "noidoku-ced21b3e", BASE = ["./", "../config.js", "../supabase.min.8816af04.js", "manifest.webmanifest", "icone/icona-192.png", "motore.57beae2f.js", "fabbrica.5f0c29e0.js", "livelli.1a0e116b.js", "volti.0d948ff5.js", "rete.df49b926.js", "lavoratore.b450dac8.js", "gioco.7e0f9ab9.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("noidoku-") && n !== CACHE && n !== "noidoku-font").map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

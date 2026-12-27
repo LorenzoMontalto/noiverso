@@ -130,6 +130,8 @@
   t.addEventListener("pointerdown", e => { if (G.fine || (e.button && e.button > 0) || giu) return; e.preventDefault(); if (suggerito) chiudiCorvo(); const c = sotto(e); if (c < 0) return; try { t.setPointerCapture(e.pointerId); } catch (x) {} giu = { c, id: e.pointerId, mosso: false, si: !G.x.includes(c), fatto: false }; clearTimeout(lungo); lungo = setTimeout(() => { if (giu && !giu.mosso) { giu.fatto = true; ultimo = { c: -1, t: 0 }; piazza(giu.c); } }, 480); });
   t.addEventListener("pointermove", e => { if (!giu || giu.id !== e.pointerId || giu.fatto) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const q of ev.length ? ev : [e]) { const c = sotto(q); if (c < 0 || (c === giu.c && !giu.mosso)) continue; if (!giu.mosso) { giu.mosso = true; clearTimeout(lungo); ricorda(); metteX(giu.c, giu.si) && suono.x(); disegna(); } if (metteX(c, giu.si)) { giu.si ? suono.x() : suono.via(); disegna(); } } });
   const su = e => { if (!giu || giu.id !== e.pointerId) return; const g = giu; giu = null; clearTimeout(lungo); if (g.fatto) return; if (g.mosso) { salva(); return; } if (e.type === "pointercancel") return; tocca(g.c); };
+  // iPhone: due tocchi veloci farebbero lo zoom della pagina. Qui il tocco e' tutto del gioco (i pointer event arrivano lo stesso)
+  for (const n of ["touchstart", "touchmove", "touchend"]) t.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); document.addEventListener("dblclick", e => e.preventDefault());
   t.addEventListener("pointerup", su); t.addEventListener("pointercancel", su); t.addEventListener("contextmenu", e => e.preventDefault());
   function tocca(c) {
     if (!libera(c)) return; if (mano === "f") { piazza(c); return; } const ora = performance.now();
