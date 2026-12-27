@@ -41,6 +41,7 @@
   const prossimo = () => { for (let q = 0; q < 9; q++) for (let i = 0; i < 10; i++) if (!S.stelle[q + "-" + i]) return [q, i]; return null; };
   const aperto = (q, i) => { const p = prossimo(); return !p || q * 10 + i <= p[0] * 10 + p[1]; };
   const serie = () => { let k = 0; const d = new Date(); if (!S.giorni[chiave(d)]) d.setDate(d.getDate() - 1); while (S.giorni[chiave(d)]) { k++; d.setDate(d.getDate() - 1); } return k; };
+  document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${NOVE.map(i => `<filter id="sg-${i}" color-interpolation-filters="sRGB"><feFlood flood-color="${D[i].colore}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`).join("")}</svg>`);
   $("nove").innerHTML = NOVE.map(i => `<div style="background:${D[i].colore}">${faccia(i)}</div>`).join("");
   { let h = "", r = 7; const k = () => (r = r * 16807 % 2147483647) / 2147483647; for (const [y, c, f] of [[330, "#3a1024", 0], [420, "#230b18", 1]]) for (let x = -20; x < 420;) { const w = 36 + k() * 46, a = y + k() * 110; h += `<rect x="${x}" y="${a}" width="${w}" height="${800 - a}" fill="${c}"/>`; if (f) for (let j = 0; j < 9; j++) k() > .55 && (h += `<rect x="${x + 7 + k() * (w - 20)}" y="${a + 14 + j * 24}" width="7" height="10" fill="${k() > .3 ? "#ffb14e" : "#ff5a68"}" opacity=".75"/>`); x += w + 2; } $("palazzi").innerHTML = h; }
   const oggiMiei = () => ST && ST.giorno === oggi() ? ST.oggi + inAttesa() : S.inf.giorno === oggi() ? S.inf.oggi : 0, inAttesa = () => S.inf.coda.reduce((a, r) => a + F.punti(r), 0);
@@ -66,7 +67,7 @@
   $("lista-q").onclick = e => { const b = e.target.closest(".lv"); if (b && !b.disabled) inizia({ modo: "storia", q: +b.dataset.q, i: +b.dataset.i }); };
 
   /* ---------- partita ---------- */
-  let sc = null, chi = [], celle = [], orologio = 0, mano = "x", suggerito = null;
+  let sc = null, chi = [], celle = [], orologio = 0, suggerito = null;
   const volo = new Set();   // personaggi in viaggio dalla casella all'icona in alto
   const nuova = r => ({ ...r, messi: [], x: [], no: [], err: 0, t: 0, passi: [] });
   function schema(g) {
@@ -76,14 +77,14 @@
     return M.gira(M.leggi(L.liberi[g.n][g.k]), g.g);
   }
   function inizia(r, riprendi) {
-    chiudi(); chiudiCorvo(); G = riprendi ? r : nuova(r); sc = schema(G); const n = sc.n; const inf = G.modo === "inf"; sc.limite = sc.speciale === "tempo" ? inf ? Math.round(F.TEMPI[n][1] * .85 / 10) * 10 : Math.round((50 + M.risolvi(sc).peso * 5) / 10) * 10 : 0; sc.vite = sc.speciale === "vita" ? 1 : 3;
+    chiudi(); chiudiCorvo(); G = riprendi ? r : nuova(r); sc = schema(G); const n = sc.n; const inf = G.modo === "inf"; sc.limite = sc.speciale === "tempo" ? inf ? F.LIMITI[n] : Math.round((50 + M.risolvi(sc).peso * 5) / 10) * 10 : 0; sc.vite = sc.speciale === "vita" ? 1 : 3;
     // i colori: il capo del quartiere c'e' sempre, gli altri cambiano da un livello all'altro
     const base = inf ? G.L % 9 : G.modo === "storia" ? G.q : 0, seme = inf ? G.L : G.modo === "storia" ? G.i : G.modo === "giorno" ? giorni(G.data) : G.k, altri = NOVE.filter((_, k) => k !== base); const gir = altri.map((_, k) => altri[(k + seme * 3) % 8]); chi = [NOVE[base], ...gir].slice(0, n); const sp = seme % n; chi = [...chi.slice(sp), ...chi.slice(0, sp)];
-    $("partita").classList.toggle("inf", inf); vista("partita"); S.corrente = G; salva(); mano = "x"; attrezzo();
-    $("p-titolo").textContent = titolo(G); $("p-sotto").textContent = sc.speciale ? SPECIALI[sc.speciale][0] : `${n} personaggi, ${n}×${n}`;
-    $("vite").innerHTML = LING.repeat(3); volo.clear(); $("a-faccia").innerHTML = faccia(chi[0]); $("banda").innerHTML = chi.map((c, k) => `<span style="--c:${D[c].colore}" data-k="${k}" role="img" aria-label="${D[c].nome}">${faccia(c)}</span>`).join("");
+    $("partita").classList.toggle("inf", inf); vista("partita"); S.corrente = G; salva();
+    $("p-titolo").textContent = titolo(G); $("p-sotto").textContent = sc.speciale ? SPECIALI[sc.speciale][0] : `${n} personaggi, ${n}×${n}`; $("p-liv").textContent = G.L || ""; $("p-oggi").textContent = mille(oggiMiei()); $("c-serie").textContent = "×" + S.inf.molt; $("p-sp").textContent = sc.speciale ? SPECIALI[sc.speciale][0] : ""; $("p-sp").hidden = !inf || !sc.speciale || !!sc.limite; $("tempo").hidden = !sc.limite;
+    $("vite").innerHTML = LING.repeat(3); volo.clear(); $("banda").innerHTML = chi.map((c, k) => `<span style="--c:${D[c].colore}" data-k="${k}" role="img" aria-label="${D[c].nome}, manca"><svg class="sagoma" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#sg-${c})"><use href="#v-${c}"/></g></svg>${faccia(c)}<i></i></span>`).join("");
     const t = $("tavolo"); t.className = ""; t.style.gridTemplateColumns = t.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`; t.innerHTML = sc.z.map((_, i) => `<div class="c" role="gridcell" data-c="${i}" style="--r:${i / n | 0}"></div>`).join(""); celle = [...t.children]; celle[0].tabIndex = 0;
-    disegna(); contaAiuti(); ferma(); vecchioT = 0; orologio = setInterval(scatta, 1000); mostraTempo();
+    disegna(); contaAiuti(); ferma(); orologio = setInterval(scatta, 1000); mostraTempo();
     if (!S.visto) { S.visto = true; salva(); regole(true); } else if (sc.speciale && !riprendi) { const [a, b] = SPECIALI[sc.speciale]; corvo(NOVE[base], `${a}. ${b}${sc.limite ? ` Hai ${mmss(sc.limite)}.` : ""}`, [["Andiamo", "si", chiudiCorvo]]); }
     else if (gratis() && !riprendi) primo();
   }
@@ -91,42 +92,40 @@
   const ferma = () => { clearInterval(orologio); orologio = 0; };
   const fermo = () => $("velo").classList.contains("on") || document.hidden;
   function scatta() { if (!G || fermo()) return; G.t++; mostraTempo(); if (G.t % 5 === 0) salva(); if (sc.limite && G.t >= sc.limite) perso("Tempo scaduto"); }
-  function mostraTempo() { const r = sc.limite ? sc.limite - G.t : G.t; $("tempo").textContent = mmss(Math.max(0, r)); $("tempo").classList.toggle("poco", !!sc.limite && r <= 20); if (G.modo === "inf") conto(); }
-  let vecchioT = 0; const esito = () => ({ L: G.L, err: G.err, tent: G.tent, m: S.inf.molt, t: Math.max(G.t, sc.n) });
-  function conto() { const mt = F.perTempo(sc.n, G.t), [a, b] = F.TEMPI[sc.n]; $("c-serie").textContent = "×" + S.inf.molt; const e = $("c-tempo"); e.textContent = "×" + mt; if (vecchioT && mt < vecchioT) { e.classList.remove("giu1"); void e.offsetWidth; e.classList.add("giu1"); } vecchioT = mt; $("c-tot").textContent = F.punti(esito()); $("c-barra").style.transform = `scaleX(${Math.max(0, 1 - G.t / b)})`; $("c-tacca").style.left = `${100 - 100 * a / b}%`; }
+  function mostraTempo() { if (!sc.limite) return; const r = sc.limite - G.t; $("tempo").textContent = mmss(Math.max(0, r)); $("tempo").classList.toggle("poco", r <= 20); }   // il tempo si vede solo nei livelli a tempo: negli altri si conta alla fine
+  const esito = () => ({ L: G.L, err: G.err, tent: G.tent, m: S.inf.molt, t: Math.max(G.t, sc.n) });
 
   function disegna() {
     const n = sc.n, sp = M.spente(sc, G.messi), X = new Set(G.x), P = new Set(G.messi), N = new Set(G.no), zona = c => sp.has(c) ? -2 : sc.z[c];
     celle.forEach((e, c) => {
-      const r = c / n | 0, k = c % n, z = zona(c), b = (o, ok) => ok && zona(o) === z ? "1px" : ok ? "2.5px" : "0";
-      e.style.borderWidth = `${b(c - n, r > 0)} ${b(c + 1, k < n - 1)} ${b(c + n, r < n - 1)} ${b(c - 1, k > 0)}`; const col = (o, ok) => ok && zona(o) === z ? "#1b101430" : "#1b1014"; e.style.borderColor = `${col(c - n, r > 0)} ${col(c + 1, k < n - 1)} ${col(c + n, r < n - 1)} ${col(c - 1, k > 0)}`;
+      const r = c / n | 0, k = c % n, z = zona(c);
       const eraBuia = e.classList.contains("buia"); e.className = "c" + (z === -1 ? " muro" : "") + (z === -2 ? " buia" : "") + (X.has(c) ? " x" : "") + (N.has(c) ? " no" : ""); if (eraBuia && z !== -2) suono.luce();
       if (z >= 0) e.style.setProperty("--k", D[chi[z]].colore); else e.style.removeProperty("--k");
       const h = P.has(c) ? "p" : z === -2 ? "b" : S.opz.simboli && z >= 0 ? "s" : ""; if (e.dataset.h !== h + z) { e.dataset.h = h + z; e.innerHTML = h === "p" ? faccia(chi[sc.z[c]]) : h === "b" ? "<i>?</i>" : h === "s" ? `<em>${D[chi[z]].nome.split(" ")[1].slice(0, 2)}</em>` : ""; }
-      e.setAttribute("aria-label", `Riga ${r + 1}, colonna ${k + 1}, ${z === -1 ? "muro" : z === -2 ? "al buio" : D[chi[z]].nome}${P.has(c) ? ", piazzato" : X.has(c) ? ", esclusa" : ""}`);
+      e.setAttribute("aria-label", `Riga ${r + 1}, colonna ${k + 1}, ${z === -1 ? "muro" : z === -2 ? "al buio" : D[chi[z]].nome}${P.has(c) ? ", piazzato" : X.has(c) || N.has(c) ? ", esclusa" : ""}`);
     });
-    const f = new Set(G.messi.map(m => sc.z[m])); [...$("banda").children].forEach((e, k) => e.classList.toggle("trovato", f.has(k) && !volo.has(k)));
-    [...$("vite").children].forEach((e, k) => e.classList.toggle("persa", k >= 3 - G.err || G.err >= sc.vite)); $("vite").setAttribute("aria-label", `Lingotti rimasti: ${G.err >= sc.vite ? 0 : 3 - G.err}`); if (G.modo === "inf") conto();
+    const f = new Set(G.messi.map(m => sc.z[m])); [...$("banda").children].forEach((e, k) => { const si = f.has(k) && !volo.has(k); e.classList.toggle("trovato", si); e.setAttribute("aria-label", D[chi[k]].nome + (si ? ", piazzato" : ", manca")); });
+    [...$("vite").children].forEach((e, k) => e.classList.toggle("persa", k >= 3 - G.err || G.err >= sc.vite)); $("vite").setAttribute("aria-label", `Lingotti rimasti: ${G.err >= sc.vite ? 0 : 3 - G.err}`);
   }
   const ricorda = () => { G.passi.push(G.x.slice()); if (G.passi.length > 60) G.passi.shift(); };
   const libera = c => sc.z[c] >= 0 && !G.messi.includes(c) && !G.no.includes(c);
   function metteX(c, si) { if (!libera(c)) return false; const h = G.x.includes(c); if (h === si) return false; if (si) G.x.push(c); else G.x.splice(G.x.indexOf(c), 1); return true; }
   function piazza(c, dono) {
     if (!libera(c) || G.fine) return; const r = c / sc.n | 0;
-    if (sc.s[r] !== c % sc.n) { G.err++; G.x = G.x.filter(v => v !== c); G.no.push(c); suono.no(); vibra([60, 40, 90]); $("tavolo").classList.remove("scossa"); void $("tavolo").offsetWidth; $("tavolo").classList.add("scossa"); disegna(); salva(); if (G.err >= sc.vite) setTimeout(() => perso("Ti hanno preso"), 500); return; }
+    if (sc.s[r] !== c % sc.n) { G.err++; G.x = G.x.filter(v => v !== c); G.no.push(c); suono.no(); vibra([60, 40, 90]); disegna(); salva(); const e = document.createElement("div"); e.className = "sbaglio"; e.innerHTML = faccia(chi[sc.z[c]]); celle[c].append(e); setTimeout(() => e.remove(), 650); if (G.err >= sc.vite) setTimeout(() => perso("Ti hanno preso"), 1000); return; }
     G.messi.push(c); G.x = G.x.filter(v => v !== c);
     G.passi = []; suono.piazza(G.messi.length - 1); vibra(18); volo.add(sc.z[c]); disegna(); vola(c); salva(); if (G.messi.length === sc.n) vinto();
   }
 
   function vola(c) { // la faccia piazzata sale fino alla sua icona, che si accende
-    const k = sc.z[c], g = G, dest = $("banda").children[k], a = celle[c].getBoundingClientRect(), b = dest.getBoundingClientRect(), arriva = () => { if (G !== g) return; volo.delete(k); dest.classList.add("trovato", "arrivo"); suono.arriva(); setTimeout(() => dest.classList.remove("arrivo"), 650); };
+    const k = sc.z[c], g = G, dest = $("banda").children[k], a = celle[c].getBoundingClientRect(), b = dest.getBoundingClientRect(), arriva = () => { if (G !== g) return; volo.delete(k); dest.classList.add("trovato", "arrivo"); suono.arriva(); setTimeout(() => dest.classList.remove("arrivo"), 400); };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !dest.animate) return arriva(); const e = document.createElement("div"); e.className = "volante"; e.innerHTML = faccia(chi[k]); e.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px`; document.body.append(e);
-    const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2; let fatto = false; const fine = () => { if (!fatto) { fatto = true; e.remove(); arriva(); } }; e.animate([{ transform: "none" }, { transform: `translate(${x * .25}px, ${y * .25 - 14}px) scale(1.35)`, offset: .35 }, { transform: `translate(${x}px, ${y}px) scale(${b.width / a.width})` }], { duration: 480, delay: 120, easing: "cubic-bezier(.45,0,.3,1)", fill: "both" }).onfinish = fine; setTimeout(fine, 900);
+    const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2; let fatto = false; const fine = () => { if (!fatto) { fatto = true; e.remove(); arriva(); } }; e.animate([{ transform: "none" }, { transform: `translate(${x * .15}px, ${y * .15 - 8}px) scale(1.12)`, offset: .3 }, { transform: `translate(${x}px, ${y}px) scale(${b.width / a.width})` }], { duration: 420, delay: 160, easing: "cubic-bezier(.45,0,.3,1)", fill: "both" }).onfinish = fine; setTimeout(fine, 900);
   }
 
   /* ---------- tocco: uno = X, due = piazza, trascina = tante X ---------- */
   const t = $("tavolo"); let giu = null, ultimo = { c: -1, t: 0 }, lungo = 0;
-  const sotto = e => { const q = t.getBoundingClientRect(), b = 5, w = (q.width - 2 * b) / sc.n, k = Math.floor((e.clientX - q.left - b) / w), r = Math.floor((e.clientY - q.top - b) / w); return k < 0 || r < 0 || k >= sc.n || r >= sc.n ? -1 : r * sc.n + k; };
+  const sotto = e => { const q = t.getBoundingClientRect(), b = 6, w = (q.width - 2 * b) / sc.n, k = Math.floor((e.clientX - q.left - b) / w), r = Math.floor((e.clientY - q.top - b) / w); return k < 0 || r < 0 || k >= sc.n || r >= sc.n ? -1 : r * sc.n + k; };
   t.addEventListener("pointerdown", e => { if (G.fine || (e.button && e.button > 0) || giu) return; e.preventDefault(); if (suggerito) chiudiCorvo(); const c = sotto(e); if (c < 0) return; try { t.setPointerCapture(e.pointerId); } catch (x) {} giu = { c, id: e.pointerId, mosso: false, si: !G.x.includes(c), fatto: false }; clearTimeout(lungo); lungo = setTimeout(() => { if (giu && !giu.mosso) { giu.fatto = true; ultimo = { c: -1, t: 0 }; piazza(giu.c); } }, 480); });
   t.addEventListener("pointermove", e => { if (!giu || giu.id !== e.pointerId || giu.fatto) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const q of ev.length ? ev : [e]) { const c = sotto(q); if (c < 0 || (c === giu.c && !giu.mosso)) continue; if (!giu.mosso) { giu.mosso = true; clearTimeout(lungo); ricorda(); metteX(giu.c, giu.si) && suono.x(); disegna(); } if (metteX(c, giu.si)) { giu.si ? suono.x() : suono.via(); disegna(); } } });
   const su = e => { if (!giu || giu.id !== e.pointerId) return; const g = giu; giu = null; clearTimeout(lungo); if (g.fatto) return; if (g.mosso) { salva(); return; } if (e.type === "pointercancel") return; tocca(g.c); };
@@ -134,22 +133,20 @@
   for (const n of ["touchstart", "touchmove", "touchend"]) t.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); document.addEventListener("dblclick", e => e.preventDefault());
   t.addEventListener("pointerup", su); t.addEventListener("pointercancel", su); t.addEventListener("contextmenu", e => e.preventDefault());
   function tocca(c) {
-    if (!libera(c)) return; if (mano === "f") { piazza(c); return; } const ora = performance.now();
+    if (!libera(c)) return; const ora = performance.now();
     if (ultimo.c === c && ora - ultimo.t < 420) { ultimo = { c: -1, t: 0 }; piazza(c); return; }
     ricorda(); const h = G.x.includes(c); metteX(c, !h); h ? suono.via() : suono.x(); vibra(6); ultimo = { c, t: ora }; disegna(); salva();
   }
   t.addEventListener("keydown", e => { const c = celle.indexOf(document.activeElement); if (c < 0) return; const n = sc.n, m = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key]; if (m) { const d = c + m; if (d >= 0 && d < n * n) { celle[c].tabIndex = -1; celle[d].tabIndex = 0; celle[d].focus(); } e.preventDefault(); } else if (e.key === "Enter") { piazza(c); e.preventDefault(); } else if (e.key === " " || e.key === "x") { ricorda(); metteX(c, !G.x.includes(c)); disegna(); e.preventDefault(); } });
-  const attrezzo = () => { $("a-x").setAttribute("aria-pressed", mano === "x"); $("a-f").setAttribute("aria-pressed", mano === "f"); };
-  $("a-x").onclick = () => { mano = "x"; attrezzo(); }; $("a-f").onclick = () => { mano = "f"; attrezzo(); };
   $("annulla").onclick = () => { if (!G.passi.length) return avviso("Niente da annullare"); G.x = G.passi.pop().filter(libera); suono.via(); disegna(); salva(); };
   $("pulisci").onclick = () => { if (!G.x.length) return avviso("Non ci sono X da togliere"); ricorda(); G.x = []; suono.via(); disegna(); salva(); };
 
   /* ---------- aiuti ---------- */
-  $("h-corvo").innerHTML = faccia("cuervo") + "Spiega<u></u>"; $("h-diavolo").innerHTML = faccia("diablo") + "Rivela<u></u>"; $("corvo-f").innerHTML = "";
+  $("h-corvo").innerHTML = `<span>${faccia("cuervo")}</span>Spiega<u></u>`; $("h-diavolo").innerHTML = `<span>${faccia("diablo")}</span>Rivela<u></u>`; $("corvo-f").innerHTML = "";
   function contaAiuti() { const b = S.borsa, u = i => $(i).querySelector("u"), f = (e, n) => { e.textContent = n || "+"; e.classList.toggle("zero", !n); }; f(u("h-corvo"), G && gratis() ? "∞" : b.spiega); f(u("h-diavolo"), b.rivela); }
   const borsa = d => { const b = S.borsa; for (const k in d) b[k] = typeof d[k] === "number" ? b[k] + d[k] : d[k]; b.v++; salva(); contaAiuti(); manda(); };
-  function corvo(chi_, testo, tasti) { $("corvo-f").innerHTML = faccia(chi_); $("corvo-t").textContent = testo; $("corvo-b").innerHTML = tasti.map(([a, k], i) => `<button class="${k}" data-i="${i}" ${tasti.length < 2 ? 'style="grid-column:1/-1"' : ""}>${a}</button>`).join(""); [...$("corvo-b").children].forEach((b, i) => b.onclick = tasti[i][2]); $("corvo").classList.add("on"); }
-  function chiudiCorvo() { $("corvo").classList.remove("on"); celle.forEach(e => e.classList.remove("luce", "via")); suggerito = null; }
+  function corvo(chi_, testo, tasti) { $("corvo-f").innerHTML = faccia(chi_); $("corvo-t").textContent = testo; $("corvo-b").innerHTML = tasti.map(([a, k], i) => `<button class="${k}" data-i="${i}" ${tasti.length < 2 ? 'style="grid-column:1/-1"' : ""}>${a}</button>`).join(""); [...$("corvo-b").children].forEach((b, i) => b.onclick = tasti[i][2]); $("corvo").classList.add("on"); const w = document.querySelector(".banco"); w.style.transform = ""; const giuT = w.getBoundingClientRect().bottom + 8 - (innerHeight - $("corvo").offsetHeight); if (giuT > 0) { w.classList.add("alzato"); w.style.transform = `translateY(${-giuT}px)`; } }   // la tabella sale quel che basta per non finire sotto il pannello
+  function chiudiCorvo() { $("corvo").classList.remove("on"); const w = document.querySelector(".banco"); w.classList.remove("alzato"); w.style.transform = ""; celle.forEach(e => e.classList.remove("luce", "via")); suggerito = null; }
   const gratis = () => (G.modo === "storia" && !G.q && !G.i) || (G.modo === "inf" && G.L === 1);
   const linee = (q, l) => { const r = q === "righe", a = l.map(i => i + 1).sort((x, y) => x - y); return a.length === 1 ? `nella ${r ? "riga" : "colonna"} ${a[0]}` : `nelle ${r ? "righe" : "colonne"} ${elenco(a)}`; };
   function spiega(p) {
@@ -173,7 +170,7 @@
   $("h-diavolo").onclick = () => { if (G.fine) return; if (!S.borsa.rivela) return negozio("rivela"); corvo("diablo", `Piazzo io uno di loro, senza rischi. ${S.borsa.rivela === 1 ? "È l'ultimo che hai" : `Ne hai ${S.borsa.rivela}`}. Affare fatto?`, [["No, grazie", "", chiudiCorvo], ["Affare fatto", "si", () => { chiudiCorvo(); borsa({ rivela: -1 }); const p = pensa(), r = [...Array(sc.n).keys()].find(r => !G.messi.some(m => (m / sc.n | 0) === r)); piazza(p && p.metti != null ? p.metti : r * sc.n + sc.s[r]); }]]); };
 
   /* ---------- negozio: si paga con i lingotti della cassaforte. Spendere non toglie niente alla classifica ---------- */
-  const MERCE = [["spiega", "cuervo", "Spiega", "Il Corvo ti dice la prossima mossa e perché.", [[1, 40], [5, 160]]], ["rivela", "diablo", "Rivela", "Il Diavolo piazza un personaggio al posto tuo.", [[1, 100], [3, 240]]]];
+  const MERCE = [["spiega", "cuervo", "Spiega", "Il Corvo ti dice la prossima mossa e perché.", [[1, 25], [5, 100]]], ["rivela", "diablo", "Rivela", "Il Diavolo piazza un personaggio al posto tuo.", [[1, 60], [3, 150]]]];
   function negozio(manca, preso) {
     chiudiCorvo(); puoChiudere = true; const b = S.borsa, dono = b.regalo !== oggi(), dentro = $("partita").classList.contains("on") && G && !G.fine;
     foglio(`<div class="cassa"><h2>Negozio</h2><span>${LING}${mille(b.lingotti)}</span></div>${manca ? `<p>Hai finito «${manca === "spiega" ? "Spiega" : "Rivela"}».${dono ? " C'è il regalo di oggi da prendere." : ""}</p>` : ""}
@@ -186,12 +183,12 @@
   }
 
   /* ---------- fine partita ---------- */
-  function coriandoli() { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; for (let i = 0; i < 46; i++) { const e = document.createElement("i"); e.className = "pezzo"; e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${D[chi[i % chi.length]].colore};--x:${Math.random() * 120 - 60}px;--d:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .5}s`; document.body.append(e); setTimeout(() => e.remove(), 4200); } }
+  function coriandoli() { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; for (let i = 0; i < 22; i++) { const e = document.createElement("i"); e.className = "pezzo"; e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${D[chi[i % chi.length]].colore};--x:${Math.random() * 120 - 60}px;--d:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .5}s`; document.body.append(e); setTimeout(() => e.remove(), 4200); } }
   function vintoInf() {
     G.fine = true; ferma(); const g = G, r = esito(), i = S.inf, p = F.punti(r); if (i.giorno !== oggi()) { i.giorno = oggi(); i.oggi = 0; } i.oggi += p; i.punti += p; i.livello = g.L + 1; i.tent = 1; i.molt = Math.min(5, r.m + 1); i.coda.push(r); const sp = !!F.speciale(g.L); S.borsa.lingotti += p; if (sp) S.borsa.spiega++; S.borsa.v++; S.corrente = null; pronti.clear(); prepara(i.livello, 1); salva(); const invio = manda();
     setTimeout(() => { $("tavolo").classList.add("festa"); suono.vinto(); vibra([20, 60, 20, 60, 60]); coriandoli(); }, 200);
-    setTimeout(() => { puoChiudere = false; const v = F.perTempo(sc.n, r.t), righe = [["Lingotti salvati", LING.repeat(3 - r.err)], ["Serie di vittorie", "×" + r.m], [`Velocità, ${mmss(g.t)}`, "×" + v]]; if (sp) righe.push(["Livello speciale", "+1 Spiega"]);
-      foglio(`<h2>Livello superato</h2><p class="tot">${LING}<span id="tot-n">0</span></p><div class="calcolo">${righe.map(([a, b], k) => `<div style="--i:${k}"><span>${a}</span><span>${b}</span></div>`).join("")}</div><p class="sale" id="sale" hidden></p><div class="tasti"><button class="tasto rosso" id="f-av"><b>Livello ${i.livello}</b><small>${r.m < 5 ? `La serie sale a ×${i.molt}` : "Serie al massimo: ×5"}</small></button><button class="tasto" id="f-cl"><b>Classifica</b></button></div>`, "vinto");
+    setTimeout(() => { puoChiudere = false; const v = F.perTempo(r.t), fascia = 5 - v, righe = [["Lingotti salvati", LING.repeat(3 - r.err)], ["Serie di vittorie", "×" + r.m]]; if (sp) righe.push(["Livello speciale", "+1 Spiega"]);
+      foglio(`<h2>Livello superato</h2><p class="tot">${LING}<span id="tot-n">0</span></p><div class="calcolo">${righe.map(([a, b], k) => `<div style="--i:${k}"><span>${a}</span><span>${b}</span></div>`).join("")}</div><div class="fasce"><p>Hai finito in <b>${mmss(g.t)}</b></p><div>${["0–1", "1–2", "2–3", "3–4", "4–5", "5+"].map((a, k) => `<span class="${k === fascia ? "ora" : ""}">${a} min<b>${k < 5 ? "+" + (5 - k) : "0"}</b></span>`).join("")}</div></div><p class="sale" id="sale" hidden></p><div class="tasti"><button class="tasto rosso" id="f-av"><b>Livello ${i.livello}</b><small>${r.m < 5 ? `La serie sale a ×${i.molt}` : "Serie al massimo: ×5"}</small></button><button class="tasto" id="f-cl"><b>Classifica</b></button></div>`, "vinto");
       const t0 = performance.now(), sali = t => { const e = $("tot-n"); if (!e) return; const k = Math.min(1, Math.max(0, t - t0 - 300) / 800); e.textContent = mille(p * (1 - (1 - k) ** 3)); k < 1 && requestAnimationFrame(sali); }; matchMedia("(prefers-reduced-motion: reduce)").matches ? $("tot-n").textContent = mille(p) : requestAnimationFrame(sali);
       $("f-av").onclick = () => { puoChiudere = true; chiudi(); gioca(); }; $("f-cl").onclick = () => { puoChiudere = true; chiudi(); vista("gara"); };
       invio.then(s => { const e = $("sale"); if (!e) return; let m = ""; if (s && s.segnato) { const a = s.posizione_prima, n = s.posizione; m = n === 1 && a !== 1 ? "Sei in testa alla classifica di oggi!" : a && n < a ? `Sali al ${n}º posto. ${s.sopra.nome} è avanti di ${s.sopra.punti - s.oggi}.` : n === 1 ? `Sempre primo, con ${tanti(s.oggi)}.` : s.sopra ? `Sei ${n}º. Ti mancano ${tanti(s.sopra.punti - s.oggi)} per prendere ${s.sopra.nome}.` : ""; } else m = `Oggi hai ${tanti(oggiMiei())}.`; if (m) { e.textContent = m; e.hidden = false; } });
@@ -217,7 +214,7 @@
       <div class="regola">${m([r, l, l, l, r, l, l, c, r, e, c, c, e, e, e, c], { 5: l }, [1, 2, 3, 6])}<div><b>Uno per quartiere</b><p>Ogni colore è la zona di un personaggio: ci sta lui e basta.</p></div></div>
       <div class="regola">${m([r, r, l, l, r, c, c, l, e, c, c, l, e, e, c, l], { 5: c }, [0, 1, 2, 4, 6, 8, 9, 10])}<div><b>Non si toccano mai</b><p>Neanche in diagonale: tra loro non corre buon sangue.</p></div></div>
       <div class="gesti"><p><b>Un tocco</b> mette una X dove non può starci nessuno.</p><p><b>Due tocchi veloci</b> piazzano il personaggio. Se sbagli perdi un lingotto: al terzo errore il livello è perso.</p><p><b>Trascina il dito</b> per mettere tante X insieme.</p></div>
-      <div class="gesti"><p><b>I lingotti</b> sono i tuoi punti. Ogni livello parte con 3 e ne perdi uno a ogni errore. Quelli che salvi si moltiplicano due volte:</p><p><b>Serie</b>: parte da ×1 e sale di 1 a ogni vittoria di fila, fino a ×5. Se perdi un livello riparte da ×1.</p><p><b>Velocità</b>: ×3, ×2 o ×1, guarda la barra gialla.</p><p>Esempio: un errore, serie ×4, veloce ×3: 2 × 4 × 3 = <b>24 lingotti</b>.</p><p>La <b>classifica</b> riparte ogni giorno a mezzanotte.</p></div>
+      <div class="gesti"><p><b>I lingotti</b> sono i tuoi punti. Ogni livello parte con 3 e ne perdi uno a ogni errore. Quelli che salvi si moltiplicano per la serie.</p><p><b>Serie</b>: parte da ×1 e sale di 1 a ogni vittoria di fila, fino a ×5. Se perdi un livello riparte da ×1.</p><p><b>Tempo</b>: si conta solo alla fine. Entro 1 minuto +5 lingotti, entro 2 +4, entro 3 +3, entro 4 +2, entro 5 +1.</p><p>Esempio: un errore, serie ×4, un minuto e 20: 2 × 4 + 4 = <b>12 lingotti</b>.</p><p>La <b>classifica</b> riparte ogni giorno a mezzanotte.</p></div>
       <div class="tasti"><button class="tasto rosso" id="r-ok"><b>${primaVolta ? "Cominciamo" : "Ho capito"}</b></button></div>`);
     $("r-ok").onclick = () => { puoChiudere = true; chiudi(); if (primaVolta && G && gratis()) primo(); };
   }
@@ -260,6 +257,7 @@
   $("b-gioca").onclick = gioca; $("b-gara").onclick = () => vista("gara");
   $("b-negozio").onclick = () => negozio(); $("b-storia").onclick = () => vista("storia"); $("b-regole").onclick = () => regole(false); $("p-regole").onclick = () => regole(false); $("b-opz").onclick = opzioni; document.querySelectorAll("[data-casa]").forEach(b => b.onclick = () => vista("casa")); $("esci").onclick = () => { salva(); if (G.modo === "inf") manda(); vista(G.modo === "storia" ? "storia" : "casa"); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.fine) salva(); });
+  $("ripasso").innerHTML = [["Uno per colore", 4, [0, 1, 2, 3, 6]], ["Uno per riga e colonna", 1, [0, 2, 4, 7]], ["Non si toccano", 4, [0, 1, 2, 3, 5, 6, 7, 8]]].map(([a, f, x]) => `<div><span>${[...Array(9).keys()].map(i => `<i class="${x.includes(i) ? "x" : ""}">${i === f ? faccia("rojo") : ""}</i>`).join("")}</span>${a}</div>`).join("");
   casa(); manda(); window.addEventListener("online", () => manda()); document.addEventListener("visibilitychange", () => { if (!document.hidden) { if ($("gara").classList.contains("on")) gara(); else if (!G || G.fine || !$("partita").classList.contains("on")) { ST = null; manda(); } } }); window.NOIDOKU = { stato: () => ({ G, sc, S, ST }) };
 
   /* ---------- progressi anche sugli altri dispositivi, quando la pagina lo permette ---------- */

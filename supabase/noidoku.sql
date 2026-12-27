@@ -2,9 +2,8 @@
 --  NOIDOKU — classifica su Supabase
 --  Incolla tutto questo file in: Supabase → SQL Editor → New query → Run.
 --  Usa gli stessi account di Noiverso e non tocca i dati di Noiverso. Si può eseguire più volte.
---  Versione 2 (27 dic 2026): si contano i lingotti, come lingotti salvati × serie di vittorie × velocità.
---  La prima volta azzera i punti fatti con la vecchia formula (erano in migliaia, non si possono confrontare);
---  il livello a cui è arrivato ognuno resta.
+--  Versione 3 (27 dic 2026): lingotti salvati × serie di vittorie + bonus tempo. Livelli e lingotti già fatti restano.
+--  (Solo per chi arriva dalla versione 1, con i punti in migliaia: quei punti si azzerano, i livelli restano.)
 -- ============================================================
 
 -- A che livello è arrivato ogni giocatore. «banca» è il tempo di gioco già usato (serve contro i trucchi, vedi sotto).
@@ -29,7 +28,7 @@ create table if not exists public.noidoku_giorni (
 );
 create index if not exists noidoku_giorni_punti on public.noidoku_giorni (giorno, punti desc);
 
--- Passaggio dalla versione 1 alla 2 (succede una volta sola)
+-- Passaggio dalla versione 1 (succede una volta sola)
 do $$ begin
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'noidoku_giocatori' and column_name = 'molt') then
     alter table public.noidoku_giocatori add column molt integer not null default 1, add column borsa jsonb;
@@ -39,6 +38,8 @@ do $$ begin
 end $$;
 drop function if exists public.noidoku_segna(integer, integer, integer, integer, integer, integer);
 drop function if exists public.noidoku_punti(integer, integer, integer, integer, integer, integer);
+drop function if exists public.noidoku_punti(integer, integer, integer, integer);
+drop function if exists public.noidoku_velocita(integer, integer);
 
 -- Tabelle chiuse a tutti: si passa solo dalle funzioni qui sotto
 alter table public.noidoku_giocatori enable row level security;
@@ -51,13 +52,10 @@ create or replace function public.noidoku_oggi() returns date language sql stabl
 create or replace function public.noidoku_lato(l integer) returns integer language sql immutable set search_path = public as $$
   select case when l <= 2 then 5 when l <= 6 then 6 when l <= 14 then 7 when l <= 29 then 8 when l % 5 = 1 then 8 else 9 end $$;
 
--- Velocità: ×3, ×2 o ×1 secondo i secondi impiegati (uguale a «perTempo» in fabbrica.js)
-create or replace function public.noidoku_velocita(l integer, secondi integer) returns integer language sql immutable set search_path = public as $$
-  select case when secondi <= t.a then 3 when secondi <= t.b then 2 else 1 end
-  from (values (5, 20, 50), (6, 35, 80), (7, 60, 150), (8, 100, 240), (9, 150, 360)) t(n, a, b) where t.n = public.noidoku_lato(l) $$;
--- Lingotti vinti: salvati (3 meno gli errori) × serie × velocità. Esempio: un errore, serie ×4, veloce ×3 → 2 × 4 × 3 = 24
-create or replace function public.noidoku_punti(l integer, errori integer, serie integer, secondi integer) returns integer language sql immutable set search_path = public as $$
-  select (3 - errori) * serie * public.noidoku_velocita(l, secondi) $$;
+-- Lingotti vinti: salvati (3 meno gli errori) × serie + bonus tempo (entro 1 minuto +5, entro 2 +4 … oltre 5 niente).
+-- Uguale a «punti» in fabbrica.js. Esempio: un errore, serie ×4, 1 minuto e 20 → 2 × 4 + 4 = 12
+create or replace function public.noidoku_punti(errori integer, serie integer, secondi integer) returns integer language sql immutable set search_path = public as $$
+  select (3 - errori) * serie + greatest(0, 6 - greatest(1, ceil(secondi / 60.0)::int)) $$;
 
 create or replace function public.noidoku_nome(u uuid) returns text language sql stable security definer set search_path = public as $$
   select left(coalesce(nullif((select c.dati->>'nome' from public.classifica c where c.user_id = u), ''),
@@ -77,7 +75,7 @@ begin
     select user_id, punti into sopra from public.noidoku_giorni where giorno = oggi and (punti > p or (punti = p and aggiornato < q)) order by punti, aggiornato desc limit 1;
   else select user_id, punti into sopra from public.noidoku_giorni where giorno = oggi and punti > 0 order by punti, aggiornato desc limit 1; end if;
   return jsonb_build_object('io', me, 'nome', public.noidoku_nome(me), 'livello', coalesce(g.livello, 1), 'punti', coalesce(g.punti, 0), 'volto', coalesce(g.volto, 'rojo'),
-    'versione', 2, 'molt', coalesce(g.molt, 1), 'borsa', g.borsa,
+    'versione', 3, 'molt', coalesce(g.molt, 1), 'borsa', g.borsa,
     'oggi', p, 'posizione', pos, 'giocatori', (select count(*) from public.noidoku_giorni where giorno = oggi and punti > 0), 'giorno', oggi,
     'sopra', case when sopra.user_id is null then null else jsonb_build_object('nome', public.noidoku_nome(sopra.user_id), 'punti', sopra.punti) end,
     'fine', ((oggi + 1)::timestamp at time zone 'Europe/Rome'));
@@ -102,7 +100,7 @@ begin
   if b > now() + interval '20 seconds' then raise exception 'Troppo in fretta'; end if;
   prima := public.noidoku_stato();
   m := case when tentativo > 1 then 1 else g.molt end;
-  p := public.noidoku_punti(l, errori, m, secondi);
+  p := public.noidoku_punti(errori, m, secondi);
   update public.noidoku_giocatori set livello = l + 1, punti = g.punti + p, molt = least(5, m + 1), banca = b, aggiornato = now() where user_id = me;
   insert into public.noidoku_giorni as x (giorno, user_id, punti, livelli) values (oggi, me, p, 1)
     on conflict (giorno, user_id) do update set punti = x.punti + excluded.punti, livelli = x.livelli + 1, aggiornato = now();
@@ -144,6 +142,6 @@ begin
 end $$;
 
 revoke all on function public.noidoku_stato(), public.noidoku_vinto(integer, integer, integer, integer), public.noidoku_borsa(jsonb), public.noidoku_classifica(text), public.noidoku_volto(text),
-  public.noidoku_nome(uuid), public.noidoku_oggi(), public.noidoku_lato(integer), public.noidoku_punti(integer, integer, integer, integer), public.noidoku_velocita(integer, integer) from public, anon, authenticated;
+  public.noidoku_nome(uuid), public.noidoku_oggi(), public.noidoku_lato(integer), public.noidoku_punti(integer, integer, integer) from public, anon, authenticated;
 grant execute on function public.noidoku_stato(), public.noidoku_vinto(integer, integer, integer, integer), public.noidoku_borsa(jsonb), public.noidoku_classifica(text), public.noidoku_volto(text) to authenticated;
 notify pgrst, 'reload schema';
