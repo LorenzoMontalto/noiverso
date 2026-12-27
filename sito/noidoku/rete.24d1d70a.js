@@ -15,7 +15,7 @@
       const { data, error } = await sb.auth.signUp({ email: `${n}@${DOM}`, password: pw, options: { data: { nickname: String(nick).trim() } } }); if (error) throw /registered|exists/i.test(error.message) ? err("preso", "Questo nickname è già preso.") : err("rete", "Non riesco a creare l'account. Riprova tra poco.");
       if (data.user) await sb.from("nickname").insert({ nick: n, user_id: data.user.id }).then(() => {}, () => {});
     },
-    stato: async () => { const s = await rpc("noidoku_stato"); if (s.versione !== 3) throw err("manca", "Database da aggiornare"); return s; }, classifica: quale => rpc("noidoku_classifica", { quale }), volto: v => rpc("noidoku_volto", { v }),
+    stato: async () => { const s = await rpc("noidoku_stato"); if (s.versione !== 4) throw err("manca", "Database da aggiornare"); return s; }, classifica: quale => rpc("noidoku_classifica", { quale }), volto: v => rpc("noidoku_volto", { v }),
     segna: r => rpc("noidoku_vinto", { l: r.L, errori: r.err, tentativo: r.tent, secondi: Math.round(r.t) }), borsa: b => rpc("noidoku_borsa", { b })
   };
 }

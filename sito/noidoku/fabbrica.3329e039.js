@@ -35,17 +35,19 @@ function uno(n, { min = 0, max = 1e9, tetto = 99, muri = 0, buio = 0, prove = 40
 
 /* ---- livelli infiniti: grandezza, regola speciale, punti ---- */
 const lato = L => L <= 2 ? 5 : L <= 6 ? 6 : L <= 14 ? 7 : L <= 29 ? 8 : L % 5 === 1 ? 8 : 9;
-const SP = ["muri", "buio", "tempo", "vita"], speciale = L => L % 10 === 0 ? SP[(L / 10 - 1) % 4] : L >= 25 && L % 10 === 5 ? SP[((L - 5) / 10 + 2) % 4] : "";
+// un livello speciale ogni cinque, dal 10 in poi: 10, 20, 30... Caveau (una vita sola, 5 lingotti); 15, 35... muri; 25, 45... contro il tempo
+const speciale = L => L < 10 || L % 5 ? "" : L % 10 === 0 ? "caveau" : L % 20 === 15 ? "muri" : "tempo";
 const LIMITI = { 5: 40, 6: 70, 7: 130, 8: 200, 9: 310 };      // secondi nei livelli «contro il tempo»
 const perTempo = t => Math.max(0, 6 - Math.max(1, Math.ceil(t / 60)));      // bonus: entro 1 minuto +5, entro 2 +4 ... oltre 5 niente
-const punti = r => (3 - r.err) * (r.m || 1) + perTempo(Math.round(r.t));      // lingotti salvati x serie di vittorie + bonus tempo
+const salvati = (L, err) => speciale(L) === "caveau" && !err ? 5 : 3 - err;
+const punti = r => salvati(r.L, r.err) * (r.m || 1) + perTempo(Math.round(r.t));      // lingotti salvati x serie di vittorie + bonus tempo
 function infinito(L, chi) {
   seme = 7; for (const c of `${chi}|${L}`) seme = Math.imul(seme ^ c.charCodeAt(0), 16777619) >>> 0; cas(); cas();
   const n = lato(L), s = speciale(L), inizio = { 5: 1, 6: 3, 7: 7, 8: 15, 9: 30 }[n], fine = { 5: 2, 6: 6, 7: 14, 8: 29, 9: 90 }[n], q = Math.min(1, (L - inizio) / Math.max(1, fine - inizio)), B = { 5: 8, 6: 15, 7: 25, 8: 35, 9: 46 }[n];
-  const d = B * (.8 + .5 * q) * (L > 20 && L % 5 === 4 ? 1.2 : 1) * (s === "buio" ? .8 : 1);
-  let sc = null; for (let k = 0; !sc; k++) sc = uno(n, { min: d * .85, max: d * 1.25, tetto: n < 7 ? 6 : L < 12 ? 7 : 12, muri: s === "muri" ? n + 1 : 0, buio: s === "buio" ? Math.max(4, Math.round(n * n * (.34 - .04 * k))) : 0, prove: 150 });
+  const d = B * (.8 + .5 * q) * (L > 20 && L % 5 === 4 ? 1.2 : 1);
+  let sc = null; for (let k = 0; !sc; k++) sc = uno(n, { min: d * .85, max: d * 1.25, tetto: n < 7 ? 6 : L < 12 ? 7 : 12, muri: s === "muri" ? n + 1 : 0, buio: 0, prove: 150 });
   return { ...sc, speciale: s };
 }
-fuori.Fabbrica = { uno, schema, infinito, lato, speciale, perTempo, punti, LIMITI, seme: v => { seme = v; } };
+fuori.Fabbrica = { uno, schema, infinito, lato, speciale, perTempo, salvati, punti, LIMITI, seme: v => { seme = v; } };
 if (typeof document === "undefined" && typeof importScripts === "function") onmessage = e => { const { id, L, chi } = e.data; try { postMessage({ id, testo: M.scrivi(infinito(L, chi)) }); } catch (x) { postMessage({ id, errore: String(x) }); } };
 })(typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : module.exports);
