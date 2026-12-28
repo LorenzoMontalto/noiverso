@@ -36,9 +36,13 @@ const Zone = (() => {
   // quanto parte più forte ogni carta del mazzo: gruppo (4 o più della stessa serie) + livello
   function bonusMazzo(ids, liv) { const g = gruppi(ids); return ids.map(i => (g[PER_ID[i].serie] >= GRUPPO ? 1 : 0) + liv(i)); }
   const htmlTesto = a => { const t = Z.testi(a); return t.length ? t.map(o => { const k = o.q === "Go" ? "G" : o.q; return `<span class="zt">${o.chiave ? `<b style="color:${PAROLE[k].c}">${esc(o.chiave)}:</b> ` : ""}${esc(o.chiave ? o.testo : o.testo.charAt(0).toUpperCase() + o.testo.slice(1))}</span>`; }).join(" ") : `<span class="zt spenta">Nessuna abilità, ma tanta potenza.</span>`; };
+  // la carta: cornice di metallo del colore della rarità, disegno a tutta carta, due gemme (costo e potenza).
+  // Con «rilievo» il personaggio è un secondo strato che esce dalla cornice.
+  const FIGURA = window.CSS && CSS.supports && (CSS.supports("mask-size", "100% 100%") || CSS.supports("-webkit-mask-size", "100% 100%"));
+  const gemma = (k, v, cl = "") => `<b class="zc-${k}${cl}"><i>${v}</i></b>`;
   function htmlCartaZ(id, o = {}) {
-    const c = PER_ID[id], d = dati()[id], rar = o.rar || c.rarita, ult = o.ultra;
-    return `<img src="${imgMini(id)}" alt="" draggable="false" loading="lazy"><i class="zc-om"></i><i class="tl tl-${ult ? "ultra" : rar}"></i><b class="zc-c">${o.costo ?? d.c}</b><b class="zc-p">${o.pot ?? d.p}</b><i class="zc-t t-${c.stile}"></i><span class="zc-k">${chiavi(id).map(segno).join("")}</span><span class="zc-n">${esc(c.nome)}</span>`;
+    const c = PER_ID[id], d = dati()[id], rar = o.ultra ? "ultra" : o.rar || c.rarita, u = o.grande ? imgCarta(id) : imgMini(id), sg = o.rilievo && FIGURA ? ImmaginiCarte.sagoma(id) : "", p = o.pot ?? d.p;
+    return `<i class="zc-bordo b-${rar}"></i><span class="zc-arte"><img src="${u}" alt="" draggable="false"${o.grande || o.rilievo ? "" : ' loading="lazy"'}></span>${sg ? `<span class="zc-pop"><img src="${u}" alt="" draggable="false" style="-webkit-mask-image:url(${sg});mask-image:url(${sg})"></span>` : ""}<i class="zc-lux"></i>${gemma("c", o.costo ?? d.c)}${gemma("p", p, p > d.p ? " piu" : p < d.p ? " men" : "")}<i class="zc-t t-${c.stile}" title="${TIPI[c.stile].n}"></i>`;
   }
 
   // ---------- salvataggio ----------
@@ -66,32 +70,32 @@ const Zone = (() => {
     const testa = `<div class="modo-testa"><span class="t-ico" aria-hidden="true">${emblemaModo("zone")}</span><div><h2>Battaglia a zone</h2><p class="nota">12 carte, 3 zone, 6 turni. Vinci almeno 2 zone.</p></div><button class="cop-regole piatta" data-zona="regole">Come si gioca</button></div>${nav}`;
     if (scheda === "mazzo") return `<section class="modo-pagina zp">${testa}${htmlMazzo()}</section>`;
     if (scheda === "prova") return `<section class="modo-pagina zp">${testa}<p class="nota">Mazzi già fatti, uno per ogni modo di giocare: li puoi usare <b>anche se non hai le carte</b>, tutte al livello 15. Servono per provare le meccaniche prima di costruire il tuo.</p>
-      <div class="zp-prove">${ZONE_MAZZI.map(m => `<article class="zp-prova${provaSel === m.id ? " scelta" : ""}"><div class="zp-prova-t"><h3>${esc(m.nome)}</h3>${curva(m.carte)}</div><p>${esc(m.come)}</p><div class="zp-fila">${m.carte.slice().sort((a, b) => dati()[a].c - dati()[b].c).map(i => `<button class="zc" data-zona="info" data-id="${i}">${htmlCartaZ(i)}</button>`).join("")}</div>
+      <div class="zp-prove">${ZONE_MAZZI.map(m => `<article class="zp-prova${provaSel === m.id ? " scelta" : ""}"><div class="zp-prova-t"><h3>${esc(m.nome)}</h3>${curva(m.carte)}</div><p>${esc(m.come)}</p><div class="zp-fila">${m.carte.slice().sort((a, b) => dati()[a].c - dati()[b].c).map(i => `<button class="zc" data-zona="info" data-id="${i}" data-l="${m.id}">${htmlCartaZ(i)}</button>`).join("")}</div>
         <div class="azioni"><button class="btn ${provaSel === m.id ? "" : "oro"}" data-zona="usa-prova" data-k="${m.id}">${provaSel === m.id ? "Scelto ✓" : "Gioca con questo"}</button><button class="btn piccolo" data-zona="copia-prova" data-k="${m.id}">Copia le carte che ho</button></div></article>`).join("")}</div></section>`;
     const m = inUso(), pronto = m.length === 12, pr = provaSel && ZONE_MAZZI.find(x => x.id === provaSel), bo = bonusMazzo(m, pr ? () => 1 : id => bonusLivello(livello(id)));
     return `<section class="modo-pagina zp">${testa}
       <div class="zp-conto"><span><b>${s.pt}</b> punti zona</span><span><b>${s.v}</b> vinte</span><span><b>${s.s}</b> perse</span><span>Premi di oggi <b>${Math.min(oggiN, PREMI_GIORNO)}/${PREMI_GIORNO}</b></span></div>
       ${testaMazzi()}${pr ? `<p class="nota">Stai usando il mazzo di prova <b>${esc(pr.nome)}</b>.</p>` : ""}
-      ${m.length ? `<div class="zp-fila">${m.map((id, i) => [id, dati()[id].p + bo[i]]).sort((a, b) => dati()[a[0]].c - dati()[b[0]].c).map(([i, pot]) => `<button class="zc" data-zona="info" data-id="${i}">${htmlCartaZ(i, pr ? { pot } : { pot, rar: rarCarta(i), ultra: haUltra(i) })}</button>`).join("")}</div>` : `<div class="zp-vuoto"><p>Questo mazzo è ancora vuoto. Puoi farlo riempire al computer con le carte che hai, oppure partire da un mazzo di prova.</p></div>`}
+      ${m.length ? `<div class="zp-fila">${m.map((id, i) => [id, dati()[id].p + bo[i]]).sort((a, b) => dati()[a[0]].c - dati()[b[0]].c).map(([i, pot]) => `<button class="zc" data-zona="info" data-id="${i}" data-l="uso">${htmlCartaZ(i, pr ? { pot, rilievo: 1 } : { pot, rilievo: 1, rar: rarCarta(i), ultra: haUltra(i) })}</button>`).join("")}</div>` : `<div class="zp-vuoto"><p>Questo mazzo è ancora vuoto. Puoi farlo riempire al computer con le carte che hai, oppure partire da un mazzo di prova.</p></div>`}
       ${pronto ? "" : `<div class="azioni"><button class="btn oro" data-zona="completa">${m.length ? "Completa il mazzo da solo" : "Crea un mazzo con le mie carte"}</button><button class="btn" data-zona="scheda" data-k="prova">Guarda i mazzi di prova</button></div>`}
       <h3 class="gioca-gruppo">Scegli l'avversario</h3>
       <div class="livelli">${LIVELLI.map((L, i) => `<button class="livello l-${L.id}" data-fx="spinta" data-zona="gioca" data-i="${i}" style="--i:${i}"${pronto ? "" : " disabled"}><span class="livello-num">${i + 1}</span><b>${L.nome}</b><span>${L.desc}</span><small>Vittoria: +${L.monete} monete × la posta · +${L.xp} XP</small></button>`).join("")}</div>
       <p class="nota piccola">È una prova: la battaglia di sempre è ancora nelle altre modalità. I punti zona per ora sono solo un conteggio tuo.</p></section>`;
   }
-  function rigaCarta(id, dentro) {
-    const c = PER_ID[id], d = dati()[id], b = bonusLivello(livello(id));
-    return `<button class="zr${dentro ? " dentro" : ""}" data-zona="metti" data-id="${id}" aria-pressed="${dentro}"><span class="zc">${htmlCartaZ(id, { pot: d.p + b, rar: rarCarta(id), ultra: haUltra(id) })}</span><span class="zr-t"><b>${esc(c.nome)}</b><small>${esc(SERIE[c.serie].nome)} · ${TIPI[c.stile].n}</small><span>${htmlTesto(d.a)}</span></span><i class="zr-s">${dentro ? "✓" : "+"}</i></button>`;
+  function cellaCarta(id, dentro) {
+    const d = dati()[id], b = bonusLivello(livello(id));
+    return `<div class="zg-c${dentro ? " dentro" : ""}"><button class="zc" data-zona="info" data-id="${id}" data-l="lista" aria-label="${esc(PER_ID[id].nome)}: apri">${htmlCartaZ(id, { pot: d.p + b, rar: rarCarta(id), ultra: haUltra(id) })}</button><button class="zg-piu" data-zona="metti" data-id="${id}" aria-pressed="${dentro}" aria-label="${dentro ? "Togli dal mazzo" : "Metti nel mazzo"}">${dentro ? "✓" : "+"}</button></div>`;
   }
   function filtrate() {
     const f = filtro, t = f.cerca.trim().toLowerCase();
     return mie().filter(id => { const c = PER_ID[id], d = dati()[id]; return (!f.costo || d.c === f.costo) && (!f.chiave || chiavi(id).includes(f.chiave)) && (!f.serie || c.serie === f.serie) && (!f.tipo || c.stile === f.tipo) && (!t || c.nome.toLowerCase().includes(t) || Z.testo(d.a).toLowerCase().includes(t)); }).sort((a, b) => dati()[a].c - dati()[b].c || dati()[b].p - dati()[a].p);
   }
-  function htmlLista() { const l = filtrate(), m = mazzoMio(stato().a); return `${l.length ? `<div class="zr-lista">${l.slice(0, quante).map(id => rigaCarta(id, m.includes(id))).join("")}</div>` : `<p class="nota">Nessuna delle tue carte ha queste caratteristiche. Togli un filtro.</p>`}${l.length > quante ? `<div class="azioni centro"><button class="btn" data-zona="altre">Mostra altre ${Math.min(40, l.length - quante)}</button></div>` : ""}`; }
+  function htmlLista() { const l = filtrate(), m = mazzoMio(stato().a); return `${l.length ? `<div class="zg">${l.slice(0, quante).map(id => cellaCarta(id, m.includes(id))).join("")}</div>` : `<p class="nota">Nessuna delle tue carte ha queste caratteristiche. Togli un filtro.</p>`}${l.length > quante ? `<div class="azioni centro"><button class="btn" data-zona="altre">Mostra altre ${Math.min(40, l.length - quante)}</button></div>` : ""}`; }
   function htmlMazzo() {
     const m = mazzoMio(stato().a), g = Object.entries(gruppi(m)).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]), k = {}; m.forEach(i => chiavi(i).forEach(q => k[q] = (k[q] || 0) + 1));
     const ord = m.slice().sort((a, b) => dati()[a].c - dati()[b].c), ser = [...new Set(mie().map(i => PER_ID[i].serie))].sort((a, b) => SERIE[a].nome.localeCompare(SERIE[b].nome));
     return `<div class="filtri">${[0, 1, 2].map(i => `<button class="chip" data-zona="mazzo" data-i="${i}" aria-pressed="${i === stato().a}">Mazzo ${i + 1} · ${mazzoMio(i).length}/12</button>`).join("")}</div>
-      <div class="zm-tavolo"><div class="zm-slot">${Array.from({ length: 12 }, (_, i) => ord[i] ? `<button class="zc" data-zona="metti" data-id="${ord[i]}" aria-label="Togli ${esc(PER_ID[ord[i]].nome)}">${htmlCartaZ(ord[i], { pot: dati()[ord[i]].p + bonusLivello(livello(ord[i])) + (gruppi(m)[PER_ID[ord[i]].serie] >= GRUPPO ? 1 : 0), rar: rarCarta(ord[i]), ultra: haUltra(ord[i]) })}</button>` : `<span class="zc vuota"></span>`).join("")}</div>
+      <div class="zm-tavolo"><div class="zm-slot">${Array.from({ length: 12 }, (_, i) => ord[i] ? `<button class="zc" data-zona="info" data-id="${ord[i]}" data-l="mazzo" aria-label="${esc(PER_ID[ord[i]].nome)}: apri">${htmlCartaZ(ord[i], { rilievo: 1, pot: dati()[ord[i]].p + bonusLivello(livello(ord[i])) + (gruppi(m)[PER_ID[ord[i]].serie] >= GRUPPO ? 1 : 0), rar: rarCarta(ord[i]), ultra: haUltra(ord[i]) })}</button>` : `<span class="zc vuota"></span>`).join("")}</div>
       <div class="zm-lato">${curva(m)}<div class="zm-chiavi">${Object.entries(k).sort((a, b) => b[1] - a[1]).map(([q, n]) => `<span>${segno(q)}${n} ${PAROLE[q].n}</span>`).join("")}</div>
       <p class="nota piccola">${g.length ? g.map(([s, n]) => `<b>${esc(SERIE[s].nome)} ${n}</b>${n >= GRUPPO ? ": +1 a testa ✓" : ` (con ${GRUPPO}: +1 a testa)`}`).join(" · ") : `Con ${GRUPPO} carte della stessa serie, quelle carte partono con +1.`}</p>
       <div class="azioni"><button class="btn piccolo oro" data-zona="completa"${m.length === 12 ? " disabled" : ""}>Completa da solo</button><button class="btn piccolo" data-zona="svuota"${m.length ? "" : " disabled"}>Svuota</button></div></div></div>
@@ -104,15 +108,63 @@ const Zone = (() => {
     stato().visto = 1;
     apriModale(`<div class="modo-regole zr-regole"><span class="codice-tag">Battaglia a zone</span><h2>Come si gioca</h2><ol>
       <li>Ci sono <b>3 zone</b> e <b>6 turni</b>. Alla fine vince chi ha <b>più potenza in almeno 2 zone</b>.</li>
-      <li>Al turno 1 hai 1 energia, al turno 2 ne hai 2, e così via. Ogni carta <b class="zv-c">costa</b> energia (numero azzurro) e porta <b class="zv-p">potenza</b> (numero giallo). In ogni zona ci stanno al massimo 4 carte tue.</li>
+      <li>Al turno 1 hai 1 energia, al turno 2 ne hai 2, e così via. Ogni carta <b class="zv-c">costa</b> energia (numero azzurro) e porta <b class="zv-p">potenza</b> (numero arancione). In ogni zona ci stanno al massimo 4 carte tue.</li>
       <li>Tu e l'avversario giocate <b>insieme e di nascosto</b>. Poi le carte si girano: prima le <b style="color:${TIPI.VEL.c}">Velocità</b>, poi le <b style="color:${TIPI.FOR.c}">Forza</b>, poi le <b style="color:${TIPI.DIF.c}">Difesa</b>. A parità di tipo comincia chi sta vincendo.<br><small>Esempio: una Velocità che indebolisce il nemico più forte si gira quando la Forza nemica è ancora coperta, quindi non la colpisce.</small></li>
       <li>Le zone si aprono una per turno, nei primi 3 turni, e ognuna ha una <b>regola</b>. Puoi giocare anche in una zona ancora chiusa, ma è un azzardo.</li>
+      <li><b>Tocca</b> una carta per vederla grande con tutto quello che fa, <b>trascinala</b> in una zona per giocarla. Anche i quadri delle zone si toccano.</li>
       <li>Ogni carta ha la sua <b>abilità</b>:<span class="zr-par">${Object.entries(PAROLE).map(([k, p]) => `<span>${segno(k)}<b>${p.n}</b> ${p.d}</span>`).join("")}</span></li>
-      <li><b>La posta</b>: parte da 1. Una volta a partita ognuno può <b>rilanciare</b> e raddoppiarla; l'altro accetta o si ritira, perdendo solo quella di prima. Vinci e perdi tanti punti zona quanto la posta, e le monete si moltiplicano.</li>
+      <li><b>La posta</b>: parte da 1. Una volta a partita ognuno può <b>rilanciare</b> e raddoppiarla (tocca il cristallo in alto); l'altro accetta o si ritira, perdendo solo quella di prima. Vinci e perdi tanti punti zona quanto la posta, e le monete si moltiplicano.</li>
       <li>Se nel mazzo hai <b>${GRUPPO} carte della stessa serie</b>, quelle partono con +1. Contro il computer conta anche il livello: +1 dal 15, +2 al 30.</li>
     </ol><div class="azioni centro"><button class="btn oro" data-azione="chiudi">Ho capito</button></div></div>`);
   }
-  const aprInfo = id => { const c = PER_ID[id], d = dati()[id]; apriModale(`<div class="zi"><div class="zc grande">${htmlCartaZ(id, S.carte[id] ? { rar: rarCarta(id), ultra: haUltra(id) } : {})}</div><div><h2>${esc(c.nome)}</h2><p class="nota">Costa <b class="zv-c">${d.c}</b> · potenza <b class="zv-p">${d.p}</b> · ${TIPI[c.stile].n} (${TIPI[c.stile].d.toLowerCase()})</p><p class="zi-t">${htmlTesto(d.a)}</p><ul class="zi-k">${chiavi(id).map(k => `<li>${segno(k)}<b>${PAROLE[k].n}</b> ${PAROLE[k].d}</li>`).join("")}</ul></div></div>`); };
+  // ============================================================
+  //  LA CARTA A TUTTO SCHERMO: si inclina col dito, il personaggio esce dalla cornice, sotto c'è l'effetto
+  //  apri({ lista: [{ id, u? }], i, da: elemento toccato, rar, sotto(x) → pulsanti in fondo })
+  // ============================================================
+  const Vista = (() => {
+    let V = null, giro = 0;
+    const COL = { comune: "#8fa3cf", rara: "#3f9dff", epica: "#b45cff", leggendaria: "#ffb52e", jolly: "#ff5fc0", ultra: "#7df0ff" };
+    function pagina(x) {
+      const c = PER_ID[x.id], d = dati()[x.id], cc = x.u && P ? P.chi.get(x.u) : null, mia = !!S.carte[x.id] && !x.ne && !x.prestito, rar = mia ? rarCarta(x.id) : c.rarita, ult = mia && haUltra(x.id), col = COL[ult ? "ultra" : rar] || "#8fa3cf";
+      const pot = x.pot ?? (cc ? (cc.z >= 0 ? Z.pot(cc) : cc.p + cc.m) : d.p + (mia ? bonusLivello(livello(x.id)) : 0)), costo = cc ? Z.costo(cc) : d.c, muta = cc && cc.ab === false;
+      const conto = []; if (cc) { if (cc.p !== d.p) conto.push([cc.p - d.p, "livello e gruppo"]); if (cc.m) conto.push([cc.m, "effetti avuti finora"]); if (cc.z >= 0 && cc.k) conto.push([cc.k, "effetti continui e zona"]); }
+      const k = chiavi(x.id), G = { VEL: "1ª", FOR: "2ª", DIF: "3ª" };
+      return { col, rar: ult ? "ultra" : rar, carta: htmlCartaZ(x.id, { grande: 1, rilievo: 1, rar, ultra: ult, costo, pot }),
+        testo: `<h2>${esc(c.nome)}</h2><div class="zv-effetto">${muta ? `<span class="zt spenta">Un'altra carta le ha tolto l'abilità.</span>` : htmlTesto(d.a)}</div>
+          <div class="zv-dati"><span><i class="zc-t t-${c.stile}"></i>${TIPI[c.stile].n} <small>si gira ${G[c.stile]}</small></span><span><i class="zv-rar" style="background:${col}"></i>${ult ? "Ultra" : rar.charAt(0).toUpperCase() + rar.slice(1)}</span>${c.rarita === "jolly" ? "" : `<span>${esc(SERIE[c.serie].nome)}</span>`}${mia ? `<span>Livello ${livello(x.id)}</span>` : ""}</div>`,
+        altro: `${conto.length ? `<p class="zv-conto"><b>${pot}</b> = ${d.p} di base ${conto.map(([n, t]) => `<span class="${n > 0 ? "piu" : "men"}">${n > 0 ? "+" : "−"} ${Math.abs(n)}</span> ${t}`).join(" ")}</p>` : ""}
+          ${k.length ? `<ul class="zv-chiavi">${k.map(q => `<li>${segno(q)}<span><b style="color:${PAROLE[q].c}">${PAROLE[q].n}.</b> ${PAROLE[q].d}</span></li>`).join("")}</ul>` : ""}` };
+    }
+    function disegnaV(verso) {
+      const x = V.lista[V.i], g = pagina(x), e = V.el; e.style.setProperty("--col", g.col); $q(".zv-fondo", e).style.backgroundImage = `url(${imgMini(x.id)})`;
+      const ca = $q(".zv-carta", e); ca.innerHTML = g.carta; ca.className = "zc zv-carta r-" + g.rar; $q(".zv-testo", e).innerHTML = g.testo; $q(".zv-altro", e).innerHTML = g.altro; $q(".zv-sotto", e).innerHTML = V.sotto ? V.sotto(x) || "" : ""; $q(".zv-col", e).scrollTop = 0;
+      $t(".zv-fr", e).forEach(b => b.hidden = V.lista.length < 2); if (verso && !ridotto) { ca.animate([{ translate: `${verso * 50}% 0`, opacity: 0, rotate: `y ${verso * 50}deg` }, { translate: "0 0", opacity: 1, rotate: "y 0deg" }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1)" }); $q(".zv-testo", e).animate([{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 300 }); }
+    }
+    function apri(o) {
+      chiudi(true); const e = document.createElement("div"); e.className = "zv"; e.id = "zv"; e.setAttribute("role", "dialog"); e.setAttribute("aria-label", "Carta");
+      e.innerHTML = `<div class="zv-fondo"></div><div class="zv-raggi"></div><div class="zv-col"><div class="zv-scena"><div class="zc zv-carta"></div></div><div class="zv-lato"><div class="zv-testo"></div><div class="zv-sotto"></div><div class="zv-altro"></div></div></div><button class="zv-fr sx" data-v="-1" aria-label="Carta prima">‹</button><button class="zv-fr dx" data-v="1" aria-label="Carta dopo">›</button><button class="zv-x" aria-label="Chiudi">${ico("chiudi")}</button>`;
+      document.body.appendChild(e); document.body.classList.add("con-vista"); V = { el: e, lista: o.lista, i: o.i || 0, sotto: o.sotto, rx: 0, ry: 0, tx: 0, ty: 0, tocco: null, t0: performance.now() }; disegnaV();
+      const ca = $q(".zv-carta", e), da = o.da && o.da.getBoundingClientRect(), a = ca.getBoundingClientRect();
+      if (da && da.width && !ridotto) ca.animate([{ translate: `${da.x + da.width / 2 - a.x - a.width / 2}px ${da.y + da.height / 2 - a.y - a.height / 2}px`, scale: da.width / a.width, rotate: "y 0deg" }, { rotate: "y 24deg", offset: .5 }, { translate: "0 0", scale: 1, rotate: "y 0deg" }], { duration: 420, easing: "cubic-bezier(.2,.85,.25,1)" });
+      try { Suoni.gira(); } catch (x) {}
+      e.addEventListener("click", ev => { const f = ev.target.closest("[data-v]"); if (f) return vai_(+f.dataset.v); if (ev.target.closest(".zv-x")) return chiudi(); if (!V.mosso && !ev.target.closest(".zv-testo,.zv-sotto,.zv-altro,.zv-scena .zc")) chiudi(); });
+      const sc = $q(".zv-scena", e); sc.addEventListener("pointerdown", ev => { V.tocco = { x: ev.clientX, y: ev.clientY, t: Date.now(), rx: V.tx, ry: V.ty }; V.mosso = false; try { sc.setPointerCapture(ev.pointerId); } catch (x) {} });
+      e.addEventListener("pointermove", ev => { if (V.tocco) { const dx = ev.clientX - V.tocco.x, dy = ev.clientY - V.tocco.y; if (Math.hypot(dx, dy) > 8) V.mosso = true; V.ty = Math.max(-30, Math.min(30, dx * .22)); V.tx = Math.max(-24, Math.min(24, -dy * .18)); } else if (ev.pointerType === "mouse") { V.ty = (ev.clientX / innerWidth - .5) * 34; V.tx = -(ev.clientY / innerHeight - .5) * 24; V.fermo = performance.now(); } });
+      const su_ = ev => { const t = V && V.tocco; if (!t) return; V.tocco = null; V.tx = V.ty = 0; const dx = ev.clientX - t.x; if (Date.now() - t.t < 350 && Math.abs(dx) > 60 && V.lista.length > 1) vai_(dx < 0 ? 1 : -1); setTimeout(() => { if (V) V.mosso = false; }, 50); }; sc.addEventListener("pointerup", su_); sc.addEventListener("pointercancel", su_);
+      giro = requestAnimationFrame(muoviV);
+    }
+    function muoviV(t) { if (!V) return; const q = (t - V.t0) / 1000, solo = !V.tocco && !(V.fermo && t - V.fermo < 2500) && !ridotto; if (solo && !V.tocco) { V.ty = Math.sin(q * .9) * 9; V.tx = Math.cos(q * .7) * 5; } V.rx += (V.tx - V.rx) * .12; V.ry += (V.ty - V.ry) * .12; const st = V.el.style; st.setProperty("--rx", V.rx.toFixed(2)); st.setProperty("--ry", V.ry.toFixed(2)); giro = requestAnimationFrame(muoviV); }
+    function vai_(d) { V.i = (V.i + d + V.lista.length) % V.lista.length; disegnaV(d); try { Suoni.gira(); } catch (x) {} }
+    function chiudi(secco) { if (!V) return; const e = V.el; V = null; cancelAnimationFrame(giro); document.body.classList.remove("con-vista"); if (secco || ridotto) e.remove(); else { e.classList.add("via"); setTimeout(() => e.remove(), 200); } }
+    addEventListener("keydown", ev => { if (!V) return; if (ev.key === "Escape") { ev.stopPropagation(); chiudi(); } else if (ev.key === "ArrowRight") vai_(1); else if (ev.key === "ArrowLeft") vai_(-1); }, true);
+    return { apri, chiudi, aggiorna: () => V && disegnaV(), get aperta() { return !!V; } };
+  })();
+  // dalla pagina: le carte vicine sono quelle della fila in cui hai toccato
+  function apriDallaPagina(b) {
+    const id = b.dataset.id, l = b.dataset.l, pr = provaSel && ZONE_MAZZI.find(m => m.id === provaSel), ord = a => a.slice().sort((x, y) => dati()[x].c - dati()[y].c), prova = ZONE_MAZZI.find(m => m.id === l), ids = l === "lista" ? filtrate().slice(0, quante) : l === "mazzo" ? ord(mazzoMio(stato().a)) : prova ? ord(prova.carte) : l === "uso" ? ord(inUso()) : [id];
+    const inMazzo = l === "lista" || l === "mazzo";
+    Vista.apri({ lista: ids.map(i => ({ id: i, prestito: !!prova || (l === "uso" && !!pr) })), i: Math.max(0, ids.indexOf(id)), da: b, sotto: inMazzo ? x => { const m = mazzoMio(stato().a), d = m.includes(x.id); return `<button class="btn ${d ? "" : "oro"}" data-zona="metti" data-id="${x.id}">${d ? "Togli dal mazzo" : m.length >= 12 ? "Mazzo pieno (12/12)" : `Metti nel mazzo (${m.length}/12)`}</button>`; } : null });
+  }
   // riquadro dentro la scheda di una carta nell'album
   const htmlScheda = id => { const d = dati()[id]; return `<div class="ruolo-box zs-box"><b>Nella Battaglia a zone</b><span>Costo <b class="zv-c">${d.c}</b> · potenza <b class="zv-p">${d.p}</b></span><p>${htmlTesto(d.a)}</p></div>`; };
 
@@ -130,7 +182,7 @@ const Zone = (() => {
     else if (L.ia === 1) { const g = {}; CARTE.forEach(c => (g[c.serie] = g[c.serie] || []).push(c.id)); const k = Object.keys(g).filter(x => g[x].length >= 12), se = k[Math.floor(Math.random() * k.length)]; ne = ZM_caso(g[se]).slice(0, 12); nome = SERIE[se].nome; }
     else { const altri = ZONE_MAZZI.filter(m => m.id !== provaSel), m = altri[Math.floor(Math.random() * altri.length)]; ne = m.carte.slice(); nome = m.nome; }
     const s = Z.crea({ dati: dati(), mazzi: [mio, ne], seme: Math.floor(Math.random() * 2 ** 31), bonus: [bonusMazzo(mio, prova ? () => 1 : id => bonusLivello(livello(id))), bonusMazzo(ne, () => L.bonus)] });
-    P = { s, L, nome, volto: ne.slice().sort((a, b) => dati()[b].c - dati()[a].c)[0], messe: [], el: new Map(), chi: new Map(), sel: null, fase: "attesa", posta: 1, rilanciato: [false, false], fretta: false, chiusa: false, prima: !s0.v && !s0.s, info: "" };
+    P = { s, L, nome, volto: ne.slice().sort((a, b) => dati()[b].c - dati()[a].c)[0], mioVolto: mio[0], messe: [], el: new Map(), chi: new Map(), sel: null, fase: "attesa", posta: 1, rilanciato: [false, false], fretta: false, chiusa: false, prima: !s0.v && !s0.s, info: "" };
     indicizza(); monta(); turno();
   }
   const ZM_caso = l => { l = l.slice(); for (let i = l.length; i-- > 1;) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -139,40 +191,44 @@ const Zone = (() => {
 
   function monta() {
     const d = document.createElement("div"); d.id = "zb"; d.className = "zb"; const s = P.s;
-    d.innerHTML = `<div class="zb-sotto"></div>
-      ${s.zone.map((z, i) => `<div class="zb-zona chiusa" data-z="${i}"><div class="zb-foto"></div><div class="zb-velo"></div><div class="zb-luce"></div></div>`).join("")}
-      ${s.zone.map((z, i) => `<button class="zb-placca chiusa" data-z="${i}"><b class="zb-tot ne">0</b><span class="zb-nome"></span><span class="zb-regola"></span><b class="zb-tot mio">0</b></button>`).join("")}
+    d.innerHTML = `<div class="zb-sfondo"><img alt="" draggable="false"><div class="zb-luci"></div><canvas class="zb-polvere"></canvas></div>
+      ${s.zone.map((z, i) => `<div class="zb-zona chiusa" data-z="${i}"><div class="zb-luce ne"></div><div class="zb-luce mio"></div><div class="zb-posti">${"<i></i>".repeat(4)}</div></div>`).join("")}
+      ${s.zone.map((z, i) => `<div class="zb-placca chiusa" data-z="${i}"><i class="zb-pb"></i><div class="zb-pi"><div class="zb-foto"></div><span class="zb-nome">?</span><span class="zb-regola">Si apre al turno ${i + 1}</span></div><b class="zb-tot ne"><i>0</i></b><b class="zb-tot mio"><i>0</i></b></div>`).join("")}
       <div class="zb-carte"></div>
-      <header class="zb-su"><div class="zb-ne"><span class="zb-volto"><img src="${imgMini(P.volto)}" alt=""></span><span><b>${esc(P.nome)}</b><small class="zb-manone"></small></span></div><div class="zb-turno"><b>Turno <i>1</i>/6</b><span>${"<i></i>".repeat(6)}</span></div><button class="zb-posta" data-zona="rilancia" aria-label="La posta"><small>Posta</small><b>1</b></button><button class="zb-x" data-zona="menu" aria-label="Menu della partita">${ico("chiudi")}</button></header>
+      <header class="zb-su"><div class="zb-chi ne"><span class="zb-volto"><img src="${imgMini(P.volto)}" alt=""></span><span class="zb-chi-t"><b>${esc(P.nome)}</b><small class="zb-manone"></small></span></div>
+        <button class="zb-posta" data-zona="rilancia" aria-label="La posta: tocca per rilanciare"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 2 60 24 32 34 4 24z" fill="#fff1b8"/><path d="M4 24 32 34 32 70z" fill="#f09a1c"/><path d="M60 24 32 34 32 70z" fill="#ffc64a"/><path d="M32 2 60 24 32 34z" fill="#ffdd7a"/><path d="M32 2 60 24 32 70 4 24z" fill="none" stroke="#3a1c00" stroke-width="2.500" stroke-linejoin="round"/></svg><b>1</b><small>Rilancia</small></button>
+        <div class="zb-chi mio"><span class="zb-chi-t"><b>${esc(S.profilo && S.profilo.nome || "Tu")}</b><small>${provaSel ? esc(ZONE_MAZZI.find(m => m.id === provaSel).nome) : `Mazzo ${stato().a + 1}`}</small></span><span class="zb-volto"><img src="${imgMini(S.profilo && PER_ID[S.profilo.avatar] ? S.profilo.avatar : P.mioVolto)}" alt=""></span></div></header>
       <div class="zb-info" aria-live="polite"></div>
-      <footer class="zb-giu"><div class="zb-en"><b>1</b><small>energia</small></div><button class="btn piccolo zb-annulla" data-zona="annulla" aria-label="Riprendi le carte messe in questo turno" title="Riprendi le carte messe in questo turno" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button><button class="btn piccolo zb-rilancia" data-zona="rilancia">Rilancia ×2</button><button class="btn oro zb-fine" data-zona="fine">Fine turno</button></footer>
+      <footer class="zb-giu"><button class="zb-b ritiro" data-zona="menu">Ritirati</button><button class="zb-b indietro" data-zona="annulla" aria-label="Riprendi le carte messe in questo turno" title="Riprendi le carte messe in questo turno" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button><div class="zb-en" aria-label="Energia"><b>1</b></div><button class="zb-b fine zb-fine" data-zona="fine"><b>Fine turno</b><small>1/6</small></button></footer>
       <div class="zb-scritta" hidden></div>`;
     document.body.appendChild(d); document.body.classList.add("in-battaglia", "in-zone"); P.d = d; P.tav = $q(".zb-carte", d);
     d.addEventListener("pointerdown", giu); d.addEventListener("pointermove", muovi); d.addEventListener("pointerup", su); d.addEventListener("pointercancel", su); d.addEventListener("contextmenu", e => e.preventDefault());
-    addEventListener("resize", misura); misura();
+    addEventListener("resize", misura); misura(); polvere();
     try { Suoni.entra(); } catch (e) {}
   }
-  function smonta() { if (!P) return; P.chiusa = true; removeEventListener("resize", misura); P.d.remove(); document.body.classList.remove("in-battaglia", "in-zone"); P = null; disegna(); }
+  function smonta() { if (!P) return; Vista.chiudi(true); { const q = $q("#zq"); if (q) q.remove(); } P.chiusa = true; removeEventListener("resize", misura); P.d.remove(); document.body.classList.remove("in-battaglia", "in-zone"); P = null; disegna(); }
 
   // ---------- misure: tutto il tavolo si calcola dallo spazio che c'è, così sta su ogni schermo senza scorrere ----------
   function misura() {
-    if (!P) return; const cs = getComputedStyle(P.d), T = parseFloat(cs.paddingTop) || 0, B0 = parseFloat(cs.paddingBottom) || 0, W = P.d.clientWidth, H = P.d.clientHeight - T - B0, basso = H < 500 && W > H, largo = W > 760 && !basso;   // basso = telefono girato di lato
-    const su = basso ? 40 : largo ? 62 : 52, giu = largo ? 60 : 54, info = basso ? 24 : largo ? 46 : H < 640 ? 50 : 58, manoH = Math.min(largo ? 176 : (W - 24) / 4.15 * 1.45, H * (basso ? .26 : largo ? .225 : .178)), y0 = T + su, y1 = T + H - (basso ? 6 : giu) - manoH - info, bh = y1 - y0, sp = largo ? 14 : 6, tw = Math.min(W - 12, largo ? 1180 : 900), x0 = (W - tw) / 2, cw = (tw - sp * 2) / 3, phMin = basso ? 46 : largo ? 112 : H < 640 ? 96 : 116;
-    let ph = phMin, spazio = (bh - ph) / 2 - 8, best = null; for (const col of [2, 4]) { const rig = 4 / col, w = Math.min((cw - 8 - (col - 1) * 4) / col, (spazio - (rig - 1) * 4) / rig / 1.4); if (!best || w > best.w) best = { w, col }; }
-    { const rig = 4 / best.col, usato = (rig * Math.floor(best.w) * 1.4 + (rig - 1) * 4) * 2 + 18; ph = Math.max(phMin, Math.min(basso ? 60 : largo ? 150 : 168, bh - usato)); }
-    const M = P.M = { W, H, T, y0, y1, x0, cw, sp, ph, yc: y0 + bh / 2, w: Math.floor(best.w), col: best.col, manoH, manoY: y1 + info, info, y1i: y1 };
+    if (!P) return; const cs = getComputedStyle(P.d), T = parseFloat(cs.paddingTop) || 0, B0 = parseFloat(cs.paddingBottom) || 0, W = P.d.clientWidth, H = P.d.clientHeight - T - B0, basso = H < 500 && W > H, largo = W > 760 && !basso, corto = !basso && H < 650;   // basso = telefono girato di lato
+    const su = basso ? 44 : largo ? 78 : corto ? 58 : 66, giu = largo ? 72 : corto ? 58 : 66, info = basso ? 4 : 8, manoH = Math.min(largo ? 190 : (W - 24) / 4.02 * 1.42, H * (basso ? .30 : largo ? .235 : .185)), y0 = T + su, y1 = T + H - (basso ? 6 : giu) - manoH - info, bh = y1 - y0, sp = largo ? 14 : 6, tw = Math.min(W - 12, largo ? 1180 : 900), x0 = (W - tw) / 2, cw = (tw - sp * 2) / 3, phMin = basso ? 58 : largo ? 138 : corto ? 66 : 112, gem = basso ? 10 : 20;   // gem = quanto le gemme dei punti sporgono dal quadro
+    let ph = phMin, spazio = (bh - ph) / 2 - 8 - gem, best = null; for (const col of [2, 4]) { const rig = 4 / col, w = Math.min((cw - 8 - (col - 1) * 4) / col, (spazio - (rig - 1) * 4) / rig / 1.4); if (!best || w > best.w) best = { w, col }; }
+    { const rig = 4 / best.col, usato = (rig * Math.floor(best.w) * 1.4 + (rig - 1) * 4) * 2 + 18 + gem * 2; ph = Math.max(phMin, Math.min(basso ? 74 : corto ? 84 : largo ? 180 : cw * 1.12, (bh - usato) * .86)); }
+    const M = P.M = { gem, W, H, T, y0, y1, x0, cw, sp, ph, yc: y0 + bh / 2, w: Math.floor(best.w), col: best.col, manoH, manoY: y1 + info, info, y1i: y1 };
     M.h = M.w * 1.4; M.mw = manoH / 1.4 * .97;
     const st = (el, o) => Object.assign(el.style, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? v + "px" : v])));
-    $t(".zb-zona", P.d).forEach((el, i) => st(el, { left: x0 + i * (cw + sp), top: y0, width: cw, height: bh })); $t(".zb-placca", P.d).forEach((el, i) => st(el, { left: x0 + i * (cw + sp), top: M.yc - ph / 2, width: cw, height: ph }));
-    st($q(".zb-su", P.d), { top: T, height: su }); st($q(".zb-info", P.d), { top: y1, height: info }); st($q(".zb-giu", P.d), { top: T + H - giu, height: giu }); P.d.classList.toggle("largo", largo); P.d.classList.toggle("basso", basso); M.basso = basso; disponi(true);
+    $t(".zb-zona", P.d).forEach((el, i) => st(el, { left: x0 + i * (cw + sp), top: y0, width: cw, height: bh })); $t(".zb-placca", P.d).forEach((el, i) => st(el, { left: x0 + i * (cw + sp), top: M.yc - ph / 2, width: cw, height: ph })); $t(".zb-zona", P.d).forEach((el, i) => $t(".zb-posti i", el).forEach((q, k) => { const a = posto(i, 0, k); st(q, { left: a.x - x0 - i * (cw + sp), top: a.y - y0, width: M.w, height: M.h }); }));
+    sfondo();
+    st($q(".zb-su", P.d), { top: T, height: su }); st($q(".zb-info", P.d), { bottom: P.d.clientHeight - y1 + 4 }); st($q(".zb-giu", P.d), { top: T + H - giu, height: giu }); P.d.classList.toggle("largo", largo); P.d.classList.toggle("basso", basso); P.d.classList.toggle("corto", corto); M.basso = basso; disponi(true);
   }
-  function posto(z, l, k) { const M = P.M, rig = Math.floor(k / M.col), c = k % M.col, tot = M.col * M.w + (M.col - 1) * 4, x = M.x0 + z * (M.cw + M.sp) + (M.cw - tot) / 2 + c * (M.w + 4), dy = M.ph / 2 + 4 + rig * (M.h + 4); return { x, y: l ? M.yc - dy - M.h : M.yc + dy, w: M.w }; }
-  function postoMano(i, n) { const M = P.M, mx = Math.min(M.W - (M.basso ? 400 : 20), 760), passo = Math.min(M.mw + 6, (mx - M.mw) / Math.max(1, n - 1)), tot = passo * (n - 1) + M.mw; return { x: (M.W - tot) / 2 + i * passo, y: M.manoY + 2, w: M.mw }; }
+  function posto(z, l, k) { const M = P.M, rig = Math.floor(k / M.col), c = k % M.col, tot = M.col * M.w + (M.col - 1) * 4, x = M.x0 + z * (M.cw + M.sp) + (M.cw - tot) / 2 + c * (M.w + 4), dy = M.ph / 2 + 4 + M.gem + rig * (M.h + 5); return { x, y: l ? M.yc - dy - M.h : M.yc + dy, w: M.w }; }
+  // la mano è un ventaglio: le carte ai lati scendono e si inclinano un po'
+  function postoMano(i, n) { const M = P.M, mx = Math.min(M.W - (M.basso ? 420 : 18), 820), passo = Math.min(M.mw * 1.03, (mx - M.mw) / Math.max(1, n - 1)), tot = passo * (n - 1) + M.mw, k = i - (n - 1) / 2; return { x: (M.W - tot) / 2 + i * passo, y: M.manoY + 4 + k * k * (n > 4 ? 1.6 : 2.2), w: M.mw, r: k * (n > 5 ? 2.2 : 2.8) }; }
   const FUORI = { mazzo: () => ({ x: P.M.W + 20, y: P.M.manoY, w: P.M.mw }), nemico: () => ({ x: P.M.W / 2 - 20, y: -90, w: P.M.w }) };
-  function metti(el, p, z) { el._p = p; el.style.width = p.w + "px"; el.style.transform = `translate(${p.x}px,${p.y}px)`; el.style.zIndex = z; }
+  function metti(el, p, z) { el._p = p; el.style.width = p.w + "px"; el.style.translate = `${p.x}px ${p.y}px`; el.style.transform = `rotate(${p.r || 0}deg)`; el.style.zIndex = z; }
   function crea(u, da) {
-    const c = P.chi.get(u), el = document.createElement("div"); el.className = "zc zb-c"; el.dataset.u = u; if (c && c.ped || !c || !c.id) { el.classList.add("pedina"); el.innerHTML = `<i class="zc-ped"></i><b class="zc-p">${c ? c.p : 1}</b>`; }
-    else el.innerHTML = htmlCartaZ(c.id, c.l === 0 && !provaSel && S.carte[c.id] ? { rar: rarCarta(c.id), ultra: haUltra(c.id), costo: Z.costo(c), pot: c.p + c.m } : { costo: Z.costo(c), pot: c.p + c.m }) + `<i class="zc-dietro"></i>`;
+    const c = P.chi.get(u), el = document.createElement("div"); el.className = "zc zb-c"; el.dataset.u = u; if (c && c.ped || !c || !c.id) { el.classList.add("pedina"); el.innerHTML = `<i class="zc-ped"></i>${gemma("p", c ? c.p : 1)}`; }
+    else el.innerHTML = htmlCartaZ(c.id, c.l === 0 && !provaSel && S.carte[c.id] ? { rilievo: 1, rar: rarCarta(c.id), ultra: haUltra(c.id), costo: Z.costo(c), pot: c.p + c.m } : { rilievo: 1, costo: Z.costo(c), pot: c.p + c.m }) + `<i class="zc-dietro"><b>N</b></i>`; if (c && Z.leggi(c.a || "").some(a => a.q === "C")) el.classList.add("continua");
     P.tav.appendChild(el); P.el.set(u, el); el.style.transition = "none"; metti(el, da, 5); void el.offsetWidth; el.style.transition = ""; return el;
   }
   // mette ogni carta al suo posto. f = foto del tavolo durante lo svelamento; senza foto usa lo stato vero più le carte appena messe
@@ -182,24 +238,41 @@ const Zone = (() => {
     if (!f) for (const m of P.messe) { if (m.sposta) tav[m.da][0] = tav[m.da][0].filter(u => u !== m.u); tav[m.z][0].push(m.u); }
     tav.forEach((z, i) => z.forEach((l, k) => l.forEach((u, n) => { vive.add(u); const el = P.el.get(u) || crea(u, k ? FUORI.nemico() : FUORI.mazzo()); if (el !== P.tira) metti(el, posto(i, k, n), 4 + n); el.classList.toggle("in-attesa", !f && P.messe.some(m => m.u === u)); el.classList.remove("in-mano", "sel", "no"); })));
     const mano = f ? f.mano[0] : s.lati[0].mano.filter(c => !P.messe.some(m => m.u === c.u)).map(c => c.u);
-    mano.forEach((u, n) => { vive.add(u); const el = P.el.get(u) || crea(u, FUORI.mazzo()); const p = postoMano(n, mano.length), sel = P.sel === u; if (el !== P.tira) metti(el, sel ? { x: p.x, y: p.y - 5, w: p.w } : p, sel ? 40 : 10 + n); el.classList.add("in-mano"); el.classList.toggle("sel", sel); el.classList.remove("in-attesa", "coperta", "su", "giu"); if (!f) { const c = P.chi.get(u); $q(".zc-c", el).textContent = Z.costo(c); $q(".zc-c", el).classList.toggle("meno", Z.costo(c) < c.c); const pt = $q(".zc-p", el), v = c.p + c.m, b = dati()[c.id] ? dati()[c.id].p : c.p; pt.textContent = v; pt.className = "zc-p" + (v > b ? " piu" : v < b ? " men" : ""); el.classList.toggle("no", P.fase === "gioca" && Z.costo(c) > energia()); } });
+    mano.forEach((u, n) => { vive.add(u); const el = P.el.get(u) || crea(u, FUORI.mazzo()); const p = postoMano(n, mano.length), sel = P.sel === u; if (el !== P.tira) metti(el, p, 10 + n); el.classList.add("in-mano"); el.classList.toggle("sel", sel); el.classList.remove("in-attesa", "coperta", "su", "giu"); if (!f) { const c = P.chi.get(u); $q(".zc-c i", el).textContent = Z.costo(c); $q(".zc-c", el).classList.toggle("meno", Z.costo(c) < c.c); const pt = $q(".zc-p", el), v = c.p + c.m, b = dati()[c.id] ? dati()[c.id].p : c.p; $q("i", pt).textContent = v; pt.className = "zc-p" + (v > b ? " piu" : v < b ? " men" : ""); el.classList.toggle("no", P.fase === "gioca" && Z.costo(c) > energia()); } });
     for (const [u, el] of [...P.el]) if (!vive.has(u)) { P.el.delete(u); el.classList.add("via"); setTimeout(() => el.remove(), secco ? 0 : 260); }
     if (secco) { void P.tav.offsetWidth; P.tav.classList.remove("secco"); }
   }
   function numeri(f) {
-    f = f || Z.foto(P.s); for (const [u, q] of Object.entries(f.p)) { const el = P.el.get(+u), c = P.chi.get(+u); if (!el || el.classList.contains("in-mano")) continue; const b = $q(".zc-p", el), base = c && dati()[c.id] ? dati()[c.id].p : q.b; if (b) { b.textContent = q.p; b.className = "zc-p" + (q.p > base ? " piu" : q.p < base ? " men" : ""); } el.classList.toggle("scudata", q.v && q.sc); el.classList.toggle("muta", q.mu); }
-    f.z.forEach((z, i) => { const pl = $t(".zb-placca", P.d)[i], zo = $t(".zb-zona", P.d)[i]; [["mio", 0], ["ne", 1]].forEach(([k, l]) => { const b = $q(".zb-tot." + k, pl); if (b.textContent !== String(z.t[l])) { b.textContent = z.t[l]; FX.riavvia(b, "batte"); } }); const d = z.t[0] - z.t[1]; for (const e of [pl, zo]) { e.classList.toggle("vinco", d > 0); e.classList.toggle("perdo", d < 0); } if (z.ap && zo.classList.contains("chiusa")) apriZona(i); });
-    $q(".zb-manone", P.d).textContent = `${f.mano[1].length} in mano`; $q(".zb-posta b", P.d).textContent = P.posta;
+    f = f || Z.foto(P.s); for (const [u, q] of Object.entries(f.p)) { const el = P.el.get(+u), c = P.chi.get(+u); if (!el || el.classList.contains("in-mano")) continue; const b = $q(".zc-p", el), base = c && dati()[c.id] ? dati()[c.id].p : q.b; if (b) { $q("i", b).textContent = q.p; b.className = "zc-p" + (q.p > base ? " piu" : q.p < base ? " men" : ""); } el.classList.toggle("scudata", q.v && q.sc); el.classList.toggle("muta", q.mu); }
+    f.z.forEach((z, i) => { const pl = $t(".zb-placca", P.d)[i], zo = $t(".zb-zona", P.d)[i]; [["mio", 0], ["ne", 1]].forEach(([k, l]) => { const b = $q(".zb-tot." + k, pl); if (b.textContent !== String(z.t[l])) { $q("i", b).textContent = z.t[l]; FX.riavvia(b, "batte"); } }); const d = z.t[0] - z.t[1]; for (const e of [pl, zo]) { e.classList.toggle("vinco", d > 0); e.classList.toggle("perdo", d < 0); } if (z.ap && zo.classList.contains("chiusa")) apriZona(i); });
+    $q(".zb-manone", P.d).textContent = `${f.mano[1].length} in mano`; $q(".zb-posta b", P.d).textContent = P.posta; P.ultimaFoto = f;
   }
-  function apriZona(i) { const z = P.s.zone[i], C = Z.CAMPI_Z[z.id], zo = $t(".zb-zona", P.d)[i], pl = $t(".zb-placca", P.d)[i], ft = $q(".zb-foto", zo); ft.style.backgroundImage = `url(${Ambienti.url(C.img + "-alto")})`; ft.style.filter = C.giro ? `hue-rotate(${C.giro}deg)` : ""; $q(".zb-nome", pl).textContent = C.nome; $q(".zb-regola", pl).textContent = C.desc; zo.classList.remove("chiusa"); pl.classList.remove("chiusa"); FX.riavvia(pl, "apre"); }
+  function apriZona(i) { const z = P.s.zone[i], C = Z.CAMPI_Z[z.id], zo = $t(".zb-zona", P.d)[i], pl = $t(".zb-placca", P.d)[i]; $q(".zb-foto", pl).style.backgroundImage = `url(${quadro(z.id)})`; $q(".zb-nome", pl).textContent = C.nome; $q(".zb-regola", pl).textContent = C.desc; zo.classList.remove("chiusa"); pl.classList.remove("chiusa"); FX.riavvia(pl, "apre"); }
+  // il quadro di una zona; i 5 campi classici usano i loro sfondi
+  const quadro = id => Ambienti.ha("zona-" + id) ? Ambienti.url("zona-" + id) : Ambienti.url(Z.CAMPI_Z[id].img + "-largo");
+  // lo sfondo è un disegno con tre corsie: lo ingrandisco e lo sposto finché le corsie stanno sotto le tre zone
+  function sfondo() {
+    const M = P.M, alto = M.W / P.d.clientHeight < .8, F = alto ? { n: "nexus-alto", a: .45, sx: .3155, y: .4225 } : { n: "nexus-largo", a: 1.78, sx: .2656, y: .397 }, im = $q(".zb-sfondo img", P.d), H = P.d.clientHeight; if (!Ambienti.ha(F.n)) return;
+    if (P.fondo !== F.n) { P.fondo = F.n; im.classList.remove("su"); im.onload = () => im.classList.add("su"); im.src = Ambienti.url(F.n); }
+    const w = Math.max((M.cw + M.sp) / F.sx, M.W * 1.02, M.yc / F.y * F.a, (H - M.yc) / (1 - F.y) * F.a), h = w / F.a; Object.assign(im.style, { width: w + "px", height: h + "px", left: (M.W - w) / 2 + "px", top: M.yc - F.y * h + "px" });
+  }
+  // polvere di luce che sale: rossa dalla parte del nemico, azzurra dalla tua
+  function polvere() {
+    const io = P, cv = $q(".zb-polvere", P.d), g = cv.getContext("2d"); if (ridotto) return; const k = Math.min(1.5, devicePixelRatio || 1), l = Array.from({ length: innerWidth > 760 ? 60 : 34 }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.8, v: .015 + Math.random() * .04, f: Math.random() * 6 })); let u = 0;
+    (function giro(t) { if (P !== io) return; requestAnimationFrame(giro); if (t - u < 32 || document.hidden) return; const dt = Math.min(.1, (t - u) / 1000); u = t; const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); } g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H); const yc = P.M ? P.M.yc / H : .42;
+      for (const p of l) { p.y -= p.v * dt; if (p.y < 0) p.y = 1; g.globalAlpha = .35 + .35 * Math.sin(t / 700 + p.f); g.fillStyle = p.y < yc ? "#ff8a9c" : "#9fe0ff"; g.beginPath(); g.arc((p.x + Math.sin(t / 3000 + p.f) * .012) * W, p.y * H, p.r, 0, 7); g.fill(); } })(0);
+  }
   const energia = () => P.s.en[0] - P.messe.reduce((t, m) => t + (m.sposta ? 0 : Z.costoQui(P.s, P.chi.get(m.u), m.z)), 0);
   function barra() {
-    const g = P.fase === "gioca", e = g ? energia() : 0, f = $q(".zb-fine", P.d); $q(".zb-en b", P.d).textContent = g ? e : "–"; $q(".zb-en", P.d).classList.toggle("vuota", !e); $q(".zb-annulla", P.d).hidden = !g || !P.messe.length; f.disabled = !g; f.textContent = P.fase === "svela" ? "Si scopre…" : P.s.turno >= 6 ? "Scopri tutto" : "Fine turno"; f.classList.toggle("pronta", g && (P.messe.length > 0) && !P.s.lati[0].mano.some(c => !P.messe.some(m => m.u === c.u) && Z.costo(c) <= e));
-    const r = $q(".zb-rilancia", P.d); r.hidden = P.rilanciato[0]; r.disabled = !g; r.textContent = "Rilancia ×2"; $q(".zb-turno i", P.d).textContent = P.s.turno; $t(".zb-turno span i", P.d).forEach((x, i) => { x.className = i + 1 < P.s.turno ? "fatto" : i + 1 === P.s.turno ? "ora" : ""; });
+    const g = P.fase === "gioca", e = g ? energia() : 0, f = $q(".zb-fine", P.d), en = $q(".zb-en b", P.d); if (g && en.textContent !== String(e)) FX.riavvia($q(".zb-en", P.d), "batte"); if (g) en.textContent = e; $q(".zb-en", P.d).classList.toggle("vuota", !e); $q(".indietro", P.d).hidden = !g || !P.messe.length; f.disabled = !g; $q("b", f).textContent = P.fase === "svela" ? "Si scopre" : P.fase === "finita" ? "Finita" : "Fine turno"; $q("small", f).textContent = `${P.s.turno}/6`;
+    f.classList.toggle("pronta", g && !P.s.lati[0].mano.some(c => !P.messe.some(m => m.u === c.u) && Z.costo(c) <= e)); P.d.classList.toggle("svela", P.fase === "svela");
+    const r = $q(".zb-posta", P.d); r.disabled = !g || P.rilanciato[0]; r.classList.toggle("puoi", g && !P.rilanciato[0]); $q("small", r).textContent = P.rilanciato[0] ? "Posta" : "Rilancia";
   }
-  const suggerimento = () => { const t = P.s.turno; if (P.prima) { const T = { 1: "Tocca una carta per leggere cosa fa, poi tocca una zona (o trascinala). Al turno 1 hai 1 energia.", 2: "Il numero in basso nella placca è la tua potenza in quella zona, quello in alto è del nemico.", 3: "Ultima zona aperta: leggi le tre regole e scegli dove puntare. Te ne bastano 2 su 3.", 4: "Le Velocità si scoprono prima di tutte, le Difesa per ultime: conta per chi colpisce il nemico.", 5: "Ti senti forte? Con «Rilancia» raddoppi la posta. Se invece va male, dalla ✕ puoi ritirarti.", 6: "Ultimo turno: dopo questo si contano le zone." }; return T[t]; } return P.s.lati[0].mano.length ? "Tocca una carta per leggerla, poi scegli la zona." : "Non hai carte in mano: tocca «Fine turno»."; };
-  function info(h, tipo) { const e = $q(".zb-info", P.d); e.innerHTML = h; e.dataset.tipo = tipo || ""; }
-  function infoCartaZ(u) { const c = P.chi.get(u); if (!c) return; if (c.ped || !c.id) return info(`<b>${PEDINA_NOME}</b> <span class="zt">Una carta senza abilità: occupa un posto e porta solo la sua potenza.</span>`, "carta"); const el = P.el.get(u); info(`<b>${esc(PER_ID[c.id].nome)}</b> <i class="zb-tp" style="color:${TIPI[c.t].c}">${TIPI[c.t].n}</i> ${c.ab === false ? `<span class="zt spenta">Abilità tolta.</span>` : htmlTesto(c.a)}`, "carta"); if (el) FX.riavvia(el, "tocca"); }
+  const suggerimento = () => { const t = P.s.turno; if (P.prima) { const T = { 1: "Tocca una carta per vederla grande, trascinala in una zona per giocarla. Al turno 1 hai 1 energia.", 2: "Sotto ogni quadro c'è la tua potenza in quella zona, sopra quella del nemico.", 3: "Ultima zona aperta: leggi le tre regole e scegli dove puntare. Te ne bastano 2 su 3.", 4: "Le Velocità si scoprono prima di tutte, le Difesa per ultime: conta per chi colpisce il nemico.", 5: "Ti senti forte? Tocca il cristallo in alto per raddoppiare la posta. Se va male puoi ritirarti.", 6: "Ultimo turno: dopo questo si contano le zone." }; return T[t]; } return ""; };
+  // la striscia compare sopra la mano solo quando serve e poi va via da sola
+  let spegniInfo = 0;
+  function info(h, tipo) { const e = $q(".zb-info", P.d); clearTimeout(spegniInfo); if (!h) { e.classList.remove("su"); return; } e.innerHTML = h; e.dataset.tipo = tipo || ""; e.classList.add("su"); if (tipo !== "domanda") spegniInfo = setTimeout(() => e.classList.remove("su"), tipo === "carta" ? 2600 * lento() : tipo === "no" ? 1800 : 6500); }
+  function infoCartaZ(u) { const c = P.chi.get(u); if (!c) return; if (c.ped || !c.id) return info(`<b>${PEDINA_NOME}</b> <span class="zt">Una carta senza abilità: occupa un posto e porta solo la sua potenza.</span>`, "carta"); const el = P.el.get(u); info(`<b class="zb-in">${esc(PER_ID[c.id].nome)}</b>${c.ab === false ? `<span class="zt spenta">Abilità tolta.</span>` : htmlTesto(c.a)}`, "carta"); if (el) FX.riavvia(el, "tocca"); }
   function scritta(t, sotto, cl = "") { const e = $q(".zb-scritta", P.d); e.hidden = false; e.className = "zb-scritta " + cl; e.innerHTML = `<b>${t}</b>${sotto ? `<span>${sotto}</span>` : ""}`; FX.riavvia(e, "passa"); const io = P; setTimeout(() => { if (P === io && !e.classList.contains("ferma")) e.hidden = true; }, 1100 * lento()); }
 
   // ---------- toccare e trascinare ----------
@@ -213,17 +286,27 @@ const Zone = (() => {
   }
   function muovi(e) {
     if (!tocco || e.pointerId !== tocco.id || !tocco.puo) return; const dx = e.clientX - tocco.x, dy = e.clientY - tocco.y; if (!tocco.muove && Math.hypot(dx, dy) < 9) return;
-    if (!tocco.muove) { tocco.muove = true; P.tira = tocco.el; tocco.p0 = tocco.el._p; tocco.el.classList.add("tirata"); P.sel = null; infoCartaZ(tocco.u); illumina(tocco.u); }
-    const p = tocco.p0, k = 1; tocco.el.style.zIndex = 90; tocco.el.style.transform = `translate(${p.x + dx * k}px,${p.y + dy * k - 14}px) scale(1.06)`; const z = zonaSotto(e.clientX, e.clientY - 10); $t(".zb-zona", P.d).forEach((x, i) => x.classList.toggle("sopra", i === z && x.classList.contains("si")));
+    if (!tocco.muove) { tocco.muove = true; P.tira = tocco.el; tocco.p0 = tocco.el._p; tocco.el.classList.add("tirata"); illumina(tocco.u); }
+    const p = tocco.p0; tocco.el.style.zIndex = 90; tocco.vx = (tocco.vx || 0) * .7 + (e.clientX - (tocco.ux ?? e.clientX)) * .3; tocco.ux = e.clientX; tocco.el.style.translate = `${p.x + dx}px ${p.y + dy - 18}px`; tocco.el.style.transform = `rotate(${Math.max(-16, Math.min(16, tocco.vx * 1.6))}deg) scale(1.1)`; const z = zonaSotto(e.clientX, e.clientY - 10); $t(".zb-zona", P.d).forEach((x, i) => x.classList.toggle("sopra", i === z && x.classList.contains("si")));
   }
   function su(e) {
     if (!tocco || e.pointerId !== tocco.id) return; const t = tocco; tocco = null; if (!P) return;
-    if (t.muove) { P.tira = null; t.el.classList.remove("tirata"); const z = e.type === "pointercancel" ? -1 : zonaSotto(e.clientX, e.clientY - 10); spegni(); if (z >= 0) gioca(t.u, z); else { riprendi(t.u); disponi(); barra(); } return; }
-    if (P.fase !== "gioca") { if (t.el && !t.el.classList.contains("coperta")) infoCartaZ(t.u); return; }
-    if (t.el && t.el.classList.contains("in-mano")) { if (P.sel === t.u) { P.sel = null; spegni(); info(suggerimento()); } else { P.sel = t.u; infoCartaZ(t.u); illumina(t.u); try { Suoni.tocco(); } catch (x) {} } disponi(); return; }
-    if (P.sel && t.z >= 0) { gioca(P.sel, t.z); return; }
-    if (t.el) { const m = P.messe.find(q => q.u === t.u), c = P.chi.get(t.u); if (m) { riprendi(t.u); P.sel = null; infoCartaZ(t.u); disponi(); barra(); return; } if (t.el.classList.contains("coperta")) return; infoCartaZ(t.u); if (c.l === 0 && Z.mobile(P.s, c)) { P.sel = t.u; illumina(t.u); } else { P.sel = null; spegni(); disponi(); } return; }
-    P.sel = null; spegni(); info(suggerimento()); disponi();
+    if (t.muove) { P.tira = null; info(""); if (P.fase !== "gioca") { t.el.classList.remove("tirata"); spegni(); disponi(); return; } t.el.classList.remove("tirata"); const z = e.type === "pointercancel" ? -1 : zonaSotto(e.clientX, e.clientY - 10); spegni(); if (z >= 0) gioca(t.u, z); else { riprendi(t.u); disponi(); barra(); } return; }
+    if (t.el && !t.el.classList.contains("coperta")) return apriInPartita(t.u, t.el);
+    if (!t.el && e.type === "pointerup") { const pl = $t(".zb-placca", P.d).findIndex(x => { const b = x.getBoundingClientRect(); return e.clientX >= b.x && e.clientX <= b.right && e.clientY >= b.y - 14 && e.clientY <= b.bottom + 14; }); if (pl >= 0) apriQuadro(pl); }
+  }
+  // la carta grande durante la partita, con i pulsanti per giocarla anche senza trascinare
+  function apriInPartita(u, el) {
+    const c = P.chi.get(u); if (!c) return; if (c.ped || !c.id) return info(`<b>${PEDINA_NOME}</b> <span class="zt">Occupa un posto e porta solo la sua potenza.</span>`, "carta");
+    const inMano = el.classList.contains("in-mano"), lista = inMano ? P.s.lati[0].mano.filter(x => !P.messe.some(m => m.u === x.u)) : (() => { for (const z of P.s.zone) for (const l of [0, 1]) if (z.c[l].includes(c)) return z.c[l].filter(x => x.id && x.vis); return [c]; })(), l = lista.includes(c) ? lista : [c];
+    Vista.apri({ lista: l.map(x => ({ id: x.id, u: x.u, ne: x.l === 1, prestito: !!provaSel || x.l === 1 })), i: l.indexOf(c), da: el, sotto: x => {
+      if (P.fase !== "gioca") return ""; const q = P.chi.get(x.u), messa = P.messe.some(m => m.u === x.u); if (q.l !== 0) return ""; if (messa) return `<button class="btn oro" data-zona="gioca-in" data-u="${x.u}" data-z="-1">Riprendi in mano</button>`; if (q.vis && !Z.mobile(P.s, q)) return "";
+      return `<small>${q.vis ? "Spostala in" : "Giocala in"}</small><div class="zv-zone">${P.s.zone.map((z, i) => { const no = vaBene(x.u, i); return `<button class="btn${no ? "" : " oro"}" data-zona="gioca-in" data-u="${x.u}" data-z="${i}"${no ? ` disabled title="${esc(no === "torna" ? "È già qui" : no)}"` : ""}>${esc(z.aperta ? Z.CAMPI_Z[z.id].nome : `Zona ${i + 1}`)}</button>`; }).join("")}</div>${(() => { const n = [0, 1, 2].map(i => vaBene(x.u, i)); return n.every(Boolean) && n[0] !== "torna" ? `<small class="zv-no">${esc(n[0])}</small>` : ""; })()}`; } });
+  }
+  function apriQuadro(i) {
+    const z = P.s.zone[i], C = Z.CAMPI_Z[z.id], t = P.ultimaFoto ? P.ultimaFoto.z[i].t : Z.totali(P.s)[i], e = document.createElement("div"); e.className = "zv zq"; e.id = "zq";
+    e.innerHTML = `<div class="zv-fondo"${z.aperta ? ` style="background-image:url(${quadro(z.id)})"` : ""}></div><div class="zq-in"><div class="zq-foto${z.aperta ? "" : " chiusa"}"${z.aperta ? ` style="background-image:url(${quadro(z.id)})"` : ""}><b>${z.aperta ? esc(C.nome) : "Zona chiusa"}</b></div><p class="zv-effetto">${z.aperta ? esc(C.desc) : `Si apre al turno ${i + 1}. Puoi già giocarci, ma non sai che regola avrà.`}</p><div class="zq-punti"><span class="mio"><b>${t[0]}</b>Tu</span><span class="ne"><b>${t[1]}</b>${esc(P.nome)}</span></div><p class="zv-conto">${t[0] === t[1] ? "Per ora è pari." : t[0] > t[1] ? `Stai vincendo qui di ${t[0] - t[1]}.` : `Qui stai perdendo di ${t[1] - t[0]}.`}</p></div>`;
+    e.addEventListener("click", () => { e.classList.add("via"); setTimeout(() => e.remove(), 200); }); document.body.appendChild(e);
   }
   function vaBene(u, z) { const c = P.chi.get(u), m = P.messe.find(q => q.u === u), altre = P.messe.filter(q => q.u !== u), inCampo = c.z >= 0 && c.vis; if (inCampo) { if (z === c.z) return "torna"; return Z.lecita(P.s, c, z, altre); } const en = energia() + (m ? Z.costoQui(P.s, c, m.z) : 0); if (Z.costoQui(P.s, c, z) > en) return `Costa ${Z.costoQui(P.s, c, z)} e hai ${en} energia`; return Z.lecita(P.s, c, z, altre); }
   function illumina(u) { $t(".zb-zona", P.d).forEach((x, i) => { const r = vaBene(u, i); x.classList.toggle("si", !r || r === "torna"); x.classList.toggle("no", !!r && r !== "torna"); }); }
@@ -231,12 +314,12 @@ const Zone = (() => {
   function riprendi(u) { P.messe = P.messe.filter(m => m.u !== u); }
   function gioca(u, z) {
     const no = vaBene(u, z); P.sel = null; spegni(); if (no && no !== "torna") { info(`<b>${esc(no)}.</b>`, "no"); disponi(); barra(); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} return; }
-    const c = P.chi.get(u); riprendi(u); if (no !== "torna") P.messe.push(c.z >= 0 && c.vis ? { u, z, da: c.z, sposta: true } : { u, z }); try { Suoni.posa(); } catch (e) {} disponi(); barra(); infoCartaZ(u);
+    const c = P.chi.get(u); riprendi(u); if (no !== "torna") P.messe.push(c.z >= 0 && c.vis ? { u, z, da: c.z, sposta: true } : { u, z }); try { Suoni.posa(); } catch (e) {} disponi(); barra(); const el = P.el.get(u); if (el && !ridotto) el.animate([{ scale: 1.22 }, { scale: .94, offset: .6 }, { scale: 1 }], { duration: 300 });
   }
 
   // ---------- il turno ----------
   async function turno() {
-    const io = P, s = P.s; P.fase = "attesa"; P.messe = []; P.fretta = false; barra(); const E = Z.racconta(s, () => Z.inizioTurno(s)); indicizza(); await pausa(P.s.turno === 1 ? 350 : 120); if (P !== io) return;
+    const io = P, s = P.s; P.fase = "attesa"; P.messe = []; P.fretta = false; info(""); barra(); const E = Z.racconta(s, () => Z.inizioTurno(s)); indicizza(); await pausa(P.s.turno === 1 ? 350 : 120); if (P !== io) return;
     await racconta(E, io); if (P !== io) return; scritta(s.turno === 6 ? "Ultimo turno" : `Turno ${s.turno}`, `${s.en[0]} energia`); disponi(); numeri();
     await new Promise(r => setTimeout(r, 60)); if (P !== io) return; const b = Z.pensa(s, 1, P.L.ia); P.bot = b.mosse; P.vBot = b.v;
     // il computer si arrende o rilancia, come farebbe una persona
@@ -251,14 +334,20 @@ const Zone = (() => {
     P.posta *= 2; numeri(); FX.riavvia($q(".zb-posta", P.d), "batte"); info(`<b>${esc(P.nome)} accetta.</b> <span class="zt">Ora la posta è ${P.posta}.</span>`); P.fase = "gioca"; disponi(); barra();
   }
   async function fineTurno() {
-    if (!P || P.fase !== "gioca") return; const io = P, s = P.s; P.fase = "svela"; P.fretta = false; P.sel = null; spegni(); barra(); const mosse = [P.messe.map(m => ({ u: m.u, z: m.z, sposta: m.sposta })), P.bot]; P.messe = []; info(""); $t(".zc.no", P.d).forEach(x => x.classList.remove("no"));
+    if (!P || P.fase !== "gioca") return; const io = P, s = P.s; P.fase = "svela"; P.fretta = false; P.sel = null; spegni(); barra(); const mosse = [P.messe.map(m => ({ u: m.u, z: m.z, sposta: m.sposta })), P.bot]; P.messe = []; Vista.chiudi(); info(""); $t(".zc.no", P.d).forEach(x => x.classList.remove("no"));
     const E = Z.racconta(s, () => Z.risolvi(s, mosse)); indicizza(); await racconta(E, io); if (P !== io) return; disponi(); numeri(); await pausa(300); if (P !== io) return;
     if (s.fine) fine(s.fine.vincitore); else turno();
   }
   const puntoDi = el => { const p = el._p; return [p.x + p.w / 2, p.y + p.w * .7]; };
   function numerino(el, n) { const x = document.createElement("span"); x.className = "zb-num " + (n > 0 ? "piu" : "men"); x.textContent = (n > 0 ? "+" : "−") + Math.abs(n); const [a, b] = puntoDi(el); x.style.left = a + "px"; x.style.top = b + "px"; P.tav.appendChild(x); setTimeout(() => x.remove(), 900); }
   const suona = (n, ...a) => { try { if (!P.fretta || Math.random() < .4) Suoni[n](...a); } catch (e) {} };
-  function gira(el) { el.classList.remove("coperta"); if (ridotto) return; el.classList.add("girando"); setTimeout(() => el.classList.remove("girando"), 420); }
+  function gira(el, forte) {
+    el.classList.remove("coperta"); if (ridotto) return; const z = el.style.zIndex; el.style.zIndex = 60; setTimeout(() => { if (el.isConnected) el.style.zIndex = z; }, 520 * lento());
+    el.animate([{ scale: 1, rotate: "y 90deg", filter: "brightness(3)" }, { scale: 1.7, rotate: "y 0deg", filter: "brightness(1.500)", offset: .32 }, { scale: 1.65, filter: "brightness(1)", offset: .62, easing: "cubic-bezier(.7,0,1,.6)" }, { scale: .92, offset: .88 }, { scale: 1 }], { duration: 560 * lento() });
+    if (forte) setTimeout(() => { if (P) $q(".zb-carte", P.d).animate([{ translate: "0 0" }, { translate: "-5px 4px" }, { translate: "5px -3px" }, { translate: "-3px 2px" }, { translate: "0 0" }], { duration: 260 }); }, 470 * lento());
+  }
+  // un lampo che va dalla carta che agisce a quella che riceve l'effetto
+  function dardo(da, a, col) { if (ridotto || !da || !a || da === a) return; const [x, y] = puntoDi(da), [X, Y] = puntoDi(a), e = document.createElement("i"), an = Math.atan2(Y - y, X - x); e.className = "zb-dardo"; e.style.setProperty("--c", col); P.tav.appendChild(e); e.animate([{ transform: `translate(${x}px,${y}px) rotate(${an}rad) scaleX(.3)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: `translate(${X}px,${Y}px) rotate(${an}rad) scaleX(1)`, opacity: 1 }], { duration: 240 * lento(), easing: "cubic-bezier(.5,0,.9,.6)" }).onfinish = () => { e.remove(); if (P) FX.anello(X, Y, col, 30); }; }
   async function racconta(E, io) {
     // l'ordine con cui si gireranno le carte si vede già da coperte
     const ordine = E.filter(e => e.e === "scopri").map(e => e.u);
@@ -266,13 +355,14 @@ const Zone = (() => {
       if (P !== io) return; let e = E[i], f = e.f, el = P.el.get(e.u);
       if (e.e === "pot" || e.e === "para") { // cambi di potenza con la stessa causa: tutti insieme
         const g = [e]; while (E[i + 1] && (E[i + 1].e === "pot" || E[i + 1].e === "para") && E[i + 1].da === e.da && g.length < 9) g.push(E[++i]); f = g[g.length - 1].f; const da = P.el.get(e.da); if (da) FX.riavvia(da, "agisce");
+        if (da && g.some(q => q.u !== e.da)) { for (const q of g) dardo(da, P.el.get(q.u), q.e === "para" ? "#dfe8ff" : q.n > 0 ? "#8dff6a" : "#ff4a5c"); await pausa(230); if (P !== io) return; }
         numeri(f); let giu = 0; for (const q of g) { const x = P.el.get(q.u); if (!x) continue; if (q.e === "para") { FX.riavvia(x, "para"); continue; } numerino(x, q.n); FX.riavvia(x, q.n > 0 ? "sale" : "cala"); if (q.n < 0) giu++; } suona(giu ? "colpo" : "cura", 1); await pausa(420); continue;
       }
       switch (e.e) {
         case "coperte": disponi(false, f); for (const [u, x] of P.el) { const c = P.chi.get(u); if (c && ordine.includes(u)) { x.classList.add("coperta"); x.dataset.o = ordine.indexOf(u) + 1; } } numeri(f); suona("posa"); await pausa(ordine.length ? 520 : 150); break;
-        case "scopri": { if (!el) break; const c = P.chi.get(e.u); gira(el); delete el.dataset.o; numeri(f); suona("gira"); infoCartaZ(e.u); const [x, y] = puntoDi(el); FX.anello(x, y, e.l ? "#ff5a78" : "#3fd8ff", 46); await pausa(Z.leggi(c.a).some(a => a.q === "S") ? 720 : 480); break; }
-        case "zona": numeri(f); { const M = P.M; FX.anello(M.x0 + e.z * (M.cw + M.sp) + M.cw / 2, M.yc, "#ffffff", 90); } suona("scudo"); await pausa(520); break;
-        case "muore": { if (el) { const [x, y] = puntoDi(el); el.classList.add("rotta"); FX.esplosione(x, y, { n: 26, forma: "rombo", colori: ["#ff5a3c", "#ffd24a", "#ffffff"], velocita: 6, dimensione: 4 }); suona("ko"); await pausa(260); } if (P !== io) return; disponi(false, f); numeri(f); await pausa(200); break; }
+        case "scopri": { if (!el) break; const c = P.chi.get(e.u); gira(el, c.c >= 5); delete el.dataset.o; numeri(f); suona("gira"); infoCartaZ(e.u); const [x, y] = puntoDi(el); setTimeout(() => FX.anello(x, y, e.l ? "#ff5a78" : "#3fd8ff", 60), 470 * lento()); await pausa(Z.leggi(c.a).some(a => a.q === "S") ? 760 : 580); break; }
+        case "zona": numeri(f); { const C = Z.CAMPI_Z[P.s.zone[e.z].id]; if (P.d.classList.contains("corto") || P.d.classList.contains("basso")) info(`<b class="zb-in">${esc(C.nome)}</b>${esc(C.desc)}`, "carta"); const M = P.M; FX.anello(M.x0 + e.z * (M.cw + M.sp) + M.cw / 2, M.yc, "#ffffff", 90); } suona("scudo"); await pausa(520); break;
+        case "muore": { if (el) { const [x, y] = puntoDi(el); if (e.da !== undefined && P.el.get(e.da)) { dardo(P.el.get(e.da), el, "#ff7a1a"); await pausa(230); if (P !== io) return; } el.classList.add("rotta"); FX.esplosione(x, y, { n: 26, forma: "rombo", colori: ["#ff5a3c", "#ffd24a", "#ffffff"], velocita: 6, dimensione: 4 }); suona("ko"); await pausa(260); } if (P !== io) return; disponi(false, f); numeri(f); await pausa(200); break; }
         case "pedina": P.chi.set(e.u, P.chi.get(e.u) || { u: e.u, ped: true, id: "", l: e.l, p: e.n, m: 0, a: "" }); { const n = f.z[e.z].c[e.l].indexOf(e.u); const x = crea(e.u, posto(e.z, e.l, Math.max(0, n))); FX.riavvia(x, "nasce"); } disponi(false, f); numeri(f); suona("posa"); await pausa(240); break;
         case "rinasce": { const c = P.chi.get(e.u), n = f.z[e.z].c[e.l].indexOf(e.u); let x = P.el.get(e.u); if (!x) x = crea(e.u, posto(e.z, e.l, Math.max(0, n))); x.classList.remove("in-mano"); disponi(false, f); numeri(f); FX.riavvia(x, "nasce"); infoCartaZ(e.u); const [a, b] = puntoDi(x); FX.anello(a, b, "#8dff9a", 60); suona("cura"); await pausa(480); break; }
         case "sposta": case "lato": disponi(false, f); numeri(f); suona("schiva"); await pausa(430); break;
@@ -307,18 +397,19 @@ const Zone = (() => {
   function comando(b) {
     const k = b.dataset.k, s = stato();
     switch (b.dataset.zona) {
-      case "scheda": scheda = k; quante = 40; ridisegna(); break; case "regole": regole(); break; case "info": aprInfo(b.dataset.id); break;
+      case "scheda": scheda = k; quante = 40; ridisegna(); break; case "regole": regole(); break; case "info": apriDallaPagina(b); break;
       case "mazzo": s.a = +b.dataset.i; provaSel = ""; salva(); ridisegna(); break;
       case "completa": { const m = mazzoMio(s.a), n = completa(m); if (n.length < 12) mostraAvviso(`Hai solo ${n.length} carte: ne servono 12. Intanto puoi giocare con un mazzo di prova.`); s.m[s.a] = n; provaSel = ""; salva(); ridisegna(); break; }
       case "svuota": s.m[s.a] = []; salva(); ridisegna(); break;
-      case "metti": { const id = b.dataset.id, m = mazzoMio(s.a); if (m.includes(id)) s.m[s.a] = m.filter(x => x !== id); else if (m.length >= 12) { mostraAvviso("Il mazzo ha già 12 carte: toccane una in alto per toglierla."); return; } else s.m[s.a] = [...m, id]; salva(); ridisegna(); break; }
+      case "metti": { const id = b.dataset.id, m = mazzoMio(s.a); if (m.includes(id)) s.m[s.a] = m.filter(x => x !== id); else if (m.length >= 12) { mostraAvviso("Il mazzo ha già 12 carte: toccane una in alto per toglierla."); return; } else s.m[s.a] = [...m, id]; salva(); { const y = scrollY; ridisegna(); scrollTo(0, y); } Vista.aggiorna(); break; }
       case "altre": quante += 40; lista(); break; case "f-costo": filtro.costo = filtro.costo === +k ? 0 : +k; quante = 40; ridisegna(); break; case "f-chiave": filtro.chiave = filtro.chiave === k ? "" : k; quante = 40; ridisegna(); break;
       case "usa-prova": provaSel = k; scheda = "gioca"; ridisegna(); scrollTo(0, 0); break;
       case "copia-prova": { const m = ZONE_MAZZI.find(x => x.id === k).carte, h = m.filter(i => S.carte[i]); if (!h.length) { mostraAvviso("Di questo mazzo non hai ancora nessuna carta."); return; } s.m[s.a] = h; provaSel = ""; scheda = "mazzo"; salva(); ridisegna(); mostraAvviso(`Copiate ${h.length} carte su 12 nel Mazzo ${s.a + 1}.`); break; }
       case "gioca": inizia(+b.dataset.i); if (P && !s.visto) regole(); break;
-      case "fine": fineTurno(); break; case "annulla": P.messe = []; P.sel = null; spegni(); info(suggerimento()); disponi(); barra(); break; case "rilancia": rilancia(); break; case "menu": menu(); break;
+      case "fine": fineTurno(); break; case "annulla": P.messe = []; P.sel = null; spegni(); disponi(); barra(); break; case "rilancia": rilancia(); break; case "menu": menu(); break;
       case "accetto": if (P.fase === "domanda") { P.posta *= 2; numeri(); FX.riavvia($q(".zb-posta", P.d), "batte"); tocca(); } break; case "mi-ritiro": if (P.fase === "domanda") fine(1, "ritiro"); break;
       case "ritiro-si": chiudiModale(); if (P && P.fase !== "finita") fine(1, "ritiro"); break;
+      case "gioca-in": Vista.chiudi(); if (P && P.fase === "gioca") { const u = +b.dataset.u, z = +b.dataset.z; if (z < 0) { riprendi(u); disponi(); barra(); } else gioca(u, z); } break;
       case "tavolo": { const e = $q(".zb-scritta", P.d); e.classList.remove("ferma"); e.hidden = true; info(`<b>Partita finita.</b> <span class="zt">Tocca una carta per leggerla.</span><span class="zb-dom"><button class="btn piccolo oro" data-zona="ancora">Gioca ancora</button><button class="btn piccolo" data-zona="esci">Esci</button></span>`, "domanda"); break; }
       case "ancora": { const i = LIVELLI.indexOf(P.L); smonta(); inizia(i); break; } case "esci": smonta(); break;
     }
@@ -326,5 +417,5 @@ const Zone = (() => {
   document.addEventListener("click", e => { const b = e.target.closest("[data-zona]"); if (b && !b.disabled) comando(b); });
   document.addEventListener("input", e => { if (e.target.id === "zona-cerca") { filtro.cerca = e.target.value; quante = 40; lista(); } });
   document.addEventListener("change", e => { if (e.target.id === "zona-serie") { filtro.serie = e.target.value; quante = 40; lista(); } });
-  return { html, regole, htmlScheda, get attiva() { return !!P; }, menu, _p: () => P, _inizia: inizia, _prova: id => { provaSel = id; }, dati, completa };
+  return { html, regole, htmlScheda, get attiva() { return !!P; }, menu: () => Vista.aperta ? Vista.chiudi() : menu(), Vista, _p: () => P, _inizia: inizia, _prova: id => { provaSel = id; }, dati, completa };
 })();

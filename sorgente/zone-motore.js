@@ -33,7 +33,7 @@ const ZM = (() => {
     ring:     { nome: "Ring", desc: "Ognuno può giocare qui una sola carta per turno.", img: "stadio", giro: 230, una: 1 },
     coprifuoco: { nome: "Coprifuoco", desc: "All'ultimo turno qui non si può giocare.", img: "pioggia", giro: 200, chiusa: 1 },
     magazzino: { nome: "Magazzino", desc: "Quando si apre, arriva una pedina da 2 per ogni lato.", img: "lobby", giro: 90, pedine: 2 },
-    rovine:   { nome: "Rovine", desc: "Nessuna regola: conta solo la potenza.", img: "tempio", giro: 200 },
+    rovine:   { nome: "Rovine", desc: "Nessuna regola speciale.", img: "tempio", giro: 200 },
     snodo:    { nome: "Snodo", desc: "Le carte giocate qui si possono spostare una volta.", img: "lobby", giro: 180, mobili: 1 },
   };
 

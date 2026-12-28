@@ -42,6 +42,9 @@ const ImmaginiCarte = (() => {
     return mappa[f] || VUOTA;
   }
 
+  // sagoma del personaggio (foto/<nome>.s.bin): serve a farlo uscire dalla cornice. Se non c'è, la carta resta piatta
+  function sagoma(id) { const f = file(id) + ".s"; return daSito(f) ? `foto/${f}.webp` : ""; }
+
   // Prepara i link firmati (dopo l'accesso). Riusa quelli salvati finché mancano più di 2 giorni alla scadenza.
   async function prepara(ids, forza) {
     ids = [...new Set(ids.map(file))];
@@ -190,7 +193,7 @@ const ImmaginiCarte = (() => {
   }
   async function dimenticaMini(f) { delete mini[f]; try { if (deposito) await deposito.delete(chiaveMini(f)); } catch (e) {} }
 
-  return { url, urlMini, file, prepara, preparaMiniature, dimenticaMini, elenco, carica, cancellaFile, dimentica, esporta, VUOTA, get cifrate() { return CIFRATE.size; } };
+  return { url, urlMini, sagoma, file, prepara, preparaMiniature, dimenticaMini, elenco, carica, cancellaFile, dimentica, esporta, VUOTA, get cifrate() { return CIFRATE.size; } };
 })();
 function imgCarta(id) { return ImmaginiCarte.url(id); }
 function imgMini(id) { return ImmaginiCarte.urlMini(id); }   // carte piccole nelle liste
