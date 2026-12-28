@@ -20,11 +20,12 @@ const Tutorial = (() => {
     const nome = esc(S.profilo.nome || "giocatore");
     return [
       { titolo: `Ciao ${nome}!`, testo: `Benvenuto in <b>Noiverso</b>, il gioco di carte del gruppo. In un paio di minuti ti faccio vedere tutto: bustine, album, squadra e la tua prima battaglia.<br><span class="tut-nota">Puoi saltare quando vuoi e rifarlo dal tuo profilo.</span>` },
+      { vista: "strada", bersaglio: ".lb-giu", bolla: "alto", titolo: "La tua base", testo: "Questa è la <b>Home</b>. Al centro c'è la tua carta (scorrila di lato per cambiarla), ai lati le cose da fare, il pass, gli eventi e gli amici. Il tasto grande qui in basso ti fa partire: riprende dall'ultima modalità che hai giocato." },
       { vista: "strada", bersaglio: ".testa .monete", titolo: "Le monete", testo: `Servono per comprare bustine nel negozio e per potenziare le carte. Le guadagni vincendo battaglie, con la storia e con il pass.` },
       { vista: "strada", bersaglio: ".nav", titolo: "Le sezioni", testo: "Da questa barra ti sposti tra le 5 parti del gioco: <b>Home</b>, <b>Gioca</b> (tutte le modalità), <b>Carte</b> (bustine, album e squadre), <b>Negozio</b> e <b>Amici</b> (classifica e pass). Il numerino su una sezione vuol dire che lì c'è qualcosa da fare." },
-      { vista: "strada", bersaglio: ".oggi", titolo: "Ogni giorno", testo: "Qui trovi il <b>premio di accesso</b> (7 giorni di fila danno premi sempre più grossi), le <b>missioni del giorno</b> e della settimana e il <b>boss del gruppo</b> da battere tutti insieme." },
-      { vista: "strada", bersaglio: ".evidenza-strada", titolo: "Serie della settimana", testo: "Ogni settimana una serie è <b>in evidenza</b>: la sua bustina costa meno e nella pagina Sfide trovi <b>3 sfide speciali</b> e 3 missioni su quella serie. Quando c'è un <b>torneo</b> tra amici lo vedi qui sopra: ti iscrivi e le partite si giocano dal vivo." },
-      { vista: "strada", bersaglio: ".amici-strada", titolo: "Amici online", testo: "Qui vedi chi è nel gioco adesso. Tocca <b>Sfida</b> per una battaglia <b>dal vivo</b>: si gioca a turni nello stesso momento e chi vince prende <b>3 punti</b> in classifica. Se un amico sta già combattendo (anche contro il computer) tocca 👀 per <b>guardare</b> la sua battaglia e mandargli reazioni dalla tribuna." },
+      { vista: "strada", pannello: "missioni", bersaglio: ".oggi", titolo: "Ogni giorno", testo: "Qui trovi il <b>premio di accesso</b> (7 giorni di fila danno premi sempre più grossi), le <b>missioni del giorno</b> e della settimana e il <b>boss del gruppo</b> da battere tutti insieme." },
+      { vista: "strada", pannello: "eventi", bersaglio: ".evidenza-strada", titolo: "Serie della settimana", testo: "Ogni settimana una serie è <b>in evidenza</b>: la sua bustina costa meno e nella pagina Sfide trovi <b>3 sfide speciali</b> e 3 missioni su quella serie. Quando c'è un <b>torneo</b> tra amici lo vedi qui sopra: ti iscrivi e le partite si giocano dal vivo." },
+      { vista: "strada", pannello: "amici", bersaglio: ".amici-strada", titolo: "Amici online", testo: "Qui vedi chi è nel gioco adesso. Tocca <b>Sfida</b> per una battaglia <b>dal vivo</b>: si gioca a turni nello stesso momento e chi vince prende <b>3 punti</b> in classifica. Se un amico sta già combattendo (anche contro il computer) tocca 👀 per <b>guardare</b> la sua battaglia e mandargli reazioni dalla tribuna." },
       { vista: "bustine", bersaglio: '[data-apri="benvenuto"]', titolo: "Le bustine",
         aspetta: () => !S.inventario.benvenuto && $("#apertura").hidden,
         compito: "Hai una <b>bustina di benvenuto</b>: 5 carte tutte diverse. Tocca <b>Apri</b>!",
@@ -113,6 +114,7 @@ const Tutorial = (() => {
     p.daFare = !!(p.aspetta && !p.aspetta());
     entrato = Date.now();
     if (p.vista && !B && vista !== p.vista) vai(p.vista);
+    if (!B && vista === "strada") { if (p.pannello) Lobby.apri(p.pannello); else Lobby.chiudi(); }
     disegnaBolla();
     setTimeout(() => {
       const el = trova(bersaglio(p));

@@ -57,11 +57,9 @@ const STAGIONI_PASS = [
   { stagione: 1, da: "2000-01-01", nome: "Notte in città", tema: "citta", mese: "" },
   { stagione: 2, da: "2026-12-01", nome: "Natale in città", tema: "natale", mese: "dicembre 2026",
     esclusivi: { 25: "cornice-ghirlanda", 45: "nome-cometa", 65: "cc-lucine", 85: "sfondo-villaggio" } },
+  ...Stagioni.salvate(),   // 28 dic 2026: quelle create dal pannello admin (stagioni.js)
 ];
-const PASS = Object.assign({ livelli: 100, xpLivello: 200, xpBonus: 500 }, (() => {
-  const d = new Date(), qui = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return STAGIONI_PASS.filter(x => x.da <= qui).pop();
-})());
+const PASS = Object.assign({ livelli: 100, xpLivello: 200, xpBonus: 500 }, Stagioni.corrente(STAGIONI_PASS));
 const NOMI_BUSTINE = { normale: ["Bustina", "Bustine"], epica: ["Bustina Epica", "Bustine Epiche"], leggendaria: ["Bustina Leggendaria", "Bustine Leggendarie"], ultra: ["Bustina Ultra", "Bustine Ultra"] };
 // Premi a scelta: [opzione A, opzione B]. pot = potenziatori da dare a una carta che scegli tu.
 const SCELTE_PASS = {
@@ -90,7 +88,7 @@ function premioPass(l, st = PASS) {
   if (SCELTE_PASS[l]) return { scelta: SCELTE_PASS[l] };
   if (l % 5 === 0) return { bustine: { epica: 1 } };
   if (l % 3 === 0) return { bustine: { normale: 1 } };
-  return { monete: piuMonete(40 + l * 3) };
+  return { monete: Math.round(piuMonete(40 + l * 3) * (st.ricco || 1)) };
 }
 // Scrigno a sorpresa dopo il livello 100
 function premioCasuale() {
@@ -1016,7 +1014,7 @@ function vai(v, indietro = false) {
   if (cambiata) { selSq = null; confrontoAlbum = null; }
   if (cambiata && v === "squadra") limSq = PASSO_SQ;
   if (cambiata && v === "album" && !indietro) limSerieAlb = PASSO_ALB;   // con Indietro tengo le serie già caricate, per ritrovare il punto
-  vista = v;
+  vista = v; Lobby.ricorda(v);
   if (location.hash.slice(1) !== v) {
     try { if (cambiata && location.hash && !indietro) history.pushState(null, "", "#" + v); else history.replaceState(null, "", "#" + v); } catch (e) { location.hash = v; }
   }
@@ -1059,6 +1057,7 @@ function disegna() {
   }
   if (vista === "classifica") Archivio.ricaricaClassifica();
   if (vista === "pass") dopoPass();
+  Lobby.dopo();
   if (vista === "storia" || vista === "leggenda") dopoStoria();
   if (vista === "squadra") avviaAltreCarte();
   if (vista === "album") avviaAltreAlbum();
@@ -1070,7 +1069,6 @@ function coseDaFare() {
   const v = [...StatoServer.voci()], pl = (n, uno, tanti) => n === 1 ? uno : tanti.replace("#", n);
   if (S.admin) setTimeout(() => StatoServer.controlla(), 0);
   const b = bustineTotali(); if (b) v.push({ ico: "🎴", t: pl(b, "1 bustina da aprire", "# bustine da aprire"), az: "vai-bustine" });
-  try { if (Avvento.visibile() && Avvento.oggiPronta()) v.push({ ico: "🎄", t: "La porta di oggi dell'avvento", az: "adesso-avvento" }); } catch (e) {}
   const pr = possedute().filter(c => infoCarta(c.id).puoi).length; if (pr) v.push({ ico: "▲", t: pl(pr, "1 carta può salire di livello", "# carte possono salire di livello"), az: "adesso-potenzia" });
   const tr = Trofei.pronti(); if (tr) v.push({ ico: "🏆", t: pl(tr, "1 trofeo da riscuotere", "# trofei da riscuotere"), az: "vai-trofei" });
   const mi = Missioni.pronte(); if (mi) v.push({ ico: "✔", t: pl(mi, "1 missione da riscuotere", "# missioni da riscuotere"), az: "vai-missioni" });
@@ -1080,38 +1078,8 @@ function coseDaFare() {
   const u = Jolly.n(); if (u && possedute().some(c => infoCarta(c.id).liv < LIVELLO_MAX)) v.push({ ico: "✪", t: pl(u, "1 potenziatore universale da usare", "# potenziatori universali da usare"), az: "jolly-apri" });
   return v;
 }
-function htmlAdesso() {
-  const v = coseDaFare(); if (!v.length) return "";
-  const vis = v.slice(0, 4), altri = v.length - vis.length;
-  return `<section class="adesso" aria-label="Cosa fare adesso"><h2>Cosa fare adesso${altri ? ` <small>+${altri}</small>` : ""}</h2>
-    <div class="adesso-lista">${vis.map(x => `<button type="button" class="adesso-voce" data-fx="spinta" data-azione="${x.az}"><span class="adesso-ico">${x.ico}</span><span>${esc(x.t)}</span><span class="adesso-freccia">›</span></button>`).join("")}</div></section>`;
-}
-function vistaStrada() {
-  return `${htmlAdesso()}
-  ${htmlContinua()}
-  ${Avvento.htmlStrada()}
-  ${Missioni.htmlStrada()}
-  ${Online.htmlStrada()}
-  ${Torneo.htmlStrada()}
-  ${Settimana.htmlStrada()}
-  ${Progressi.htmlStrada()}
-  <div class="casa-piede">
-    <button class="btn piccolo" data-fx="salto" data-azione="come-si-gioca">📘 Come si gioca</button>
-    <button class="btn piccolo" data-fx="salto" data-azione="rifai-tutorial">Rifai il tutorial</button>
-    ${S.admin ? "" : `<button class="btn piccolo" data-azione="novita-rivedi">Le novità</button>`}
-  </div>`;
-}
-// nov 2026: in home una riga sola per riprendere a giocare (la storia, o tutte le modalità)
-function htmlContinua() {
-  const p = prossimaTappa(), c = p ? STORIA[p.k] : STORIA[STORIA.length - 1];
-  return `<section class="continua" style="--c:${c.colore}">
-    <img src="${imgCarta(p ? c.tappe[p.i].parla : "aresorenzo")}" alt="">
-    <div class="ct-testo"><small>Storia · ${p ? `capitolo ${p.k + 1} di ${STORIA.length}` : "completata"} · ${stelleTotali()} ★</small>
-      <b>${p ? esc(c.tappe[p.i].titolo) : "Rigioca le tappe per le stelle che mancano"}</b></div>
-    <div class="ct-tasti"><button class="btn primario" data-fx="onda" data-azione="vai-storia">${p ? "Continua" : "Mappa"}</button>
-      <button class="btn piccolo" data-fx="salto" data-vista="sfida">Altre modalità</button></div>
-  </section>`;
-}
+// 28 dic 2026: la home è la Lobby (lobby.js): a tutto schermo, con la tua carta sulla pedana e i tasti attorno
+function vistaStrada() { return Lobby.html(); }
 // il regolamento completo: prima stava in fondo alla home, ora si apre in una finestra
 function apriComeSiGioca() {
   // nov 2026: regole divise per argomento, con i nomi del menu nuovo e le modalità nuove
@@ -1120,7 +1088,7 @@ function apriComeSiGioca() {
   <section class="regole">
     <div class="titolo-riga"><h2>Come si gioca</h2></div>
     ${gruppo("Il menu", [
-      ["🏠 Home", "Cosa c'è da fare adesso, il premio di accesso, le missioni e i tuoi progressi"],
+      ["🏠 Home", "La tua carta sulla pedana, GIOCA per ripartire dall'ultima modalità e, ai lati, le cose da fare, le missioni, i progressi, il pass, gli eventi e gli amici online"],
       ["⚔️ Gioca", "Tutte le modalità: tocca un riquadro per vedere come funziona e iniziare"],
       ["🎴 Carte", "Le <b>Bustine</b> da aprire, l'<b>Album</b> (carte, trofei e scambi) e le <b>Squadre</b>."],
       ["🛒 Negozio", "Bustine, oggetti per la battaglia (graffiti e zaino) e cornici"],
@@ -2464,7 +2432,7 @@ function vistaPass() {
   const r = daRiscuotere(), bonus = bonusDisponibili();
   const daScegliere = Object.keys(SCELTE_PASS).map(Number).filter(l => l <= lv && !S.pass.riscossi.includes(l));
   return `
-  <section class="pass tema-${PASS.tema}">
+  <section class="pass tema-${PASS.tema}${Stagioni.tema() ? " tema-campo" : ""}" style="${Stagioni.stile()}">
     <div class="pass-testa">
       ${PASS.tema === "natale" ? `<div class="av-luci" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div>` : ""}
       <div class="pass-stemma" aria-hidden="true"><div class="stemma-giro"></div><span>${lv}</span></div>
@@ -2925,7 +2893,7 @@ async function entra(slot, profiloLocale, daRicarica) {
   if (slot === "admin") setTimeout(() => mostraAvviso("Modalità admin: monete infinite e tutte le carte. Questi progressi non vanno in classifica."), 400);
   Tutorial.allIngresso();
   if (slot !== "admin") Missioni.finestraAccesso();
-  Zaino.carica(); Reazioni.carica(); Sinergie.carica(); Settimana.carica(); Torneo.carica(true);
+  Zaino.carica(); Reazioni.carica(); Sinergie.carica(); Settimana.carica(); Stagioni.carica(); Torneo.carica(true);
   Graffiti.carica().then(() => { if (slot !== "admin") Graffiti.regaloIniziale(); });
   if (slot !== "admin") { Amici.controllaRicevute(); Scambi.ritira(); Scambi.carica(); Online.avvia(); ritiraPremiClassifica(); Regali.carica(); Enigma.invia(); }
   Boss.carica();
@@ -3079,10 +3047,11 @@ function vistaAdmin() {
       <div class="admin-box"><h3>Bustine</h3>
         <div class="azioni"><button class="btn" data-fx="onda" data-admin="bustine">+10 di ogni tipo</button><button class="btn oro" data-fx="coriandoli" data-apri="leggendaria">Apri una leggendaria</button></div>
         <p class="nota">Ne hai: ${ORDINE_BUSTINE.filter(t => S.inventario[t]).map(t => `${TIPI_BUSTINA[t].nome.replace("Bustina ", "").replace("Bustina", "Normali")} ${S.inventario[t]}`).join(" · ") || "nessuna"}</p></div>
-      <div class="admin-box"><h3>Pass battaglia</h3>
+      <div class="admin-box"><h3>Il tuo pass (per le prove)</h3>
         <label for="admin-pass">Livello: <b id="admin-pass-val">${livelloPass()}</b></label>
         <input type="range" id="admin-pass" min="0" max="${PASS.livelli}" value="${livelloPass()}">
         <div class="azioni"><button class="btn" data-fx="onda" data-admin="pass">Imposta livello</button><button class="btn" data-fx="salto" data-admin="pass-reset">Azzera premi riscossi</button><button class="btn oro" data-fx="coriandoli" data-admin="pass-bonus">Oltre il 100: +3 scrigni</button></div></div>
+      <div class="admin-box largo" id="admin-stagioni">${Stagioni.htmlAdmin()}</div>
       <div class="admin-box largo"><h3>Prova le animazioni</h3>
         <p class="nota">Scegli una carta e una mossa: parte una battaglia di prova con energia piena e la mossa viene lanciata subito.</p>
         <div class="prova-riga">
@@ -4306,13 +4275,13 @@ function segnaTurnoAttesa() {
 // Il campo di battaglia: riquadro nel pannello e colore dell'arena
 function htmlCampo() {
   const c = B && CAMPI[B.campo]; if (!c) return "";
-  return `<p class="campo-banner" style="--c:${c.colore}" title="${c.desc}"><span class="campo-ico">${c.icona}</span><span><b>Campo: ${c.nome}</b><small>${c.desc}</small></span></p>`;
+  return `<p class="campo-banner" style="--c:${c.colore}" title="${c.desc}" role="button" data-azione="campo-info"><span class="campo-ico">${c.icona}</span><span><b>Campo: ${c.nome}</b><small>${c.desc}</small></span></p>`;
 }
 function aggiornaBattaglia() {
   if (!B || !$("#arena")) return;
   // il campo: in 3D lo disegna la scena (pioggia, stelle, fari, lava, colonne), senza 3D un velo colorato
   if (arena && arena.impostaCampo) { arena.impostaCampo(B.campo); delete $("#arena").dataset.campo; }
-  else $("#arena").dataset.campo = B.campo || "";
+  else { const ar = $("#arena"), u = Ambienti.url(`${B.campo}-${innerWidth < innerHeight ? "alto" : "largo"}`); ar.dataset.campo = B.campo || ""; if (u) ar.style.background = `center / cover url(${u})`; }
   if (!animazione) segnaTurnoAttesa();
   $("#hud-1").innerHTML = htmlHud(1);
   $("#hud-0").innerHTML = htmlHud(0);
@@ -4821,7 +4790,8 @@ document.addEventListener("click", e => {
     case "vai-album": chiudiModale(); albumScheda = "carte"; vai("album"); break;
     case "framm-info": Frammenti.apriInfo(); break;
     case "vai-trofei": chiudiModale(); albumScheda = "trofei"; vai("album"); break;
-    case "vai-missioni": { const el = $(".oggi"); if (el) el.scrollIntoView({ behavior: ridotto ? "auto" : "smooth", block: "start" }); break; }
+    case "vai-missioni": Lobby.apri("missioni"); break;
+    case "campo-info": { const c = B && CAMPI[B.campo]; if (c) mostraAvviso(`${c.nome}: ${c.desc}`); break; }
     case "consiglio-calcola": Consiglio.calcola(); break;
     case "sm-usa": SquadraMigliore.usa(); break;
     case "sm-torna": SquadraMigliore.torna(); break;
@@ -4832,7 +4802,6 @@ document.addEventListener("click", e => {
     case "altre-squadra": altreCarteSquadra(); break;
     case "jolly-apri": Jolly.apri(); break;
     case "adesso-potenzia": filtri.squadra.pot = true; vai("squadra"); break;
-    case "adesso-avvento": Avvento.apri(); break;
     case "vai-admin": chiudiModale(); vai("admin"); break;
     case "notte-entra": case "notte-vai": Notte.entra(); break;
     case "notte-conferma": Notte.entra(true); break;

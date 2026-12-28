@@ -94,7 +94,7 @@ const Scena3D = (() => {
       "cc-legno": ["#6a3e1a", "#a06a35"], "cc-argento": ["#8a939d", "#ffffff", "#a7b0ba", "#ffffff", "#8a939d"], "cc-caramella": ["#ff2e46", "#ffffff"], "cc-pixel": ["#39f3ff", "#ff4ad8"],
       "cc-smeraldo": ["#2ad87a", "#b8ffd8"], "cc-rubino": ["#ff2e56", "#ffc8d2"], "cc-zaffiro": ["#2a6aff", "#c8e0ff"], "cc-veleno": ["#5ad81a", "#d6ff5a"],
       "cc-oceano": ["#0a3a8a", "#2a8adf", "#9ae4ff", "#2a8adf", "#0a3a8a"], "cc-notte": ["#0a0f2a", "#3a4a9a"], "cc-lava": ["#3a1006", "#ff5a1a", "#ffb02a", "#ff5a1a", "#3a1006"],
-      "cc-tempesta": ["#3fa8ff", "#e8f6ff"], "cc-ombra": ["#0a0410", "#7a3ac8", "#0a0410", "#4a1a7a"], "cc-aurora": ["#3affa0", "#2ad8ff", "#a84aff", "#ff6ad8", "#3affa0"],
+      "cc-tempesta": ["#3fa8ff", "#e8f6ff"], "cc-ombra": ["#0a0410", "#7a3ac8", "#0a0410", "#4a1a7a"], "cc-aurora": ["#3affa0", "#2ad8ff", "#a84aff", "#ff6ad8", "#3affa0"], "cc-circuito": ["#0b2a4a", "#35d6ff", "#0b2a4a", "#9af0ff", "#0b2a4a"], "cc-ologramma": ["#35d6ff", "#ff2e9a", "#9b6bff", "#35d6ff"],
       "cc-prisma": ["#ff2e46", "#f2c14e", "#5adc8c", "#39f3ff", "#8a6aff", "#ff6ad8"], "cc-reale": ["#5a1a8a", "#a85ae8", "#3a0a5a", "#a85ae8", "#5a1a8a"],
       "cc-natale": ["#c8102e", "#ffffff", "#1a8a3a", "#ffffff", "#c8102e"] };
     if (TELAI[cc]) {
@@ -905,7 +905,7 @@ const Scena3D = (() => {
           if (u.occupata) { if (performance.now() - u.occupataDa() < 6000 / imp.velocita) return; u.occupata = false; u.gruppo.rotation.z = 0; }
           const attiva = i === this.attivoIdx[l];
           const p = attiva ? this.posAttiva(l) : this.posPanchina(l, i);
-          const sc = attiva ? this.L.scalaAtt[l] : this.L.scalaPan;
+          const sc = attiva ? this.L.scalaAtt[l] : this.L.scalaPan2[l];
           u.gruppo.scale.lerp(V(sc, sc, sc), k);
           u.targa.scale.setScalar(attiva ? 1 : 1.02);
           u.targa.rotation.x = this.inclina * .9;
@@ -978,7 +978,7 @@ const Scena3D = (() => {
       const libero = ([u, v]) => [u, 1 - 2 * v * (1 - cop)];
       this.L = alto && a < 1.2
         ? { att: [libero([-.42, .69]), libero([.5, .42])], pan: [[[-.86, .415], [-.63, .415], [-.4, .415], [-.17, .415]].map(libero), [[.2, .16], [.39, .16], [.58, .16], [.77, .16]].map(libero)],
-            scalaAtt: [1, 1.08], scalaPan: .42, dist: 9.6 * Math.max(.8, Math.min(1.15, (1 - cop) / .62)), elev: .72 }
+            scalaAtt: [.9, .98], scalaPan: .4, dist: 9.6 * Math.max(.8, Math.min(1.15, (1 - cop) / .62)), elev: .72 }
         : pieno
         ? { att: [[-.24, -.33], [.25, .48]], pan: [[[-.88, -.46], [-.74, -.46], [-.6, -.46], [-.46, -.46]], [[.46, .67], [.6, .67], [.74, .67], [.88, .67]]],
             scalaAtt: [1, 1.12], scalaPan: .55, dist: 9.4, elev: .62 }
@@ -987,6 +987,17 @@ const Scena3D = (() => {
             scalaAtt: [1, 1.1], scalaPan: .5, dist: 8.4, elev: .66 }
         : { att: [[-.42, -.4], [.55, .24]], pan: [[[-.88, .14], [-.66, .14], [-.44, .14], [-.22, .14]], [[.24, .66], [.43, .66], [.62, .66], [.81, .66]]],
             scalaAtt: [1, 1], scalaPan: .46, dist: 8.6, elev: .72 };
+      // 28 dic 2026: telecamera più bassa, così dietro alle carte si vede il posto in cui si combatte (prima quasi solo pavimento).
+      // Le carte restano nello stesso punto dello schermo e grandi uguali: cambia la distanza, quindi correggo la scala.
+      {
+        const L = this.L, e0 = L.elev, e1 = a < 1 ? .56 : .36, D = L.dist / Math.max(.75, Math.min(1, a)), tg = Math.tan(20 * Math.PI / 180);
+        const lontano = (ny, h, e) => (.2 + D * Math.sin(e) - h) / Math.max(.06, Math.sin(e - Math.atan(ny * tg)));
+        const h0 = L.scalaAtt.map(k => 1.16 * k + .08), hp = 1.16 * L.scalaPan * 1.15 + .04;
+        L.scalaAtt = L.scalaAtt.map((k, l) => { const t0 = lontano(L.att[l][1], h0[l], e0); let k1 = k; for (let i = 0; i < 3; i++) k1 = k * lontano(L.att[l][1], 1.16 * k1 + .08, e1) / t0; return k1; });
+        const pt = L.pan.map(r => r[0][1]), t0 = pt.map(y => lontano(y, hp, e0));
+        L.tPan = Math.min(17, lontano(pt[1], hp, e1)); L.scalaPan2 = [lontano(pt[0], hp, e1) / t0[0], L.tPan / t0[1]].map(k => L.scalaPan * k); L.scalaPan = Math.max(...L.scalaPan2);
+        L.elev = e1;
+      }
       const dir = V(0, Math.sin(this.L.elev), Math.cos(this.L.elev));
       this.guarda = V(0, .2, 0);
       this.camBase = this.guarda.clone().addScaledVector(dir, this.L.dist / Math.max(.75, Math.min(1, a)));
@@ -1001,7 +1012,10 @@ const Scena3D = (() => {
       };
       this.hAtt = this.L.scalaAtt.map(k => 1.16 * k + .08);
       this.hPan = 1.16 * this.L.scalaPan * 1.15 + .04;
-      this.P = { att: this.L.att.map((q, l) => punto(q, this.hAtt[l])), pan: this.L.pan.map(r => r.map(q => punto(q, this.hPan))) };
+      // la panchina nemica resta sospesa a mezz'aria invece di allontanarsi all'orizzonte
+      const inAria = ([nx, ny]) => { const d = V(nx, ny, .5).unproject(this.cam).sub(this.cam.position).normalize(); return this.cam.position.clone().addScaledVector(d, this.L.tPan); };
+      this.P = { att: this.L.att.map((q, l) => punto(q, this.hAtt[l])), pan: this.L.pan.map((r, l) => r.map(q => l ? inAria(q) : punto(q, 1.16 * this.L.scalaPan2[0] * 1.15 + .04))) };
+      if (this._fondo && this._fondo.forma !== this._forma()) this._mettiFondo(this.campo);
       if (this.pedane) this.pedane.forEach((p, l) => { p.position.set(this.P.att[l].x, .025, this.P.att[l].z); const k = this.L.scalaAtt[l]; p.scale.set(k, 1, k); });
     }
     impostaCopertura(fr) { if (Math.abs((this.copertura || 0) - fr) < .02) return; this.copertura = fr; this.adattaCamera(); this.cam.updateProjectionMatrix(); }
@@ -1401,7 +1415,7 @@ const Scena3D = (() => {
       u.occupata = true; if (v) v.occupata = true;
       const da = u.gruppo.position.clone(), a = this.posAttiva(l);
       const vda = v ? v.gruppo.position.clone() : null, va = this.posPanchina(l, vecchio);
-      const s0 = this.L.scalaPan, s1 = this.L.scalaAtt[l];
+      const s0 = this.L.scalaPan2[l], s1 = this.L.scalaAtt[l];
       await this.anima(650, t => {
         u.gruppo.position.set(lerp(da.x, a.x, t), lerp(da.y, a.y, t) + Math.sin(t * Math.PI) * 1.4, lerp(da.z, a.z, t));
         u.gruppo.rotation.y = t * Math.PI * 2;
@@ -1921,7 +1935,7 @@ const Scena3D = (() => {
         g.add(pts); return pts;
       };
       const caso = (a, b) => a + Math.random() * (b - a);
-      let agg = null;
+      let agg = null; const vecchi = [], vecchio = o => { vecchi.push(o); return o; };   // decorazioni di riserva: spariscono quando arriva lo sfondo vero
       if (id === "pioggia") {
         s.fog.color.setHex(0x0a1220); this.pavimento.material.color.setHex(0x0c1420);
         this.pozze.forEach((p, k) => p.material.color.setHex(k === 1 ? 0x5aa9ff : k === 0 ? 0x2a4a80 : 0x9fc8ff));
@@ -1946,9 +1960,9 @@ const Scena3D = (() => {
         this.pozze.forEach((p, k) => p.material.color.setHex(k === 2 ? 0xbcc8ff : 0x4a3a9a));
         const stelle = punti(poche ? 80 : 180, 0xdfe6ff, .1, () => [caso(-16, 16), caso(1.5, 8), caso(-14, -4)]);
         const luna = new T.Mesh(new T.CircleGeometry(.9, 32), new T.MeshBasicMaterial({ color: 0xf2f0ff, transparent: true, opacity: .9, fog: false }));
-        luna.position.set(-5.5, 4.2, -12); g.add(luna);
+        luna.position.set(-5.5, 4.2, -12); g.add(vecchio(luna)); vecchio(stelle);
         const alone = new T.Mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({ map: puntino(), color: 0x9b7bff, transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
-        alone.position.copy(luna.position).add(V(0, 0, -.1)); g.add(alone);
+        alone.position.copy(luna.position).add(V(0, 0, -.1)); g.add(vecchio(alone));
         agg = t => { stelle.material.opacity = .6 + Math.sin(t * 2.3) * .25; alone.material.opacity = .38 + Math.sin(t * .8) * .08; };
       } else if (id === "stadio") {
         this.pavimento.material.color.setHex(0x14110a);
@@ -1956,9 +1970,9 @@ const Scena3D = (() => {
         // 4 fasci di luce che si muovono piano (coni trasparenti, niente luci vere)
         const fasci = [-1, 1].flatMap(sx => [-1, 1].map(sz => {
           const cono = new T.Mesh(new T.ConeGeometry(1.4, 9, 20, 1, true), new T.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: .14, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-          cono.position.set(sx * 5.5, 4.5, sz * 3 - 3); cono.userData.fase = Math.random() * 6; g.add(cono); return cono;
+          cono.position.set(sx * 5.5, 4.5, sz * 3 - 3); cono.userData.fase = Math.random() * 6; g.add(vecchio(cono)); return cono;
         }));
-        const pubblico = punti(poche ? 80 : 180, 0xf2c14e, .06, () => { const a = caso(0, Math.PI * 2); return [Math.cos(a) * caso(10, 13), caso(.5, 3), Math.sin(a) * caso(8, 10) - 2]; });
+        const pubblico = punti(poche ? 80 : 180, 0xf2c14e, .06, () => { const a = caso(0, Math.PI * 2); return [Math.cos(a) * caso(10, 13), caso(.5, 3), Math.sin(a) * caso(8, 10) - 2]; }); vecchio(pubblico);
         agg = t => {
           fasci.forEach(c => { c.rotation.z = Math.sin(t * .6 + c.userData.fase) * .35 + (c.position.x > 0 ? .4 : -.4); c.rotation.x = Math.cos(t * .5 + c.userData.fase) * .25; c.material.opacity = .12 + Math.sin(t * 1.5 + c.userData.fase) * .04; });
           pubblico.material.opacity = .45 + Math.abs(Math.sin(t * 3)) * .4;   // flash del pubblico
@@ -1969,7 +1983,7 @@ const Scena3D = (() => {
         // crepe di lava sul pavimento
         for (let k = 0; k < (poche ? 6 : 12); k++) {
           const crepa = new T.Mesh(new T.PlaneGeometry(caso(1, 2.6), caso(.03, .07)), new T.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false }));
-          crepa.rotation.x = -Math.PI / 2; crepa.rotation.z = caso(0, Math.PI); crepa.position.set(caso(-9, 9), .006, caso(-8, 1.5)); g.add(crepa);
+          crepa.rotation.x = -Math.PI / 2; crepa.rotation.z = caso(0, Math.PI); crepa.position.set(caso(-9, 9), .006, caso(-8, 1.5)); g.add(vecchio(crepa));
         }
         const braci = punti(poche ? 50 : 120, 0xff7a2a, .09, () => [caso(-10, 10), caso(0, 6), caso(-8, 4)]);
         const arr = braci.geometry.attributes.position.array;
@@ -1984,12 +1998,12 @@ const Scena3D = (() => {
         const marmo = new T.MeshBasicMaterial({ color: 0x8f9a92 });
         for (let k = 0; k < 6; k++) {
           const col = new T.Mesh(new T.CylinderGeometry(.3, .34, 2.6, poche ? 8 : 14), marmo);
-          col.position.set(-7.5 + k * 3, 1.3, -9); g.add(col);
-          const capitello = new T.Mesh(new T.BoxGeometry(.85, .22, .85), marmo); capitello.position.set(col.position.x, 2.7, -9); g.add(capitello);
+          col.position.set(-7.5 + k * 3, 1.3, -9); g.add(vecchio(col));
+          const capitello = new T.Mesh(new T.BoxGeometry(.85, .22, .85), marmo); capitello.position.set(col.position.x, 2.7, -9); g.add(vecchio(capitello));
         }
-        const architrave = new T.Mesh(new T.BoxGeometry(17, .45, 1), marmo); architrave.position.set(0, 2.95, -9); g.add(architrave);
+        const architrave = new T.Mesh(new T.BoxGeometry(17, .45, 1), marmo); architrave.position.set(0, 2.95, -9); g.add(vecchio(architrave));
         const raggi = new T.Mesh(new T.PlaneGeometry(10, 9), new T.MeshBasicMaterial({ map: puntino(), color: 0xc8ffd8, transparent: true, opacity: .18, blending: T.AdditiveBlending, depthWrite: false }));
-        raggi.position.set(0, 2.5, -7); g.add(raggi);
+        raggi.position.set(0, 2.5, -7); g.add(vecchio(raggi));
         const scintille = punti(poche ? 40 : 90, 0xb8ffd0, .06, () => [caso(-8, 8), caso(0, 5), caso(-6, 3)]);
         const arr = scintille.geometry.attributes.position.array;
         agg = (t, dt) => {
@@ -1998,8 +2012,43 @@ const Scena3D = (() => {
           raggi.material.opacity = .14 + Math.sin(t * .9) * .05;
         };
       }
-      this._campo = { gruppo: g, agg: agg || (() => {}) };
+      this._campo = { gruppo: g, agg: agg || (() => {}), vecchi };
       this.aggiornatori.push(this._campo.agg);
+      this._mettiFondo(id);
+    }
+    // ================= SFONDI VERI (28 dic 2026) =================
+    // Ogni campo ha due immagini renderizzate dalla stessa telecamera della battaglia (larga per computer, alta per telefono).
+    // Le proietto sul pavimento e su una parete in fondo: quando la telecamera si muove, il posto resta fermo sotto alle carte.
+    _forma() { return (this.cam.aspect || 1) < 1 ? "alto" : "largo"; }
+    _mettiFondo(id) {
+      if (typeof Ambienti === "undefined" || !id) return;
+      const forma = this._forma(), chi = id + "-" + forma; this._fondoVoluto = chi;
+      Ambienti.carica(chi).then(img => {
+        if (!this.vivo || this._fondoVoluto !== chi) return;
+        const tex = new T.Texture(img); tex.encoding = T.sRGBEncoding; tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true;
+        const k = forma === "alto" ? { e: .56, d: 12.8, fov: 46, asp: .62 } : { e: .36, d: 9.4, fov: 44, asp: 2 };   // gli stessi numeri dei render
+        const pc = new T.PerspectiveCamera(k.fov, k.asp, .1, 200); pc.position.set(0, .2 + k.d * Math.sin(k.e), k.d * Math.cos(k.e)); pc.lookAt(0, .2, 0); pc.updateMatrixWorld(); pc.updateProjectionMatrix();
+        const proj = new T.Matrix4().multiplyMatrices(pc.projectionMatrix, pc.matrixWorldInverse);
+        const mat = new T.MeshBasicMaterial({ map: tex, fog: false, transparent: true, opacity: 0, side: T.DoubleSide });
+        mat.onBeforeCompile = sh => {
+          sh.uniforms.uProj = { value: proj };
+          sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform mat4 uProj; varying vec4 vProj;").replace("#include <project_vertex>", "#include <project_vertex>\nvProj = uProj * modelMatrix * vec4(transformed, 1.0);");
+          sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vProj;").replace("#include <map_fragment>", "vec4 texelColor = texture2D(map, vProj.xy / vProj.w * .5 + .5);\n texelColor = mapTexelToLinear(texelColor); diffuseColor *= texelColor;");
+        };
+        const g = new T.Group(), zp = forma === "alto" ? -9 : -7.6;
+        const terra = new T.Mesh(new T.PlaneGeometry(80, 40 - zp), mat); terra.rotation.x = -Math.PI / 2; terra.position.set(0, .001, (40 + zp) / 2); g.add(terra);
+        const parete = new T.Mesh(new T.PlaneGeometry(120, 80), mat); parete.position.set(0, 0, zp); g.add(parete);
+        g.children.forEach(m => { m.renderOrder = -5; m.frustumCulled = false; }); mat.depthWrite = false;
+        const prima = this._fondo; this._fondo = { g, mat, tex, forma, chi }; this.scena.add(g);
+        this.anima(prima ? 350 : 600, q => { mat.opacity = q; }).then(() => {
+          if (prima) { this.scena.remove(prima.g); prima.tex.dispose(); }
+          mat.transparent = false; mat.needsUpdate = true;
+        });
+        // via pavimento piatto, griglia e decorazioni di riserva; le pozze di luce restano appena accennate
+        this.pavimento.visible = false; this.griglia.visible = false; this.pozze.forEach((p, i) => { p.visible = i < 2; p.scale.setScalar(5); });
+        if (this._campo) this._campo.vecchi.forEach(o => { o.visible = false; });
+        if (!this._respiraFondo) this.aggiornatori.push(this._respiraFondo = t => { const f = this._fondo; if (!f) return; const v = this.campo === "lava" ? .93 + Math.sin(t * 1.7) * .07 : .97 + Math.sin(t * 1.1) * .03; f.mat.color.setScalar(v + Math.min(.6, this.flash.intensity * .05)); });
+      }).catch(() => {});   // senza rete resta il campo di prima
     }
     distruggi() { this.r.domElement.removeEventListener("pointerdown", this._tocco); super.distruggi(); }
   }

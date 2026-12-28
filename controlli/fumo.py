@@ -35,7 +35,7 @@ async def giro(b, nome, w, h, mobile):
     await pg.click("#form-profilo button[type=submit]"); await pg.wait_for_timeout(2500)
     if await J("!!document.querySelector('[data-tut=\"esci\"]')"): await pg.click('[data-tut="esci"]'); await pg.wait_for_timeout(1000)
     await J("chiudiModale()")
-    controlla(f"[{nome}] il gioco parte e mostra la home", await J("vista === 'strada' && !!document.querySelector('#vista .continua')"))
+    controlla(f"[{nome}] il gioco parte e mostra la home", await J("vista === 'strada' && !!document.querySelector('#vista .lb-gioca')"))
     # chat (dic 2026): il tasto c'è, si apre, si scrive in pubblica e il messaggio compare
     await pg.wait_for_timeout(5500)
     await J("Chat.apri()"); await pg.wait_for_timeout(800)

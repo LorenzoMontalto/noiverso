@@ -42,7 +42,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   // immagini e suoni non cambiano a ogni versione: stanno in un deposito a parte che non si svuota
-  const deposito = url.pathname.includes("/img/") ? "noiverso-immagini" : url.pathname.includes("/suoni/") ? "noiverso-suoni" : CACHE;
+  const deposito = url.pathname.includes("/img/") || url.pathname.includes("/arene/") ? "noiverso-immagini" : url.pathname.includes("/suoni/") ? "noiverso-suoni" : CACHE;
   e.respondWith(caches.open(deposito).then(k => k.match(r).then(m => m || fetch(r).then(res => { if (res.ok || res.type === "opaque") k.put(r, res.clone()); return res; }))));
 });
 

@@ -1,0 +1,137 @@
+// ============================================================
+//  LOBBY (28 dic 2026): la home del gioco
+//  Un hangar futuristico aperto sulla città, a tutto schermo. Al centro la tua carta sulla pedana, attorno i tasti,
+//  in basso GIOCA. Le liste lunghe (missioni, progressi, eventi, amici) si aprono in un pannello di lato: niente più pagina da scorrere.
+// ============================================================
+// Icone a linea, tutte dello stesso stile (al posto delle emoji, che cambiano da un telefono all'altro)
+const ICONE = {
+  casa: '<path d="M4 11 12 4l8 7v8.500H4z"/><path d="M9.500 19.500V14h5v5.500"/>',
+  gioca: '<path d="M4 4l9.500 9.500M4 4v3.500L12 15M4 4h3.500L15 12"/><path d="M20 4l-9.500 9.500M20 4v3.500L12 15M20 4h-3.500L9 12"/><path d="M5 15.500 8.500 19M4 20l2.500-2.500M19 15.500 15.500 19M20 20l-2.500-2.500"/>',
+  carte: '<path d="M8.500 4.500h10a1.500 1.500 0 0 1 1.500 1.500v12.500a1.500 1.500 0 0 1-1.500 1.500h-10A1.500 1.500 0 0 1 7 18.500V6a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M4 7.500v9.500"/><path d="M13.500 9.200l2.300 3.050-2.300 3.050-2.300-3.050z"/>',
+  negozio: '<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/>',
+  trofeo: '<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 5.500H4.500V8A3 3 0 0 0 8 10.500M16 5.500h3.500V8A3 3 0 0 1 16 10.500M12 14v3.500M8.500 20h7M10 17.500h4"/>',
+  missioni: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  fare: '<path d="M13 3 5 13.500h6L10 21l8.500-11H12.500z"/>',
+  progressi: '<path d="M4 20V13M9.300 20V9M14.700 20v-6M20 20V4"/>',
+  pass: '<path d="M4 7h16v3.500a1.700 1.700 0 0 0 0 3.400V17.500H4v-3.600a1.700 1.700 0 0 0 0-3.400z"/><path d="M14.500 7v2M14.500 11.200v2M14.500 15.500v2"/>',
+  eventi: '<path d="M5 6h14v13.500H5zM5 10h14M9 3.500V7M15 3.500V7"/><path d="M12 12l1 1.900 2.100.3-1.500 1.450.35 2.050L12 16.700l-1.950 1 .35-2.050-1.500-1.450 2.100-.3z"/>',
+  amici: '<circle cx="9" cy="8.500" r="3.300"/><path d="M3 19.500c.4-3.800 2.700-5.800 6-5.800s5.600 2 6 5.800"/><path d="M15.500 5.600a3.200 3.200 0 0 1 0 6M17.500 14.200c2 .7 3.200 2.500 3.500 5.300"/>',
+  storia: '<path d="M12 6.500C10 5 7.200 4.500 4 4.800v13.400c3.200-.3 6 .2 8 1.700 2-1.500 4.800-2 8-1.700V4.800c-3.200-.3-6 .2-8 1.700zM12 6.500v13.400"/>',
+  cambia: '<path d="M4 9h13l-3.500-3.500M20 15H7l3.500 3.500"/>', chiudi: '<path d="M6 6l12 12M18 6 6 18"/>', prec: '<path d="M15 5l-7 7 7 7"/>', succ: '<path d="M9 5l7 7-7 7"/>', admin: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>',
+};
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONE[n] || ""}</svg>`;
+
+document.querySelectorAll("[data-ico]").forEach(el => { el.innerHTML = ico(el.dataset.ico); });
+
+// Immagini delle ambientazioni: costruisci.py mette qui i nomi con l'impronta (es. "lava-largo" → "lava-largo.1a2b3c4d.webp")
+const Ambienti = (() => {
+  const NOMI = {"lava-alto": "lava-alto.622eec8d.webp", "lava-largo": "lava-largo.95e8df3b.webp", "lobby-alto": "lobby-alto.10eaeb40.webp", "lobby-largo": "lobby-largo.407d0523.webp", "lobby-sfoc": "lobby-sfoc.eca50556.webp", "notte-alto": "notte-alto.50e4ed29.webp", "notte-largo": "notte-largo.25d76010.webp", "pioggia-alto": "pioggia-alto.95b0b67d.webp", "pioggia-largo": "pioggia-largo.adad4988.webp", "stadio-alto": "stadio-alto.8e89151d.webp", "stadio-largo": "stadio-largo.bdf1b3f5.webp", "tempio-alto": "tempio-alto.7d1612e4.webp", "tempio-largo": "tempio-largo.2f062981.webp"};
+  const url = n => NOMI[n] ? "arene/" + NOMI[n] : "";
+  const pronte = {};
+  // scarica un'immagine una volta sola e la tiene pronta
+  const carica = n => pronte[n] || (pronte[n] = new Promise((ok, no) => { const u = url(n); if (!u) return no(new Error("manca " + n)); const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete pronte[n]; no(new Error("rete " + n)); }; i.src = u; }));
+  return { url, carica, ha: n => !!NOMI[n] };
+})();
+
+const Lobby = (() => {
+  // dove sta la pedana dentro le due immagini (frazione di larghezza e altezza, raggio in frazione di larghezza)
+  const PEDANA = { largo: { x: .5, y: .742, r: .112, asp: 1.9 }, alto: { x: .5, y: .666, r: .234, asp: .56 } };
+  let pannello = "", fondale = null, forma = "", verso = 0;
+  const K = "noiverso-eroe", KM = "noiverso-modo", leggi = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, scrivi = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  // ---------- la carta sulla pedana ----------
+  function schiera() { // prima la tua squadra, poi le altre dalla più rara
+    const R = ["ultra", "leggendaria", "epica", "rara", "comune"], sq = (squadraAttiva().carte || []).filter(id => PER_ID[id] && S.carte[id]);
+    const altre = possedute().map(c => c.id).filter(id => !sq.includes(id)).sort((a, b) => R.indexOf(rarCarta(a)) - R.indexOf(rarCarta(b)) || livello(b) - livello(a));
+    return [...sq, ...altre];
+  }
+  function eroe() { const l = schiera(), v = leggi(K); return l.includes(v) ? v : l[0] || ""; }
+  function gira(d) { const l = schiera(); if (l.length < 2) return; verso = d; scrivi(K, l[(l.indexOf(eroe()) + d + l.length) % l.length]); const e = document.querySelector(".lb-eroe"); if (e) { e.outerHTML = htmlEroe(); allinea(); } verso = 0; }
+  function htmlEroe() {
+    const id = eroe(), c = PER_ID[id];
+    if (!c) return `<section class="lb-eroe vuota" aria-label="La tua prima carta"><button class="lb-carta" data-azione="vai-bustine"><span class="lb-bustina"><b>N</b></span></button><div class="lb-nome"><b>La tua prima bustina</b><small>Toccala: dentro ci sono le tue prime carte</small></div></section>`;
+    const rar = rarCarta(id), inf = infoCarta(id), n = schiera().length;
+    return `<section class="lb-eroe r-${haUltra(id) ? "ultra" : rar} ${verso ? (verso > 0 ? "da-destra" : "da-sinistra") : ""}" aria-label="La tua carta in vetrina">
+      <div class="lb-raggio" aria-hidden="true"></div><div class="lb-scintille" aria-hidden="true">${Array.from({ length: 9 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div>
+      <div class="lb-carta" data-inclina>${htmlCarta(c, { click: true, piena: true })}</div>
+      <div class="lb-nome">${n > 1 ? `<button data-lobby="prec" aria-label="Carta precedente">${ico("prec")}</button>` : ""}<span><b>${esc(c.nome)}</b><small>${esc(SERIE[c.serie].nome)} · ${inf.lode ? "30 e lode" : "livello " + inf.liv}</small></span>${n > 1 ? `<button data-lobby="succ" aria-label="Carta successiva">${ico("succ")}</button>` : ""}</div>
+    </section>`;
+  }
+
+  // ---------- i tasti attorno ----------
+  function tasto(id, icona, nome, sotto, n = 0, barra) {
+    return `<button class="lb-t ${n ? "acceso" : ""}" ${id === "pass" ? 'data-azione="vai-pass"' : `data-lobby="apri:${id}"`} data-fx="salto"><span class="lb-ico">${ico(icona)}${n ? `<em>${n > 99 ? "99+" : n}</em>` : ""}</span><span class="lb-testo"><b>${nome}</b><small>${sotto}</small>${barra === undefined ? "" : `<i class="lb-barra"><i style="--p:${Math.max(0, Math.min(100, Math.round(barra)))}%"></i></i>`}</span></button>`;
+  }
+  function tasti() {
+    const fare = coseDaFare(), mi = S.admin ? 0 : Missioni.pronte(), acc = !S.admin && Missioni.accesso().pronto ? 1 : 0, lv = !S.admin && S.lv ? Livello.info() : null;
+    const missioni = () => { try { const M = Missioni.aggiorna(); return `${M.lista.filter(m => m.prog >= m.n).length} di ${M.lista.length} fatte oggi`; } catch (e) { return "Ogni giorno nuove"; } };
+    let grado = ""; try { grado = Gradi.GRADI[Gradi.indice(Gradi.mieiPunti())].nome; } catch (e) {}
+    const lvP = Math.min(PASS.livelli, livelloPass()), maxP = lvP >= PASS.livelli, on = socialeAttivo() ? Online.quantiOnline() : 0;
+    const sx = [
+      tasto("fare", "fare", "Da fare", fare.length ? `${fare.length} ${fare.length === 1 ? "cosa pronta" : "cose pronte"}` : "Tutto fatto", fare.length),
+      S.admin ? "" : tasto("missioni", "missioni", "Missioni", acc ? "Premio di oggi pronto" : mi ? `${mi} da riscuotere` : missioni(), mi + acc),
+      S.admin ? "" : tasto("progressi", "progressi", "Progressi", lv ? `Livello ${lv.liv}${grado ? " · " + esc(grado) : ""}` : "Livello e trofei", lv ? Livello.daRiscuotere().length : 0, lv ? (lv.max ? 100 : lv.dentro / lv.serve * 100) : undefined),
+    ].join("");
+    const dx = [
+      tasto("pass", "pass", "Pass", `${esc(PASS.nome)} · Lv ${lvP}`, daRiscuotere(), maxP ? 100 : (S.pass.xp % PASS.xpLivello) / PASS.xpLivello * 100),
+      tasto("eventi", "eventi", "Eventi", `Settimana ${esc(SERIE[Settimana.serie()].nome)}`),
+      S.admin || !socialeAttivo() ? "" : tasto("amici", "amici", "Amici", on ? `${on} online adesso` : "Nessuno online", on),
+    ].join("");
+    return [sx, dx];
+  }
+
+  // ---------- GIOCA: riparte dall'ultima modalità che hai aperto ----------
+  function modo() { const t = tessereGioca().filter(x => !x.chiusa), v = leggi(KM); return t.find(x => x.id === v) || t.find(x => x.id === "storia") || t[0]; }
+  function ricorda(v) { if (!/^(modo-|notte|scalata|storia|leggenda)/.test(v)) return; const id = v.replace(/^modo-/, ""); if (id !== leggi(KM)) scrivi(KM, id); }
+  function htmlGioca() {
+    if (possedute().length < CARTE_SQUADRA && bustineTotali()) return `<div class="lb-giu"><button class="lb-gioca" data-azione="vai-bustine" data-fx="spinta"><b>Apri le bustine</b><small>Ti servono ${CARTE_SQUADRA} carte per giocare</small></button></div>`;
+    const m = modo(), p = m.id === "storia" ? prossimaTappa() : null;
+    return `<div class="lb-giu"><button class="lb-modo" data-vista="sfida" data-fx="salto">${ico("cambia")}<span><small>Modalità</small><b>${esc(m.nome)}</b></span></button>
+      <button class="lb-gioca" data-lobby="gioca" data-fx="spinta"><b>Gioca</b><small>${p ? `Capitolo ${p.k + 1}: ${esc(STORIA[p.k].tappe[p.i].titolo)}` : esc(m.stato || m.desc)}</small></button></div>`;
+  }
+
+  // ---------- pannello di lato ----------
+  const TITOLI = { fare: "Da fare", missioni: "Missioni", progressi: "Progressi", eventi: "Eventi", amici: "Amici online" };
+  function corpo(p) {
+    if (p === "fare") { const v = coseDaFare(); return `<div class="adesso-lista">${v.map(x => `<button type="button" class="adesso-voce" data-fx="spinta" data-azione="${x.az}"><span class="adesso-ico">${x.ico}</span><span>${esc(x.t)}</span><span class="adesso-freccia">›</span></button>`).join("") || `<p class="nota">Hai fatto tutto. Gioca una partita: vincendo arrivano monete e XP.</p>`}</div>`; }
+    if (p === "missioni") return Missioni.htmlStrada();
+    if (p === "progressi") return Progressi.htmlStrada() + `<div class="casa-piede"><button class="btn piccolo" data-fx="salto" data-azione="come-si-gioca">Come si gioca</button><button class="btn piccolo" data-fx="salto" data-azione="rifai-tutorial">Rifai il tutorial</button><button class="btn piccolo" data-azione="novita-rivedi">Le novità</button></div>`;
+    if (p === "eventi") return Torneo.htmlStrada() + Settimana.htmlStrada();
+    if (p === "amici") return Online.htmlStrada();
+    return "";
+  }
+  const htmlPannello = () => pannello ? `<div class="lb-velo" data-lobby="chiudi"></div><aside class="lb-pannello" role="dialog" aria-label="${TITOLI[pannello]}"><header><h2>${TITOLI[pannello]}</h2><button data-lobby="chiudi" aria-label="Chiudi">${ico("chiudi")}</button></header><div class="lb-corpo">${corpo(pannello)}</div></aside>` : "";
+  function apri(p) { if (!TITOLI[p]) return; pannello = p; if (vista !== "strada") return vai("strada"); const el = document.querySelector("#lb-pannello"); if (el) { el.innerHTML = htmlPannello(); el.classList.add("entra"); setTimeout(() => el.classList.remove("entra"), 450); const b = el.querySelector("header button"); if (b) b.focus({ preventScroll: true }); } }
+  function chiudi() { if (!pannello) return; pannello = ""; const el = document.querySelector("#lb-pannello"); if (el) el.innerHTML = ""; }
+
+  function html() { const [sx, dx] = tasti(); return `<div class="lobby"><nav class="lb-lato sx" aria-label="Cose da fare">${sx}</nav>${htmlEroe()}<nav class="lb-lato dx" aria-label="Pass, eventi e amici">${dx}</nav>${htmlGioca()}</div><div id="lb-pannello">${htmlPannello()}</div>`; }
+
+  // ---------- lo sfondo: nitido nella home, sfocato e scuro nelle altre pagine ----------
+  function sfondo() {
+    if (!fondale) { fondale = document.createElement("div"); fondale.id = "fondale"; fondale.setAttribute("aria-hidden", "true"); fondale.innerHTML = '<div class="fd-sfoc"></div><div class="fd-img"></div><div class="fd-luce"></div>'; document.body.prepend(fondale); if (Ambienti.ha("lobby-sfoc")) fondale.querySelector(".fd-sfoc").style.backgroundImage = `url(${Ambienti.url("lobby-sfoc")})`; }
+    const qui = vista === "strada"; document.body.classList.toggle("in-lobby", qui); if (qui) allinea(); else pannello = "";
+  }
+  function allinea() {
+    if (!fondale || vista !== "strada") return; const W = innerWidth, H = innerHeight, f = W / H >= 1 ? "largo" : "alto", P = PEDANA[f];
+    if (f !== forma) { forma = f; Ambienti.carica("lobby-" + f).then(() => { if (forma === f) { fondale.querySelector(".fd-img").style.backgroundImage = `url(${Ambienti.url("lobby-" + f)})`; fondale.classList.add("pronto"); } }).catch(() => { forma = ""; }); }
+    // l'immagine copre lo schermo; la sposto in modo che la pedana cada dove c'è spazio per la carta
+    const l = document.querySelector(".lobby"); if (!l) return; const q = l.getBoundingClientRect(), giu = l.querySelector(".lb-giu").getBoundingClientRect(), largo = getComputedStyle(l).getPropertyValue("--largo").trim() === "1";
+    let iw = Math.max(W, H * P.asp), ih = iw / P.asp; const targa = l.querySelector(".lb-nome"), meta = Math.min(largo ? H * .8 : H, (largo ? H - 10 : giu.top - 8) - (targa ? targa.offsetHeight : 40) - 6); let y0 = meta - P.y * ih;
+    if (y0 > 0) { const k = meta / (P.y * ih); iw *= k; ih *= k; y0 = meta - P.y * ih; } if (y0 + ih < H) { const k = (H - meta) / ((1 - P.y) * ih); iw *= k; ih *= k; y0 = meta - P.y * ih; }
+    const im = fondale.querySelector(".fd-img"); im.style.width = iw + "px"; im.style.height = ih + "px"; im.style.left = (W - iw) / 2 + "px"; im.style.top = y0 + "px";
+    const e = l.querySelector(".lb-eroe"); if (!e) return; const base = meta - q.top, r = P.r * iw, tetto = base - 6; let alt = Math.min(tetto - (largo ? 34 : 14), (largo ? .56 : .52) * H, (W - (largo ? 660 : 156)) * 1.4); alt = Math.max(150, alt);
+    e.style.setProperty("--y", base + "px"); e.style.setProperty("--h", alt + "px"); e.style.setProperty("--r", r + "px");
+  }
+  function dopo() { sfondo(); }
+  addEventListener("resize", () => { if (document.body.classList.contains("in-lobby")) allinea(); });
+  // sul computer lo sfondo segue appena il mouse
+  if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) addEventListener("pointermove", e => { if (fondale && document.body.classList.contains("in-lobby")) { fondale.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); fondale.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); } }, { passive: true });
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-lobby]"); if (!t) return; const [a, b] = t.dataset.lobby.split(":");
+    if (a === "apri") apri(b); else if (a === "chiudi") chiudi(); else if (a === "prec") gira(-1); else if (a === "succ") gira(1); else if (a === "gioca") vai(modo().vista);
+  });
+  document.addEventListener("keydown", e => { if (!document.body.classList.contains("in-lobby") || !$("#modale").hidden) return; if (e.key === "Escape") chiudi(); else if (!pannello && e.key === "ArrowLeft") gira(-1); else if (!pannello && e.key === "ArrowRight") gira(1); });
+  // trascinando la carta di lato si passa alla successiva
+  let x0 = null; document.addEventListener("pointerdown", e => { x0 = e.target.closest(".lb-eroe") ? e.clientX : null; }); document.addEventListener("pointerup", e => { if (x0 === null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 45) gira(d < 0 ? 1 : -1); });
+  return { html, dopo, apri, chiudi, sfondo, allinea, ricorda, eroe, get pannello() { return pannello; } };
+})();

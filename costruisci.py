@@ -5,7 +5,7 @@ così ogni aggiornamento arriva subito a tutti, senza copie vecchie in memoria."
 import hashlib, os, re, shutil
 QUI = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(QUI, "sorgente"), os.path.join(QUI, "sito")
-CODICE = ["carte", "motore", "effetti", "suoni", "scena3d", "mappe", "storia", "leggenda", "tutorial", "missioni", "sociale", "collezione", "graffiti", "zaino", "online", "reazioni", "eventi", "progressi", "extra", "avvento", "notte", "scalata", "giorno", "minigiochi", "chat", "app", "supabase-ponte", "immagini"]
+CODICE = ["carte", "motore", "effetti", "suoni", "scena3d", "mappe", "storia", "leggenda", "tutorial", "missioni", "sociale", "collezione", "graffiti", "zaino", "online", "reazioni", "eventi", "progressi", "extra", "lobby", "stagioni", "notte", "scalata", "giorno", "minigiochi", "chat", "app", "supabase-ponte", "immagini"]
 LIBRERIE = ["three.min", "supabase.min"]
 
 # Il server deve sapere la rarità di ogni carta (per gli scambi): la copia da carte.js dentro schema.sql
@@ -36,12 +36,21 @@ for cartella in ["icone", "suoni"]:   # le immagini delle carte stanno nello spa
 import json as _json
 FOTO = sorted(f[:-4] for f in os.listdir(os.path.join(SRC, "foto")) if f.endswith(".bin")) if os.path.isdir(os.path.join(SRC, "foto")) else []
 if FOTO: shutil.copytree(os.path.join(SRC, "foto"), os.path.join(OUT, "foto"), ignore=shutil.ignore_patterns("*.webp", "*.jpg", "*.png"))
+# 28 dic 2026: sfondi dei campi e della lobby. Nel nome c'è l'impronta: se ne cambio uno, i giocatori scaricano solo quello
+ARENE = {}
+os.makedirs(os.path.join(OUT, "arene"))
+for f in sorted(os.listdir(os.path.join(SRC, "arene"))) if os.path.isdir(os.path.join(SRC, "arene")) else []:
+    if f.endswith(".webp"):
+        d = open(os.path.join(SRC, "arene", f), "rb").read(); ARENE[f[:-5]] = f"{f[:-5]}.{hashlib.sha256(d).hexdigest()[:8]}.webp"
+        open(os.path.join(OUT, "arene", ARENE[f[:-5]]), "wb").write(d)
 for f in ["config.js", "manifest.webmanifest", "installa.html", "emoji-it.json"]:
     shutil.copy(os.path.join(SRC, f), os.path.join(OUT, f))
 html = open(os.path.join(SRC, "index.html"), encoding="utf-8").read()
+html = re.sub(r"/\*IMG:([\w-]+)\*/", lambda m: f"url(arene/{ARENE[m[1]]})" if m[1] in ARENE else "none", html)   # sfondi citati negli stili
 nomi = []
 for nome in CODICE + LIBRERIE:
     dati = open(os.path.join(SRC, nome + ".js"), "rb").read().replace(b"__VERSIONE_SCHEMA__", VERSIONE_SCHEMA.encode())
+    if nome == "lobby": dati = dati.replace(b"/*ARENE*/{}/*ARENE*/", _json.dumps(ARENE).encode())
     if nome == "immagini": dati = dati.replace(b"/*FOTO*/[]/*FOTO*/", _json.dumps(FOTO).encode())
     impronta = hashlib.sha256(dati).hexdigest()[:8]
     nuovo = f"{nome}.{impronta}.js"

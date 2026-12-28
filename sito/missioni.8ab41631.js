@@ -151,7 +151,7 @@ const Missioni = (() => {
         <p class="nota">${a.persa ? "Hai saltato un giorno, quindi si ricomincia dal primo. Torna ogni giorno per arrivare al premio più grosso." : a.giorno === 7 ? "Hai giocato una settimana intera di fila: oggi c'è il premio più grosso." : "Torna ogni giorno: più giorni di fila, più grossi i premi."}</p>
         ${htmlCalendario(a)}
         <div class="azioni centro"><button class="btn oro grande" data-fx="coriandoli" data-azione="riscuoti-accesso">Riscuoti: ${esc(nomeAccesso(ACCESSI[a.giorno - 1]))}</button></div>
-        <button class="btn piccolo accesso-dopo" data-azione="chiudi">Più tardi (lo trovi nella Strada)</button>
+        <button class="btn piccolo accesso-dopo" data-azione="chiudi">Più tardi (lo trovi in Missioni, nella Home)</button>
       </div>`);
       finestraInAttesa = false;
     };
