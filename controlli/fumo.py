@@ -68,6 +68,19 @@ async def giro(b, nome, w, h, mobile):
         await J(f"document.querySelector('[data-negozio-scheda=\"{sch}\"]').click()"); await pg.wait_for_timeout(500)
         controlla(f"[{nome}] negozio, scheda {sch}", await J(f"negozioScheda === '{sch}' && document.querySelector('#vista').innerText.length > 80"))
     await J("negozioScheda = 'offerte'")
+    # la Battaglia a zone: mazzo di prova, due turni giocati, ritiro
+    await J("(() => { chiudiModale(); (S.zone = S.zone || { m: [[], [], []], a: 0, pt: 0, v: 0, s: 0, g: '', r: 0 }).visto = 1; vai('modo-zone'); Zone._prova(ZONE_MAZZI[0].id); Zone._inizia(1); })()")
+    for t in (1, 2):
+        for _ in range(60):
+            if await J("Zone._p() && ['gioca', 'domanda'].includes(Zone._p().fase)"): break
+            await pg.wait_for_timeout(250)
+        await J("(() => { const P = Zone._p(), m = P.s.lati[0].mano.filter(c => ZM.costo(c) <= P.s.en[0])[0]; if (m) P.messe = [{ u: m.u, z: P.s.turno % 3 }]; document.querySelector('[data-zona=fine]').click(); })()"); await pg.wait_for_timeout(500)
+    for _ in range(80):
+        if await J("Zone._p() && Zone._p().s.turno === 3 && Zone._p().fase !== 'attesa'"): break
+        await pg.wait_for_timeout(250)
+    controlla(f"[{nome}] battaglia a zone: si arriva al turno 3", await J("!!Zone._p() && Zone._p().s.turno === 3"))
+    await J("(() => { document.querySelector('[data-zona=menu]').click(); document.querySelector('[data-zona=ritiro-si]').click(); document.querySelector('.zb-scritta [data-zona=esci]').click(); })()"); await pg.wait_for_timeout(400)
+    controlla(f"[{nome}] battaglia a zone: ci si ritira e si torna alla pagina", await J("!Zone.attiva && !document.querySelector('#zb')"))
     # una battaglia vera contro il computer: si gioca finché finisce (o per un massimo di mosse)
     await J("chiudiModale(); Scena3D.imposta({ velocita: 3 }); avviaSfida('recluta', null, null, true)"); await pg.wait_for_timeout(5000)
     controlla(f"[{nome}] la battaglia parte", await J("!!B && !!document.querySelector('#azioni')"))

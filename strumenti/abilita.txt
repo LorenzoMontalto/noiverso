@@ -1,0 +1,599 @@
+# Una riga per carta, nell'ordine dell'album (leggendarie, epiche, rare, comuni). costo/potenza abilità
+# La grammatica è spiegata in sorgente/zone-motore.js. Il tema della serie è nel titolo.
+== eroi | Squadra unita: tante carte che si aiutano
+3/3 S:-2>neForte & C:+1>altrove
+4/5 S:+1*altreOv>io
+5/8 C:immune>ovunque
+3/4 S:-1>neOv
+2/2 P:mob & M:+1>altre
+3/3 S:muto>neForte
+2/1 S?neQui:+5>io
+2/2 S:kill>neDebole2
+2/2 C:scudo>altre
+1/1 C:scudo>ovunque
+2/3 P:mob
+1/2 S:sp>io
+1/1 S:-1>neAltrove
+3/4 P:solido
+4/5 S:-1>neAltrove
+== db | Potenza che cresce: più restano in campo, più salgono
+4/3 F:+1>altre
+5/6 F:-1>neAltroveForte & F:+1>io
+6/11 F:+2>io
+3/3 F:+1>io & P:solido
+2/1 F:+1>io
+1/0 F:+1>io
+2/2 P:mob & F?vinco:+1>io
+4/6 F:-1>neForte
+3/3 F?perdo:+2>io
+4/4 S:kill>neDebole & F:+1>io
+2/2 S:ruba1>neForte
+1/1 F:+1>mieDebole
+3/3 S:+1>altre
+2/1 S?neQui:+3>io & F:+1>io
+3/4 S:-2>neForte
+== dei | Continui divini: valgono finché restano in campo
+5/4 C:+2>altre
+4/4 C:immune>altre & C:scudo>altre
+6/8 S:kill>neForte
+5/9 C?solo:+3>io
+3/3 C?perdo:+4>io
+3/2 C:-1>neAltrove
+3/2 C:+1>altre
+2/2 S:ruba1>neForte & S:ruba1>neForte
+4/4 C:-1>ne
+2/1 C:+1*continui>io
+2/3 P:mob
+2/1 C:-1>neForte
+1/1 S?neQui:+3>io
+1/1 S:en+1
+3/5 S:-1>neForte
+== nueve | La banda: elimina e ruba
+3/2 S?neQui:+7>io
+5/5 S:kill>neDebole & C:+1>altre
+4/4 S:sp>io & S:kill>neDebole
+4/4 S:set1>neForte
+3/3 S:ruba2>neForte
+4/3 C:+1>altre & S:+1>mano
+3/3 S:kill>neCosto2
+3/4 S:-1>ne
+2/1 S:en+2
+3/3 S:-3>neAltroveForte
+2/2 S:-2>neForte
+2/1 S?perdo:+3>io
+4/8 N
+1/1 S:+1>mieForte
+1/1 S?neQui:+3>io
+== maghi | Incantesimi: raddoppiano gli «Alla scoperta»
+5/5 C:eco
+4/4 S:-2>ne
+3/2 S:rip
+4/4 C:mutoNe
+4/4 S:+1>altre & S:+1>mano
+2/2 S:pesca1 & S:sc1>manoForte
+5/8 S:scamb>neForte
+3/3 S:+1*scoperte>io
+3/3 S:copiaS>neUltima
+3/4 S:sp>altra
+2/2 S:-1>neForte & S:-1>neForte
+3/3 S:+2>mieForte
+2/2 S?neQui:+3>io
+2/2 S:-1>neAltroveForte
+1/1 S:+1>mieDebole
+== demoni | Sacrificio: distruggi le tue carte per diventare più forte
+4/3 S:kill>altre & S:+4*mieUccise>io
+4/3 C:+1*mieUccise>io
+6/6 S:kill>tutteQui
+3/3 S:kill>mieDebole & S:kill>neDebole
+4/7 S:kill>mieDebole & S:+3>io
+3/2 D:+3>ovunque
+2/1 D:rin+2
+3/3 S:-1*mieUccise>neForte
+3/2 S:kill>mieDebole & S:-3>neForte
+2/2 S:kill>mieDebole & S:kill>neDebole2
+1/1 D:pesca1 & D:en+1
+2/3 D:tok2>altrove
+3/2 C:+1*mieUccise>io & C?morta:+2>io
+2/2 D:-2>ne
+1/1 D:+2>mieForte
+== mestieri | Lavoro ben fatto: costi più bassi e carte pescate
+3/2 S:pesca1 & S:sc1>mano
+4/4 S:sc2>manoForte & S:en+1
+2/1 C:+1*giocateTurno>io & G:+1>io
+4/4 C:caro
+3/3 G:+1>io
+3/3 S:-1>ne
+2/2 S:sc1>manoForte
+2/2 P:mob
+3/3 S:sc1>manoCaso & S:+1>altre
+4/6 S:pesca1
+2/1 S?neQui:+4>io
+2/2 S:pescaD1
+1/1 S:-1>neAltroveForte
+2/2 S:+1>mieDebole & S:pesca1
+2/1 S:+1>altre & S:sc1>manoCaso
+== simpson | Colpi di fortuna: scommesse su dove gioca il nemico
+4/2 S?neQui:+6>io & S?neVuoto:+3>io
+3/2 S:pesca2
+5/6 S?perdo:+6>io
+5/8 S?manoPoca:+2>io
+2/2 S:tok1>qui
+3/3 S?neQui:kill>neUltima
+3/3 C:scudo>altre & S:tok1>altrove
+3/2 S?perdo:+5>io
+2/1 S?neQui:+4>io
+2/2 S:ruba1>neForte
+2/2 S?neQui:-3>neForte
+1/1 S:sp>io
+2/3 S?neVuoto:+1>io
+1/1 S:ruba1>neUltima
+1/0 S?neQui:+3>io
+== barbapapa | Trasformazioni: copiano, raddoppiano, cambiano forma
+4/2 S:pari>neForte
+4/4 S:x2>mieForte
+3/2 S:pariM>mieDebole
+3/2 S:scamb>neForte
+2/2 P:mob & M:+2>io
+4/4 S:-3>neAltroveForte
+3/1 S:pari>mieForte
+2/2 S:set1>neDebole
+3/3 S:copiaS>mieUltima
+4/7 P:solido
+3/3 S:-2>neForte
+3/3 S:+2>mieDebole
+2/2 C:scudo>mieForte
+1/1 S:+1>altre
+1/1 S?solo:+2>io
+== starwars | La Forza: sposta le carte nemiche
+4/4 S:sp>neForte
+3/2 S:sp>neUltima & S:pesca1
+5/6 C:+1*mosse>io & P:solido
+4/5 S:+2*mosse>io
+3/3 S:sp>neDebole
+2/1 S?neQui:sp>neUltima
+2/2 P:mob & M:-1>neForte
+3/3 S:-1>neAltrove
+3/3 S:kill>neDebole2
+2/2 S:sp>altra & S:-1>neAltroveForte
+3/3 S:ruba2>neUltima
+2/2 S:+2>mieDebole
+2/2 C?perdo:+2>io
+1/1 S?mosso:en+1 & S?mosso:+1>io
+2/2 S?mosso:kill>neDebole2
+== elementi | Fuoco, acqua, terra, fulmine: indeboliscono tutto intorno
+4/3 S:+1>altre & S:-1>ne
+5/5 S:-2>ne
+5/7 C:scudo>ovunque & C:immune>altre
+4/3 C:-1>ne
+3/2 S?neQui:-4>neForte & S?neQui:+2>io
+3/3 S:-2>neForte & S:-1>neDebole
+4/4 S:-1>neOv
+3/3 S:kill>neZero & S:+2>io
+2/1 S:+1>ovunque
+3/3 S:en+1 & S:-1>neForte
+2/2 S:-1>ne
+1/1 P:mob & M:-1>neForte
+2/2 C?perdo:+2>io
+3/5 P:solido
+1/1 S:ruba1>neDebole
+== creature | Rinascono: quando vengono distrutte tornano
+2/2 D:rin+3
+3/1 C:+1*distrutte>io
+4/3 C:+1>altre & D:+2>ovunque
+3/3 D:rin+1 & P:solido
+3/3 S:kill>mieDebole & S:-2>ne
+4/5 S:kill>mieDebole & S:+2*mieUccise>io
+2/2 P:mob & D:rin+1
+3/2 S:kill>neDebole2 & D:-2>neForte
+4/6 D:rin+0
+2/2 C:immune>altre
+2/2 D:-3>neForte
+1/1 D:manoT+2
+1/1 D:en+2
+2/2 S:+1>mieDebole & D:+1>altre
+2/1 S:kill>mieDebole & S:+4>io
+== cyborg | Sistemi schermati: nulla li indebolisce
+4/3 C:contX2
+6/10 P:solido & P:eterna
+4/4 C:-1>neAltrove & P:solido
+3/3 C:scudo>ovunque
+2/1 S:ruba1>neForte & P:solido
+3/3 C:+1*continui>io
+3/3 P:mob & P:solido
+2/1 C:+1>altre
+3/2 S:muto>ne
+3/3 S:-2>neForte & P:solido
+3/2 C:+1>altre & P:solido
+3/3 S:kill>neDebole2 & P:eterna
+1/1 C?ultimo:+2>io
+2/3 P:solido
+1/1 C?neMeno:+2>io
+== carte | Mano piena: più carte hai in mano, meglio è
+4/2 C:+1*mano>io
+5/4 S:+1*mano>io & S:pesca1
+3/2 S?manoTanta:kill>neForte
+3/2 S:pesca1 & S?neQui:pesca1
+2/1 S:rubaM
+3/2 S:+1>mano
+3/2 S:pesca2
+2/2 S?manoTanta:+2>io
+3/3 S?manoTanta:-3>neForte
+2/2 S:pescaD1 & S:-1>neAltroveForte
+2/2 S:torna>mieDebole
+3/3 S?manoTanta:+2>io
+1/1 S:ruba1>neForte
+4/6 S:pesca1
+1/0 S:pesca1
+== paesi | Si allargano: arrivano dappertutto con le pedine
+4/3 S:tok2>altrove
+4/2 S:+1*pedine>io & S:tok1>altrove
+5/4 C:+1>pedine & S:tok2>altrove
+3/2 S:tok1>altrove
+2/2 P:mob & M:tok1>qui
+3/2 S?solo:tok2>qui & S?neQui:+2>io
+3/3 S:kill>pedineNe & S:-1>neDebole
+3/3 S:tok2>qui
+3/3 S:-1>neOv
+2/1 S:tok1>altrove
+3/2 S:+1>altre & S:tok1>qui
+1/1 S:tok1>qui
+2/1 S:tok1>qui & S:pesca1
+4/5 S:tok1>altrove
+2/1 S:+1>altre
+== farwest | Duelli: forti se il nemico gioca nella stessa zona
+3/2 S?neQui:+3>io & S?neQui:-3>neUltima
+4/3 S?neQui:kill>neForte
+2/2 S?neQui:-3>neUltima
+3/3 S?neQui:-2>neUltima & S:-1>neAltroveForte
+3/2 S?neQui:ruba3>neUltima
+2/1 S?neQui:+4>io
+4/4 C?neQui:+2>altre
+3/2 S?neQui:-4>neUltima
+4/5 S?neQui:+3>io
+3/3 S?neQui:-1>neOv
+2/2 P:mob & S?neQui:+1>io
+2/1 S?neQui:kill>neDebole2
+1/1 S?neQui:+1>altre
+2/2 S?neQui:+2>io
+1/1 S?neQui:en+1
+== apocalisse | Terra bruciata: distruggere conviene sempre
+5/6 S:kill>neDebole & S:-2>neAltroveForte
+4/4 S:-1*distrutte>neForte
+6/5 C:+2*distrutte>io
+3/3 S:kill>mieDebole & S:ruba3>neForte
+5/9 S:kill>mieDebole
+4/3 S:kill>neCosto1 & S:-1>ne
+2/2 S:kill>mieDebole & S:-1>neAltrove
+2/1 S?neQui:+2>io & S?morta:+3>io
+3/2 S:+1*mieUccise>altre
+3/2 C?morta:+1>ovunque
+2/2 S:kill>mieDebole & S:pesca2
+1/1 D:rin+0
+1/1 S:kill>mieDebole & S:en+2
+2/2 S:kill>neDebole2
+2/2 C?morta:+3>io
+== giappone | Onore: fortissime quando combattono da sole
+4/4 S?solo:kill>neDebole & S?solo:+2>io
+3/3 C?solo:+4>io
+3/2 S?solo:-2>ne
+4/4 S?solo:-3>neForte & S:-1>neAltroveForte
+2/2 P:mob & M?solo:+2>io
+3/2 S?solo:-2>ne & S?solo:+1>io
+3/3 S?solo:ruba2>neForte
+2/2 S?solo:+2>io & S:+1>altroveSole
+4/5 S?solo:-3>neForte
+3/3 S?solo:kill>neDebole2
+3/2 C:+2>altroveSole
+2/3 C?solo:scudo>io & C?solo:+1>io
+1/1 S?solo:en+1
+2/2 S?solo:-2>neAltroveForte
+1/1 S?solo:+2>io
+== circo | Acrobazie: carte che si muovono da una zona all'altra
+4/3 S:sp>altra & S:kill>neDebole
+3/2 S:sp>neForte & S:+1*mosse>io
+4/4 C:+1*mosse>io
+4/3 C:+1>mosseTue & P:mob
+3/2 S?mosso:+4>io & P:mob
+2/1 S:+2>mosseTue
+3/3 P:mob & M:-1>ne
+1/1 P:mobS
+2/1 S:sp>altra & S:en+1
+2/2 M:ruba1>neForte & P:mob
+4/5 P:mob & M:+2>io
+2/2 P:mob & M:-1>neForte
+2/2 C?mosso:+2>io
+2/3 P:mobS
+1/1 P:mob & M:-1>neForte
+== inutili | Numeri enormi con un difetto
+3/9 C:-1*mano>io
+2/6 F:-1>io & S:+1>neDebole
+4/9 S:+2>neDebole
+3/6 S:-2>mieForte
+3/6 S:scarta1
+4/10 S:-2>altre
+2/4 S:pescaN1
+2/5 S:tokN1>qui
+3/6 F:-1>mieForte
+3/7 S:sp>io & S:-1>io
+4/9 C?vinco:-3>io
+2/4 S:scarta1 & S:pesca1
+3/7 S:en-1
+1/3 F:-1>io
+3/6 C?solo:-3>io
+== colori | Tavolozza: mescola Forza, Difesa e Velocità
+4/3 C:+1>tipoFOR & C:+1>tipoVEL
+3/2 S?tipi3:kill>neForte
+4/4 S?tipi3:+5>io
+4/6 C:scudo>tipoDIF & C:+1>tipoDIF
+3/2 S?tipi3:-2>ne
+2/2 S?tipi3:+3>io
+2/2 P:mob & C?tipi3:+2>io
+3/2 C:+1>tipoVEL
+2/1 S?tipi3:pesca2
+3/2 S?tipi3:-2>ne & S:+1>io
+3/3 S:-1>neAltroveForte & S?tipi3:-1>neAltroveForte
+2/1 C:+1>tipoDIF
+2/2 S?tipi3:ruba2>neForte
+2/2 S?tipi3:kill>neDebole2
+1/1 S:+1>tipoFOR
+== arte | Capolavori: migliorano le carte ancora in mano
+4/3 S:+2>mano
+3/3 S:+3>manoForte
+4/3 S:+1>mano & S:-1>neOv
+3/2 S:+1>mano & S:pesca1
+3/3 S:+2>manoForte & C:scudo>io
+3/3 S:+1>mano
+5/7 S:+2>manoCaso & S:sc1>manoForte
+2/2 S:+2>manoCaso
+2/2 S?neQui:+1>mano
+2/1 S:+1>mano
+2/2 S:sc1>manoCaso & S:+1>manoCaso
+1/1 S:+1>manoCaso
+2/3 S:+1>manoForte
+2/2 S:-1>neForte & S:+1>manoCaso
+1/1 S:+2>manoForte
+== ospiti | Jolly: si infilano in qualunque mazzo
+4/4 S:+1>ovunque
+5/6 C:immune>ovunque & C:scudo>altre
+3/3 S:pesca1 & S:en+1
+4/4 S:-2>neAltroveForte & S:-2>neForte
+== pirati | Bottino: rubano potenza e carte
+5/3 S:ruba1>ne & S:ruba1>ne
+3/2 S:ruba3>neForte
+4/3 S:ruba2>neAltroveForte & S:rubaM
+3/3 S:ruba1>neDebole & S?perdo:ruba1>neForte
+2/2 S:ruba1>neUltima
+3/3 S:-1>ne & S:en+1
+4/5 S:ruba2>neForte
+2/1 S:ruba2>neForte
+2/1 S?neQui:ruba3>neUltima
+3/2 S:kill>neDebole2 & S:rubaE
+2/2 S:rubaE
+1/1 P:mob & M:ruba1>neDebole
+2/2 S?perdo:ruba2>neForte
+2/2 S:-1>neForte & S:rubaE
+2/1 S:ruba1>neForte & S:+1>altra
+== folklore | Malocchio: maledizioni che durano
+4/3 C:-1>ne
+4/4 C?perdo:+3>io & C:-1>neForte
+3/2 C:-1>neAltrove
+3/2 F:-1>neForte & C:+1>altra
+3/2 C:-2>neForte
+3/2 F:-1>neDebole & S:-1>ne
+5/8 C:-1>neForte
+2/2 S:mald>neMano
+2/1 S?neQui:-1>ne & S?neQui:+1>io
+2/2 S:-1>neUltima & F?vinco:-1>neForte
+2/2 S:mald>neMano & S:-1>neDebole
+1/1 F?perdo:-1>neForte
+2/1 C?perdo:+3>io
+2/1 C:-1>neDebole
+1/1 S:-1>neForte
+== sogni | Incubi: scartano carte per scatenarsi
+4/3 S:scarta1 & S:-3>neForte
+4/4 S:scarta1 & S:+2*scartate>io
+3/2 C:+1*scartate>io & S:scarta1
+3/2 X:+2>ovunque
+4/3 X:campo+2
+3/3 S:scarta1 & S:-1>ne
+5/10 S:scarta2
+2/2 X:pesca1 & X:en+1
+2/1 S:scarta1 & S?neQui:+5>io
+3/3 S:scarta1 & S:kill>neDebole
+1/1 S:scarta1 & S:pesca2
+3/3 X:campo+1
+2/4 S:scarta1
+2/2 X:-2>neOvForte
+1/1 X:+1>ovunque
+== norrena | Valhalla: ogni caduto rende più forti gli altri
+5/4 S:+1*distrutte>altre
+4/3 C:+2*mieUccise>io
+4/4 S?morta:-3>neOvForte & S?morta:-3>neOvForte
+4/3 S:kill>mieDebole & S:+2>altre
+3/2 D:rin+2 & P:solido
+2/2 D:-2>ne
+4/6 D:tok4>altrove
+2/2 S:kill>mieDebole & S:ruba2>neForte
+2/2 D:manoT+3
+2/2 S:kill>mieDebole & S:kill>neDebole2
+2/1 S?morta:pesca2
+1/1 D:rin+1
+2/1 C?morta:+4>io
+2/2 S?morta:-2>neForte
+1/1 D:+1>ovunque
+== arcade | Livelli: salgono ogni volta che giochi un'altra carta
+5/5 G:+1>io & P:solido
+2/0 Go:+1>io
+4/3 Go:-1>neForte
+4/3 G:+1>altre
+4/4 G:+2>io
+2/1 G:+1>io & P:mob
+3/2 S:+1*giocateTurno>io & G:+1>io
+3/3 G:-1>neDebole
+2/1 G:+1>mieDebole
+3/2 G:pesca1L
+2/2 G:-1>neForte
+2/2 G:ruba1>neDebole
+2/2 G:+1>io & P:solido
+2/2 G?perdo:+1>io
+1/1 G:+1>io
+== commedia | Il bis: tornano in mano per rientrare in scena
+4/4 S:torna>altre & S:sc1>mano
+2/2 S:torna>altra & S:+2>io
+4/3 S:+2*rientrate>io
+2/1 S:torna>altra & S:sc1>manoForte
+3/3 S:torna>neDebole2
+3/2 S:torna>altra & S:+2>manoCaso
+4/6 S:torna>altra
+2/2 S:torna>mieDebole & S:ruba1>neForte
+2/2 F?ultimo:+3>io
+1/1 S:torna>altra & S:en+1
+3/2 S:torna>neUltima
+1/1 S:torna>mieDebole & S:+1>io
+2/2 S?rientrata:+4>io
+2/2 S?rientrata:-3>neForte & S:-1>neForte
+1/1 S:sc1>manoCaso
+== alieni | Invasione: occupano lo spazio del nemico
+4/4 S:tokN1>ne
+5/7 C:-1*pedineNe>neForte
+3/2 S:tokN1>neAltrove
+3/2 S:tokN1>ne & S?neQui:+2>io
+3/2 S:+2*pedineNe>io
+2/2 P:mob & S:tok0>ne
+4/6 S:tok0>ne
+3/2 S:kill>neDebole & S:tok1>ne
+2/2 S:ruba1>neForte & S:tok0>ne
+3/2 S:tokN1>ne & S:+1>altre
+3/3 S:-2>neForte
+2/2 S:tok0>ne
+1/0 S:tok0>ne
+1/1 S?nePiena:+3>io
+2/2 S?nePiena:+3>io
+== natale | Regali: energia, carte e pacchi a sorpresa
+4/3 S:+1>mano & S:pesca1
+3/3 S:-3>neForte & S:+1>neDebole
+4/5 S:en+2 & S:enN+1
+2/2 P:mob & S:en+1
+2/1 S:pesca1 & S?neQui:pesca1
+3/3 S:tok2>qui & C:scudo>altre
+3/2 S:tokN1>neAltrove
+2/1 S:en+2
+4/6 S:pesca1
+2/2 S:+1>altre
+2/2 S:rubaM & S:pescaN1
+1/1 S:sp>io & S:+1>io
+1/0 S:en+1
+2/4 S:pescaN1
+1/1 S:-1>neDebole
+== rickmorty | Universi paralleli: scambiano, copiano, ribaltano
+5/4 S:scambZ
+3/1 S:copiaM
+4/3 S:pari>neForte & S:+1>io
+3/2 S:scamb>neUltima
+3/3 S:rip
+2/2 S:sp>neDebole
+3/2 S:set2>neForte
+5/7 S:pari>neForte
+3/2 S:torna>neDebole2 & S:-1>neForte
+2/2 S:sp>io & S:+2>io
+3/2 S:pariM>mieDebole
+2/2 S:scamb>neDebole
+2/2 S:scamb>neForte
+3/2 S:copiaS>neUltima
+1/1 P:mobS
+== spongebob | Bolle: proteggono, occupano, intrappolano
+4/4 C:scudo>ovunque & C:immune>altre
+4/3 S:tok1>qui & S:+1>altre & S:+1>altre
+3/3 C?piena:+4>io
+3/2 S:muto>neForte & S:-1>neForte
+2/1 S:tok1>qui & S:pesca1
+3/2 S:tokN1>neAltrove
+3/2 S:+2>altre
+2/1 S?neQui:tokN1>ne & S?neQui:+2>io
+3/2 C?piena:+4>io
+2/1 S:-2>neUltima
+2/1 S:tok1>altrove1 & S:pesca1
+3/5 C?piena:+1>io
+1/1 P:mob & C?piena:+1>io
+2/2 S:-2>neDebole
+2/1 C?piena:+1>altre
+== winx | Trasformazione: si potenziano aspettando in mano
+4/2 S:+1>altre & A:+1>io
+3/1 A:+1>io & S:pesca1
+5/5 A:+1>io & S:kill>neDebole2
+4/2 A:+1>io
+4/3 S:+1>mano & A:+1>io
+3/1 S:-1>ne & A:+1>io
+6/9 A:sc1>io
+3/1 A:+1>io & S:-1>neForte
+2/1 A:+1>io
+3/2 A:+1>io & C:scudo>altre
+2/0 A:+1>io & S?neQui:+2>io
+2/1 S:pesca1 & S:+1>manoCaso
+2/1 P:mob & A:+1>io
+3/2 S:+1>mano & S:+1>altre
+1/0 A:+1>io
+== ninjago | Allenamento: diventano forti una mossa dopo l'altra
+4/3 F:+1>mieDebole & F:+1>manoCaso
+3/2 S:kill>neDebole2 & F:+1>io
+5/7 F:+1>io & P:solido
+3/2 F:-1>neForte
+3/2 F:+1>mieDebole
+2/1 F?vinco:+1>manoCaso & S:en+1
+3/3 F:+1>io & C:scudo>altre
+2/1 F?perdo:+2>io
+2/1 F?perdo:-1>neForte & F:+1>io
+2/1 F?solo:+1>io & F:+1>io
+3/3 F?neMeno:-1>neAltroveForte & S:-1>neAltroveForte
+2/2 P:mob & F?mosso:+1>io
+2/1 F?ultimo:+3>mieOvDebole
+2/2 F?ultimo:+3>io
+1/1 F?presto:+1>io
+== minecraft | Costruzioni: muri, blocchi e armature
+5/8 S:tok2>qui & P:eterna
+4/4 S:muto>ne & S:tok1>qui
+4/2 S:+2*pedine>io
+3/2 C:+1>pedine & S:tok1>qui
+2/2 S:-2>neForte
+3/3 S:kill>neDebole2 & S:tok1>qui
+2/1 S:tok1>qui & S:en+1
+2/1 S:tok2>qui
+3/3 S:+1*pedine>io
+3/2 S:tok1>altrove & S:pesca1
+2/1 S:+1>altre & S:+1>pedine
+2/2 S:tok1>qui & C:scudo>pedine
+1/1 S:tok1>altrove1
+3/2 S:tok1>qui & S:+1>altre
+2/2 S:kill>pedineNe & S:+1>io
+== cars | Sorpasso: sprint, accelerazioni e cambi di corsia
+4/3 C:+1>mosseTue & S:sp>altra
+3/2 P:mob & M:kill>neDebole2
+5/8 P:mobS & P:solido
+3/3 S?neMeno:kill>neDebole & P:mob
+2/2 M:-2>neForte & P:mob
+4/5 P:mobS
+3/2 S?perdo:+4>io & P:mob
+2/2 S:-1>neAltroveForte & P:mob
+2/1 S:en+1 & S:sp>altra
+3/3 C:scudo>mosseTue & P:mob
+2/2 P:mob & M?perdo:+2>io
+1/1 P:mobS
+1/1 M:+1>altre & P:mob
+2/2 P:mob & C:scudo>io
+2/2 S?mosso:+2>io
+== brand | Lusso: carte costose che si possono scontare
+6/9 C:+1*zoneVinte>ovunque
+5/7 S?caro5:-3>neOvForte
+6/7 S:-3>ne
+5/5 S:kill>neCosto3
+4/5 S:-2>neForte & S:sc1>manoForte
+6/13 P:solido
+5/8 C?vinco:+2>io
+4/4 S?neQui:+6>io
+3/2 S:sc2>manoForte
+5/9 P:solido
+4/7 N
+2/1 S:sc2>manoForte
+3/4 S:sc1>manoForte
+4/5 C:scudo>altre
+4/4 S:ruba2>neForte & S:rubaE

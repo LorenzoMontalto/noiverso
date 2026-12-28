@@ -180,7 +180,7 @@ const Online = (() => {
     if (risposte[p.id]) { try { canale.send({ type: "broadcast", event: "risposta", payload: risposte[p.id] }); } catch (e) {} return; }
     if (invitoDentro && invitoDentro.id === p.id) return;
     if (p.scade < Date.now()) return;
-    const occupato = B || P || Tutorial.attivo || invitoDentro || invitoFuori || (!$("#apertura").hidden);
+    const occupato = B || P || Zone.attiva || Tutorial.attivo || invitoDentro || invitoFuori || (!$("#apertura").hidden);
     if (occupato) { risposte[p.id] = { id: p.id, a: p.da, ok: false, motivo: "occupato", nome: mioNome() }; canale.send({ type: "broadcast", event: "risposta", payload: risposte[p.id] }); return; }
     invitoDentro = p;
     const aggiorna = () => {

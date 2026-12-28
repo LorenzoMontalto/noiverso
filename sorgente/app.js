@@ -573,6 +573,7 @@ function htmlDettaglioCarta(id, opz = {}) {
         ${htmlStatGriglia(c, s)}
         ${htmlBonusRarita(rar === c.rarita ? c : Object.assign({}, c, { rarita: rar }))}${rar !== c.rarita ? `<p class="nota">⬆ Salita di rarità: in origine era ${esc(RARITA[c.rarita].nome.toLowerCase())}.</p>` : ""}
         ${htmlTipo(c)}
+        ${Zone.htmlScheda(id)}
         ${squadreDi(id).length ? `<p class="passiva"><b>⚑ In squadra:</b> ${squadreDi(id).map(n => esc(S.squadre[n - 1].nome || `Squadra ${n}`) + (n === (S.attiva || 0) + 1 ? " (quella che usi adesso)" : "")).join(", ")}.</p>` : ""}
       </div>
       <ul class="dett-p dett-p-mosse mosse-lista">
@@ -914,7 +915,7 @@ const Riepilogo = {
 // ============================================================
 // nov 2026: il menu ha 5 sezioni (Home, Gioca, Carte, Negozio, Amici). Le pagine restano quelle di prima, ma ognuna sta
 // dentro una sezione: «Gioca» è la griglia delle modalità, e ogni modalità ha la sua pagina (modo-…) con «‹ Tutte le modalità».
-const MODI_PAGINA = ["modo-storia", "modo-leggenda", "modo-computer", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
+const MODI_PAGINA = ["modo-zone", "modo-storia", "modo-leggenda", "modo-computer", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
 const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "notte", "scalata", "minigiochi", ...MODI_PAGINA];
 const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "notte", "scalata", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
 const VISTA_NAV = v => Object.keys(GRUPPI).find(g => GRUPPI[g].includes(v)) || v;
@@ -1036,7 +1037,7 @@ const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, nego
 let ultimaVistaDisegnata = "";
 function disegna() {
   aggiornaTesta();
-  if (B && $("#azioni")) return;   // durante una battaglia la pagina sotto non si ridisegna (la classifica può aggiornarsi in qualsiasi momento)
+  if (Zone.attiva || B && $("#azioni")) return;   // durante una battaglia la pagina sotto non si ridisegna (la classifica può aggiornarsi in qualsiasi momento)
   const main = $("#vista");
   main.classList.remove("quieta");
   // nov 2026: se si ridisegna la stessa sezione (dopo un acquisto, un riscatto, una scelta) resto nello stesso punto,
@@ -2245,6 +2246,8 @@ function htmlPrimaPartita() {
 }
 function tessereGioca() {
   const t = [], soc = socialeAttivo(), ingr = n => `Ingresso ${n} monete`;
+  // 28 dic 2026: la nuova battaglia, in prova contro il computer
+  { const z = S.zone || {}; t.push({ g: "nuova", id: "zone", ico: "🔷", nome: "Battaglia a zone", desc: "3 zone, 6 turni, mazzo da 12: ogni carta ha la sua abilità", stato: z.v || z.s ? `${z.pt || 0} punti zona` : "Provala", vista: "modo-zone" }); }
   // per iniziare
   const p = prossimaTappa(), sc = scrigniPronti();
   t.push({ g: "inizia", id: "storia", ico: "📖", nome: "Storia", desc: "Il racconto a capitoli: batti i nemici tappa dopo tappa", stato: p ? `Capitolo ${p.k + 1} di ${STORIA.length}` : "Completata!", n: sc, vista: "modo-storia" });
@@ -2277,7 +2280,7 @@ function tessereGioca() {
 }
 function vistaSfida() {
   const t = tessereGioca();
-  const GR = [["inizia", "Storia e allenamento"], ["corse", "Avventure", "Si paga l'ingresso e il premio dipende da quanto vai avanti. Le tue carte qui non contano."], ["eventi", "Eventi"], ["amici", "Con gli amici"]];
+  const GR = [["nuova", "Nuova battaglia, in prova"], ["inizia", "Storia e allenamento"], ["corse", "Avventure", "Si paga l'ingresso e il premio dipende da quanto vai avanti. Le tue carte qui non contano."], ["eventi", "Eventi"], ["amici", "Con gli amici"]];
   // nov 2026: ogni tessera ha lo sfondo della copertina della sua modalità
   const colSett = (SERIE[Settimana.serie()] || {}).colore;
   const tessera = x => `<button class="tessera tema-${x.id}${x.chiusa ? " chiusa" : ""}" data-fx="spinta" ${x.azione ? `data-azione="${x.azione}"` : `data-vista="${x.vista}"`} data-tessera="${x.id}"${x.id === "settimana" && colSett ? ` style="--c:${colSett}"` : ""}>
@@ -2297,7 +2300,7 @@ const stelline = (n, seme = 3) => { let s = seme; const r = () => (s = (s * 1680
   return Array.from({ length: n }, () => `<i style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 70).toFixed(1)}%;--d:${(r() * 3).toFixed(2)}s;--s:${(1 + r() * 2).toFixed(1)}px"></i>`).join(""); };
 // 28 dic 2026: dietro a ogni modalità c'è uno dei posti veri del gioco (le stesse immagini dei campi), con il suo colore.
 // valori: immagine, punto da inquadrare, giro della tinta in gradi
-const LUOGO_MODO = { storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0], notte: ["notte", "50% 0", 0], scalata: ["pioggia", "82% 0", 60],
+const LUOGO_MODO = { zone: ["stadio", "50% 20%", 200], storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0], notte: ["notte", "50% 0", 0], scalata: ["pioggia", "82% 0", 60],
   settimana: ["tempio", "50% 0", 0], boss: ["lava", "50% 20%", 0], bossgiorno: ["notte", "20% 10%", 85], enigma: ["camera", "50% 60%", 70], vivo: ["stadio", "50% 20%", 95], amici: ["lobby", "50% 45%", 0] };
 function decoroModo(id) {
   const [img, dove, giro] = LUOGO_MODO[id] || LUOGO_MODO.storia; let boss = "";
@@ -2371,11 +2374,12 @@ function copertinaPer(id) {
   if (id === "bossgiorno" && !BossGiorno.sbloccato()) return Object.assign(base, { entra: { testo: "🔒 Si sblocca finendo la storia", no: true } });
   if (id === "settimana") { const se = SERIE[Settimana.serie()]; Object.assign(base, { colore: se ? se.colore : "" }); }
   if (id === "amici") return Object.assign(base, { entra: { testo: "Scegli chi sfidare", azione: "vai-amici" } });
-  if (modoDentro[id]) return null;
+  if (id === "zone" || modoDentro[id]) return null;
   return Object.assign(base, { entra: { testo: "Entra", azione: "modo-dentro" } });
 }
 // la pagina di una modalità: titolo, cosa si fa, e il pannello di sempre (con regole, premi e tasto per giocare)
 function vistaModo(id) {
+  if (id === "zone") return Zone.html();
   const cop = copertinaPer(id);
   if (cop) return htmlCopertinaModo(id, cop);
   const serveSquadra = ["computer", "settimana", "boss", "bossgiorno", "vivo"].includes(id);
@@ -4944,6 +4948,7 @@ $("#modale-chiudi").addEventListener("click", chiudiModale);
 window.addEventListener("hashchange", () => {
   if (!$("#accesso").hidden) return;
   const h = location.hash.slice(1); if (h === vista) return;
+  if (Zone.attiva && $("#modale").hidden) { try { history.pushState(null, "", "#" + vista); } catch (e) {} Zone.menu(); return; }   // Indietro durante una partita: chiede conferma
   const rimetti = () => { try { history.pushState(null, "", "#" + vista); } catch (e) {} };
   if ($(".scheda-veloce")) { chiudiSchedaCarta(); rimetti(); return; }
   if (!$("#apertura").hidden) { const sk = $('[data-azione="riepilogo-bustina"]'); if (sk && !sk.hidden) mostraRiepilogoBustina(); rimetti(); return; }
@@ -5170,7 +5175,7 @@ async function controllaAggiornamento() {
     return m ? m[1] : null;
   } catch (e) { return null; }
 }
-function occupato() { return !!B || !$("#apertura").hidden || ($("#modale") && !$("#modale").hidden && $("#modale").dataset.bloccata === "1"); }
+function occupato() { return !!B || Zone.attiva || !$("#apertura").hidden || ($("#modale") && !$("#modale").hidden && $("#modale").dataset.bloccata === "1"); }
 async function applicaAggiornamento() {
   if (!versioneNuova) return;
   if (occupato()) { mostraBannerAggiornamento(); return; }

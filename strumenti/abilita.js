@@ -1,0 +1,12 @@
+// Da strumenti/abilita.txt a sorgente/zone-carte.js: costo, potenza e abilità di ogni carta, legati al suo id.
+//   node strumenti/abilita.js            (strumenti/ritocchi.json = correzioni di potenza trovate con le simulazioni)
+const fs = require("fs"), vm = require("vm"), path = require("path"), Q = path.join(__dirname, "..");
+const c = { console }; c.globalThis = c; vm.createContext(c); vm.runInContext(fs.readFileSync(Q + "/sorgente/carte.js", "utf8").replace(/if \(typeof module[^]*$/, "") + "\n;globalThis.X={CARTE,SERIE};", c);
+const { CARTE } = c.X, ORD = ["leggendaria", "epica", "rara", "comune", "jolly"], ZM = require("../sorgente/zone-motore.js");
+const leggi = (f, v) => { try { return fs.readFileSync(__dirname + "/" + f, "utf8").trim(); } catch (e) { return v; } };
+let rit = {}; try { rit = JSON.parse(fs.readFileSync(__dirname + "/ritocchi.json")); } catch (e) {}
+const temi = {}, out = {}; let serie = "", righe = [];
+const chiudi = () => { if (!serie) return; const l = CARTE.filter(x => x.serie === serie).sort((a, b) => ORD.indexOf(a.rarita) - ORD.indexOf(b.rarita)); if (l.length !== righe.length) throw new Error(`${serie}: ${l.length} carte ma ${righe.length} righe`); l.forEach((x, i) => { const m = righe[i].match(/^(\d)\/(\d+) (.+)$/); ZM.testo(m[3]); out[x.id] = [+m[1], Math.max(0, +m[2] + (rit[x.id] || 0)), m[3] === "N" ? "" : m[3]]; }); righe = []; };
+for (const r of fs.readFileSync(__dirname + "/abilita.txt", "utf8").split("\n")) { if (!r || r[0] === "#") continue; const m = r.match(/^== (\w+) \| (.+)$/); if (m) { chiudi(); serie = m[1]; temi[serie] = m[2]; } else righe.push(r); } chiudi();
+fs.writeFileSync(Q + "/sorgente/zone-carte.js", "// FATTO DA strumenti/abilita.js: non modificare a mano. id: [costo, potenza, abilità]\nconst ZONE_TEMI = " + JSON.stringify(temi) + ";\nconst ZONE_CARTE = {\n" + Object.entries(out).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n") + "\n};\n// quanto rende ogni carta nelle simulazioni (0 = nella media), per far scegliere bene il computer quando completa un mazzo\nconst ZONE_VALORI = " + leggi("valori.json", "{}") + ";\n// mazzi già fatti (strumenti/mazzi.js)\nconst ZONE_MAZZI = " + leggi("mazzi.json", "[]") + ";\nif (typeof module !== \"undefined\") module.exports = { ZONE_TEMI, ZONE_CARTE, ZONE_VALORI, ZONE_MAZZI };\n");
+console.log(Object.keys(out).length, "carte,", new Set(Object.values(out).map(v => v[2])).size, "abilità diverse");
