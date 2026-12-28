@@ -36,7 +36,7 @@ document.querySelectorAll("[data-ico]").forEach(el => { el.innerHTML = ico(el.da
 
 // Immagini delle ambientazioni: costruisci.py mette qui i nomi con l'impronta (es. "lava-largo" → "lava-largo.1a2b3c4d.webp")
 const Ambienti = (() => {
-  const NOMI = {"camera-alto": "camera-alto.8dcff211.webp", "camera-largo": "camera-largo.85e3ad6a.webp", "lava-alto": "lava-alto.5f10307e.webp", "lava-largo": "lava-largo.4a885405.webp", "lobby-alto": "lobby-alto.10eaeb40.webp", "lobby-largo": "lobby-largo.407d0523.webp", "lobby-sfoc": "lobby-sfoc.eca50556.webp", "notte-alto": "notte-alto.199bcebd.webp", "notte-largo": "notte-largo.25d76010.webp", "pioggia-alto": "pioggia-alto.95b0b67d.webp", "pioggia-largo": "pioggia-largo.adad4988.webp", "stadio-alto": "stadio-alto.f18f3218.webp", "stadio-largo": "stadio-largo.7c35b84e.webp", "tempio-alto": "tempio-alto.d18e261e.webp", "tempio-largo": "tempio-largo.d77cd515.webp"};
+  const NOMI = {"camera-alto": "camera-alto.b0e70d38.webp", "camera-largo": "camera-largo.feba9704.webp", "lava-alto": "lava-alto.5f10307e.webp", "lava-largo": "lava-largo.4a885405.webp", "lobby-alto": "lobby-alto.10eaeb40.webp", "lobby-largo": "lobby-largo.407d0523.webp", "lobby-sfoc": "lobby-sfoc.eca50556.webp", "notte-alto": "notte-alto.199bcebd.webp", "notte-largo": "notte-largo.25d76010.webp", "pioggia-alto": "pioggia-alto.95b0b67d.webp", "pioggia-largo": "pioggia-largo.adad4988.webp", "stadio-alto": "stadio-alto.f18f3218.webp", "stadio-largo": "stadio-largo.7c35b84e.webp", "tempio-alto": "tempio-alto.d18e261e.webp", "tempio-largo": "tempio-largo.d77cd515.webp"};
   const url = n => NOMI[n] ? "arene/" + NOMI[n] : "";
   const pronte = {};
   // scarica un'immagine una volta sola e la tiene pronta
