@@ -2,8 +2,9 @@
 //  BATTAGLIA A ZONE: il motore (28 dic 2026). Solo regole, niente grafica: gira uguale nel gioco e nelle simulazioni.
 //
 //  - Mazzo da 12, 3 zone, 6 turni, al massimo 4 carte per lato in ogni zona. Energia del turno = numero del turno.
-//  - Le carte si giocano coperte e si scoprono insieme: prima le Velocità, poi le Forza, poi le Difesa. A parità di tipo
-//    comincia chi sta vincendo (più zone, poi più potenza), e ognuno nell'ordine in cui le ha giocate.
+//  - Le carte si giocano coperte e si scoprono insieme: prima tutte quelle di chi ha l'iniziativa, poi quelle dell'altro,
+//    ognuno nell'ordine in cui le ha giocate. L'iniziativa (s.primo) si decide a inizio turno e si vede: ce l'ha chi sta
+//    vincendo (più zone, poi più potenza). Se siete pari resta a chi l'aveva; al primo turno si tira a sorte.
 //  - Vince chi ha più potenza in almeno 2 zone. Se è pari, conta la potenza totale.
 //
 //  LE ABILITÀ sono scritte in una piccola lingua (strumenti/abilita.txt → zone-carte.js), così il testo che si legge sulla
@@ -14,7 +15,7 @@
 //  Esempio: «S?neQui:+5>io» = Alla scoperta: se il nemico ha giocato qui in questo turno, +5 a questa carta.
 // ============================================================
 const ZM = (() => {
-  const POSTI = 4, TURNI = 6, MANO_MAX = 7, CARTE_MAZZO = 12, ORDINE_TIPI = { VEL: 0, FOR: 1, DIF: 2 };
+  const POSTI = 4, TURNI = 6, MANO_MAX = 7, CARTE_MAZZO = 12;
 
   // ---------- campi delle zone ----------
   const CAMPI_Z = {
@@ -130,7 +131,7 @@ const ZM = (() => {
   // dati[id] = { c: costo, p: potenza, a: "abilità", t: tipo }
   function nuovaCarta(s, dati, id, lato, bonus = 0) { const d = dati[id] || { c: 1, p: 1, a: "", t: "FOR" }; return { u: ++s.uid, id, l: lato, c: d.c, sc: 0, p: d.p + bonus, m: 0, a: d.a, t: d.t, z: -1, vis: false, turno: 0, mosso: 0, rientri: 0, k: 0, ab: true, spost: 0, usata: false }; }
   function crea({ dati, mazzi, seme = 1, campi, bonus = [[], []] }) {
-    const s = { rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, fine: null, dati, ev: null, ord: 0 };
+    const s = { rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, primo: 0, fine: null, dati, ev: null, ord: 0 };
     for (const l of [0, 1]) s.lati.push({ mazzo: mescola(s, mazzi[l].map((id, i) => nuovaCarta(s, dati, id, l, bonus[l][i] || 0))), mano: [], uccise: 0, scartate: 0, mosse: 0, rientrate: 0, giocate: [], alzata: false });
     const ids = campi || mescola(s, Object.keys(CAMPI_Z)).slice(0, 3); s.zone = ids.map(id => ({ id, aperta: false, c: [[], []], primi: [false, false] }));
     for (const l of [0, 1]) for (let i = 0; i < 3; i++) pesca(s, l);
@@ -271,7 +272,7 @@ const ZM = (() => {
   // ---------- turno ----------
   function inizioTurno(s) {
     s.turno++; s.prof = 0; if (s.turno <= 3) { const z = s.zone[s.turno - 1]; z.aperta = true; evento(s, { e: "zona", z: s.turno - 1 }); if (CAMPI_Z[z.id].pedine) for (const l of [0, 1]) pedina(s, s.turno - 1, l, CAMPI_Z[z.id].pedine); }
-    for (const l of [0, 1]) { s.en[l] = Math.max(0, s.turno + s.enP[l]); s.enP[l] = 0; pesca(s, l); } ricalcola(s); evento(s, { e: "turno", n: s.turno });
+    for (const l of [0, 1]) { s.en[l] = Math.max(0, s.turno + s.enP[l]); s.enP[l] = 0; pesca(s, l); } ricalcola(s); const d = davanti(s); if (s.turno === 1) s.primo = Math.floor(caso(s) * 2); else if (d) s.primo = d > 0 ? 0 : 1; evento(s, { e: "turno", n: s.turno, primo: s.primo });
   }
   const costoQui = (s, c, zi) => costo(c) + tutte(s, 1 - c.l).filter(x => x.z === zi && continui(s, x).some(a => a.op === "caro")).length;
   // si può giocare la carta c nella zona zi? (occupate = carte già messe lì in questo turno e non ancora nello stato)
@@ -282,12 +283,11 @@ const ZM = (() => {
   function mobile(s, c) { if (!c.vis || c.ped || c.turno === s.turno) return false; if (haP(c, "mobS")) return c.spostT !== s.turno; return c.spost < 1 && (haP(c, "mob") || !!campo(s.zone[c.z]).mobili); }
   // mosse[l] = [{ u, z }] carte da giocare, nell'ordine; { u, z, sposta: true } carte già in campo da spostare
   function risolvi(s, mosse) {
-    s.prof = 0; const prima = davanti(s), nuove = [];
+    s.prof = 0; const nuove = [], primo = s.primo;
     for (const l of [0, 1]) for (const m of mosse[l] || []) if (!m.sposta) { const L = s.lati[l], c = L.mano.find(x => x.u === m.u); if (!c || lecita(s, c, m.z)) continue; const k = costoQui(s, c, m.z); if (k > s.en[l]) continue; const z = s.zone[m.z]; if (campo(z).una && z.c[l].some(x => x.turno === s.turno && !x.ped && !x.vis)) continue; s.en[l] -= k; L.mano.splice(L.mano.indexOf(c), 1); c.z = m.z; c.vis = false; c.turno = s.turno; c.ord = ++s.ord; c.mosso = 0; c.spost = 0; z.c[l].push(c); nuove.push(c); }
     evento(s, { e: "coperte" });
-    for (const l of prima >= 0 ? [0, 1] : [1, 0]) for (const m of mosse[l] || []) if (m.sposta) { const c = tutte(s, l).find(x => x.u === m.u); if (c && mobile(s, c) && posto(s, m.z, l)) { c.spost++; c.spostT = s.turno; sposta(s, c, m.z); } }
-    const primo = prima > 0 ? 0 : prima < 0 ? 1 : Math.floor(caso(s) * 2);
-    nuove.sort((a, b) => ORDINE_TIPI[a.t] - ORDINE_TIPI[b.t] || (a.l === b.l ? a.ord - b.ord : a.l === primo ? -1 : 1));
+    for (const l of [primo, 1 - primo]) for (const m of mosse[l] || []) if (m.sposta) { const c = tutte(s, l).find(x => x.u === m.u); if (c && mobile(s, c) && posto(s, m.z, l)) { c.spost++; c.spostT = s.turno; sposta(s, c, m.z); } }
+    nuove.sort((a, b) => a.l === b.l ? a.ord - b.ord : a.l === primo ? -1 : 1);
     for (const c of nuove) if (c.z >= 0 && s.zone[c.z].c[c.l].includes(c)) scopri(s, c);
     fineDelTurno(s); return s;
   }

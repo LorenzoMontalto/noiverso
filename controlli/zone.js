@@ -17,8 +17,9 @@ function partita(giri, campi = ["rovine", "rovine", "rovine"]) {
 const T = (s, z = 0) => [ZM.totale(s, z, 0), ZM.totale(s, z, 1)].join("-");
 prova("potenza semplice", T(partita([[[["b3", 0]], [["b5", 0]]]])) === "3-5");
 prova("alla scoperta: distrugge la più forte", T(partita([[[], [["b5", 0], ["b2", 0]]], [[[k("S:kill>neForte"), 0]], []]])) === "1-2");
-prova("ordine: la Velocità si gira prima, quindi non trova niente da colpire", T(partita([[[[k("S:kill>neForte", 1, 1, "VEL"), 0]], [["b5", 0]]]])) === "1-5");
-prova("ordine: la Difesa si gira dopo e colpisce", T(partita([[[[k("S:kill>neForte", 1, 1, "DIF"), 0]], [["b5", 0]]]])) === "1-0");
+prova("iniziativa: chi sta perdendo si gira dopo e colpisce la carta appena giocata", T(partita([[[], [["b2", 1]]], [[[k("S:kill>neForte"), 0]], [["b5", 0]]]])) === "1-0");
+prova("iniziativa: chi sta vincendo si gira prima e non trova niente", T(partita([[[["b2", 1]], []], [[[k("S:kill>neForte"), 0]], [["b5", 0]]]])) === "1-5");
+prova("iniziativa: a pari resta a chi l'aveva", (() => { const s = partita([[[["b2", 1]], []], [[], [["b2", 1]]], [[], []]]); return s.primo === 0; })());
 prova("continuo: +1 alle altre", T(partita([[[["b2", 0], ["b3", 0]], []], [[[k("C:+1>altre", 2), 0]], []]])) === "9-0");
 prova("continuo: finisce se la carta viene distrutta", T(partita([[[["b2", 0], [k("C:+1>altre", 9), 0]], []], [[], [[k("S:kill>neForte"), 0]]]])) === "2-1");
 prova("scudo: la potenza non scende", T(partita([[[["b3", 0], [k("C:scudo>altre", 0), 0]], []], [[], [[k("S:-2>ne"), 0]]]])) === "1-1");
