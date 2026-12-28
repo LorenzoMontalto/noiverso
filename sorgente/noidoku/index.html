@@ -135,6 +135,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 <!-- ================= MOVIMENTO ================= -->
 <style>
+/* colpetto su iPhone */
+.tasto, .opz, #corvo-b button { position: relative; } .tic { display: none; position: absolute; inset: 0; z-index: 3; opacity: 0; } .ticchi .tic, .opz .tic { display: block; } .tic input { position: absolute; left: 50%; top: 50%; margin: 0; pointer-events: none; }
 /* volti vivi */
 .chiusi, .ko { opacity: 0; } .fel .occ, .viva.fel .occ, .sto .occ { opacity: 0; } .fel .chiusi, .viva.fel .chiusi, .sto .ko { opacity: 1; } .occ { transition: transform .07s; } .batte .occ { transform: scaleY(.07); } .pup { transition: transform .22s ease-out; } .sx .pup { transform: translateX(-2.2px); } .dx .pup { transform: translateX(2.2px); } .sto .lenti { transform: rotate(-9deg) translateY(4px); } .fel .lenti { transform: translateY(-2px); } .lenti { transition: transform .2s; } .viva { overflow: visible; transform-origin: 50% 100%; }
 /* schermate */
