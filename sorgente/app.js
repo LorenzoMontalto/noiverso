@@ -408,7 +408,7 @@ function aggiornaTesta() {
   else FX.contatore($("#monete"), S.monete);
   const fr = $("#framm-testa"); if (fr) { fr.hidden = !!S.admin || !S.profilo.nome; fr.querySelector("span").textContent = (Number(S.framm) || 0).toLocaleString("it-IT"); }
   const pb = $("#profilo-btn");
-  if (pb) { pb.hidden = !S.profilo.nome; pb.innerHTML = `${S.admin ? htmlAvatar(S.profilo.avatar) : Cosmetici.avatar(S.profilo.avatar, Cosmetici.stato().cornice)}${!S.admin && S.lv ? Livello.badge(Livello.info().liv, "testa") : ""}<span>${esc(S.profilo.nome || "")}</span>${S.admin ? `<em>Admin</em>` : ""}`; }
+  if (pb) { pb.hidden = !S.profilo.nome; pb.innerHTML = `<span class="pt-foto">${S.admin ? htmlAvatar(S.profilo.avatar) : Cosmetici.avatar(S.profilo.avatar, Cosmetici.stato().cornice)}${!S.admin && S.lv ? Livello.badge(Livello.info().liv, "testa") : ""}</span><span>${esc(S.profilo.nome || "")}</span>${S.admin ? `<em>Admin</em>` : ""}`; }
   // nov 2026: «Admin» non sta più nel menu (stringeva le 5 sezioni sul telefono): si apre dal profilo, e nel menu compare solo mentre ci sei
   const na = $('.nav [data-vista="admin"]'); if (na) { const h = !(S.admin && vista === "admin"); if (na.hidden !== h) { na.hidden = h; requestAnimationFrame(spostaIndicatore); } }
   Trofei.controlla();
@@ -467,7 +467,7 @@ function htmlCarta(c, opz = {}) {
   return `
   <div class="carta r-${rar}${salita ? " ascesa" : ""}${coperta ? " sconosciuta" : ""}${opz.piccola ? " piccola" : ""}${opz.mini ? " mini" : ""}${!coperta && (opz.olo ?? (opz.liv === undefined && haOlo(c.id))) ? " olo" : ""}${!coperta && c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? " ultra" : ""}" data-id="${c.id}" ${opz.click ? 'role="button" tabindex="0"' : ""}>
     <img src="${opz.piena ? imgCarta(c.id) : imgMini(c.id)}" alt="${coperta ? "Carta da scoprire" : esc(c.nome)}" loading="lazy" draggable="false">
-    ${coperta || typeof Cosmetici === "undefined" ? "" : Cosmetici.htmlTelaio(opz.cc !== undefined ? opz.cc : (opz.liv === undefined || opz.stelle !== undefined) && S.carte[c.id] && !S.admin ? Cosmetici.corniceCarta(c.id) : "")}
+    ${opz.mini ? "" : '<i class="tl-om" aria-hidden="true"></i>'}${(t => t || `<i class="tl tl-${coperta ? "vuota" : c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? "ultra" : rar}" aria-hidden="true"></i>`)(coperta || typeof Cosmetici === "undefined" ? "" : Cosmetici.htmlTelaio(opz.cc !== undefined ? opz.cc : (opz.liv === undefined || opz.stelle !== undefined) && S.carte[c.id] && !S.admin ? Cosmetici.corniceCarta(c.id) : ""))}
     ${coperta ? `<div class="punto-domanda">?</div>${opz.mini ? "" : `
     <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span></div>
     <div class="carta-piede"><div class="carta-sotto"><span class="ruolo-tag">${esc(RUOLI[c.ruolo].nome)}</span> ${opz.piccola ? "" : `<span class="ruolo-cosa">${esc(RUOLI[c.ruolo].cosa)}</span>`}</div></div>`}` : opz.mini ? "" : `
@@ -1122,7 +1122,7 @@ function apriComeSiGioca() {
     ${gruppo("Progressi e classifica", [
       ["Classifica", "Si fanno punti solo con le sfide dal vivo: +3 per ogni vittoria, 0 per le sconfitte. I punti del mese danno un grado, da Bronzo a Leggenda: a fine stagione riscuoti il premio del più alto."],
       ["Pass", "Le sfide del pass (3 al giorno, 4 alla settimana) danno tanta esperienza; battaglie e bustine ne danno un po'. Ogni livello del pass sblocca un premio."],
-      ["Livello giocatore", "Sale con tutto quello che fai fino al 100. Ogni livello ha un premio, alcuni anche un titolo o un cosmetico."],
+      ["Livello giocatore", "Sale con tutto quello che fai e non finisce mai. Ogni livello ha un premio, alcuni anche un titolo o un cosmetico."],
       ["Trofei e titoli", "Nell'Album, scheda Trofei: ognuno dà monete e un titolo da mostrare sotto il tuo nome."],
     ])}
     <div class="azioni centro"><button class="btn piccolo" data-fx="salto" data-azione="rifai-tutorial">Rifai il tutorial</button>${S.admin ? "" : `<button class="btn piccolo" data-azione="novita-rivedi">Le novità</button>`}</div>
@@ -1133,7 +1133,7 @@ function apriComeSiGioca() {
 // ---------- BUSTINE ----------
 function htmlBustina(t, spenta) {
   const T = TIPI_BUSTINA[t];
-  return `<div class="bustina-3d b-${t}${spenta ? " spenta" : ""}" style="--c:${T.colore || "var(--neon)"}" data-inclina><div class="bustina-faccia">${T.simbolo ? `<i class="bustina-simbolo">${T.simbolo}</i>` : ""}<span>NOI<br>VERSO</span><small>${T.carte} carte</small></div></div>`;
+  return `<div class="bustina-3d b-${t}${spenta ? " spenta" : ""}" style="--c:${T.colore || "var(--neon)"}" data-inclina><div class="bustina-faccia"><svg class="bst" aria-hidden="true"><use href="#bst"/></svg><i class="bustina-simbolo${/^[A-Z]{3}$/.test(T.simbolo || "") ? " sigla" : ""}">${T.simbolo || "N"}</i><span>NOIVERSO</span><small>${T.carte} carte</small></div></div>`;
 }
 function vistaBustine() {
   const disponibili = ORDINE_BUSTINE.filter(t => S.inventario[t] > 0);
@@ -1548,6 +1548,7 @@ function mostraApertura(esiti, tipo, livelloSu, graffito) {
     const ov = $("#apertura");
     ov.hidden = false;
     ov.innerHTML = `
+      <div class="ap-sfondo" aria-hidden="true" style="background-image:url(${Ambienti.url("camera-" + (innerWidth < innerHeight ? "alto" : "largo"))})"></div><div class="ap-tinta" aria-hidden="true"></div>
       <div class="apertura-tela" id="tela-bustina"></div>
       <div class="apertura-ui">
         <p class="suggerimento" id="sugg">Tocca la bustina per aprirla</p>
@@ -2281,7 +2282,7 @@ function vistaSfida() {
   const colSett = (SERIE[Settimana.serie()] || {}).colore;
   const tessera = x => `<button class="tessera tema-${x.id}${x.chiusa ? " chiusa" : ""}" data-fx="spinta" ${x.azione ? `data-azione="${x.azione}"` : `data-vista="${x.vista}"`} data-tessera="${x.id}"${x.id === "settimana" && colSett ? ` style="--c:${colSett}"` : ""}>
       <span class="cop-sfondo" aria-hidden="true">${decoroModo(x.id)}</span>
-      <span class="t-ico" aria-hidden="true">${x.ico}</span><span class="t-testo"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${x.stato ? `<em>${esc(x.stato)}</em>` : ""}</span>${x.n ? `<span class="badge">${x.n}</span>` : ""}</button>`;
+      <span class="t-ico" aria-hidden="true">${emblemaModo(x.id)}</span><span class="t-testo"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${x.stato ? `<em>${esc(x.stato)}</em>` : ""}</span>${x.n ? `<span class="badge">${x.n}</span>` : ""}</button>`;
   return `<section class="gioca">
     <div class="titolo-riga"><h2>Gioca</h2></div>
     ${htmlPrimaPartita()}
@@ -2294,31 +2295,27 @@ function vistaSfida() {
 const modoDentro = {};
 const stelline = (n, seme = 3) => { let s = seme; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   return Array.from({ length: n }, () => `<i style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 70).toFixed(1)}%;--d:${(r() * 3).toFixed(2)}s;--s:${(1 + r() * 2).toFixed(1)}px"></i>`).join(""); };
+// 28 dic 2026: dietro a ogni modalità c'è uno dei posti veri del gioco (le stesse immagini dei campi), con il suo colore.
+// valori: immagine, punto da inquadrare, giro della tinta in gradi
+const LUOGO_MODO = { storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0], notte: ["notte", "50% 0", 0], scalata: ["pioggia", "82% 0", 60],
+  settimana: ["tempio", "50% 0", 0], boss: ["lava", "50% 20%", 0], bossgiorno: ["notte", "20% 10%", 85], enigma: ["camera", "50% 60%", 70], vivo: ["stadio", "50% 20%", 95], amici: ["lobby", "50% 45%", 0] };
 function decoroModo(id) {
-  const sky = `<svg class="cop-sky" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice">${skyline().replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`;
-  switch (id) {
-    case "storia": return `<span class="cop-sole"></span><span class="cop-stelle">${stelline(26, 5)}</span>${sky}`;
-    case "leggenda": return `<span class="cop-corona"></span><span class="cop-stelle">${stelline(40, 17)}</span>${sky}`;
-    case "notte": return `<span class="cop-luna"></span><span class="cop-stelle">${stelline(60, 9)}</span>${sky}`;
-    case "computer": return `<span class="cop-griglia"></span><span class="cop-scan"></span>`;
-    case "arena": return `<span class="cop-fari"></span><span class="cop-archi"></span>`;
-    case "scalata": return `<span class="cop-nuvole"></span><span class="cop-torre"></span><span class="cop-stelle">${stelline(30, 13)}</span>`;
-    case "settimana": { const se = SERIE[Settimana.serie()]; return `<span class="cop-motivo">${se ? Array.from({ length: 18 }, () => `<b>${se.simbolo}</b>`).join("") : ""}</span>`; }
-    case "boss": { const b = Boss.stato; let img = ""; try { if (b && b.settimana) img = `<img class="cop-boss" src="${imgCarta(Boss.carta ? Boss.carta(b.settimana).id : "")}" alt="">`; } catch (e) {} return `${img}<span class="cop-crepe"></span>`; }
-    case "bossgiorno": { let img = ""; try { if (BossGiorno.sbloccato()) img = `<img class="cop-boss" src="${imgCarta(BossGiorno.oggi().id)}" alt="">`; } catch (e) {} return `${img}<span class="cop-nebbia"></span>`; }
-    case "vivo": return `<span class="cop-radar"><i></i><i></i><i></i></span>`;
-    case "enigma": return `<span class="cop-pezzi">${Array.from({ length: 14 }, () => "<b>🧩</b>").join("")}</span>`;
-    case "amici": return `<span class="cop-bolle">${stelline(14, 21)}</span>`;
-  }
-  return "";
+  const [img, dove, giro] = LUOGO_MODO[id] || LUOGO_MODO.storia; let boss = "";
+  try {
+    if (id === "boss") { const b = Boss.stato; if (b && b.settimana) boss = `<img class="cop-boss" src="${imgCarta(Boss.carta ? Boss.carta(b.settimana).id : "")}" alt="">`; }
+    if (id === "bossgiorno" && BossGiorno.sbloccato()) boss = `<img class="cop-boss" src="${imgCarta(BossGiorno.oggi().id)}" alt="">`;
+  } catch (e) {}
+  return `<span class="cop-foto" style="background-image:url(${Ambienti.url(img + "-largo")});background-position:${dove};${giro ? `filter:hue-rotate(${giro}deg)` : ""}"></span>${boss}<span class="cop-velo"></span>`;
 }
+// l'emblema di una modalità: icona al neon dentro un esagono
+const emblemaModo = id => `<span class="emblema">${ico(id)}</span>`;
 function htmlCopertinaModo(id, o) {
   const e = o.entra || {};
   const attr = e.vista ? `data-vista="${e.vista}"` : e.azione ? `data-azione="${e.azione}"` : "";
   return `<section class="cop-modo tema-${id}"${o.colore ? ` style="--c:${o.colore}"` : ""}>
     <div class="cop-sfondo" aria-hidden="true">${decoroModo(id)}</div>
-    <button class="cop-regole" data-azione="regole-modo" data-modo="${id}">📘 Come si gioca</button>
-    <div class="cop-centro"><span class="cop-ico" aria-hidden="true">${o.ico}</span><h2>${esc(o.titolo)}</h2>${o.sotto ? `<p>${esc(o.sotto)}</p>` : ""}${o.stato ? `<em>${esc(o.stato)}</em>` : ""}</div>
+    <button class="cop-regole" data-azione="regole-modo" data-modo="${id}">Come si gioca</button>
+    <div class="cop-centro"><span class="cop-ico" aria-hidden="true">${emblemaModo(id)}</span><h2>${esc(o.titolo)}</h2>${o.sotto ? `<p>${esc(o.sotto)}</p>` : ""}${o.stato ? `<em>${esc(o.stato)}</em>` : ""}</div>
     <div class="cop-piede"><button class="btn oro grande cop-entra" data-fx="spinta" ${attr} data-modo="${id}" ${e.no ? "disabled" : ""}>${esc(e.testo || "Entra")}</button>${e.nota ? `<small>${esc(e.nota)}</small>` : ""}</div>
   </section>`;
 }
@@ -2350,7 +2347,7 @@ function apriRegoleModo(id) {
       "Niente zaino e niente graffiti: conta solo come usi le carte. Il giorno cambia a mezzanotte (ora italiana)."],
     amici: ["Combatti contro la <b>squadra di un amico</b>, guidata dal computer: lui non deve essere online.", "Le sue carte hanno i livelli veri che ha lui.", "Se vinci gli rubi un punto in classifica."],
   }[id] || [];
-  apriModale(`<div class="modo-regole"><span class="codice-tag">${x.ico} ${esc(x.nome)}</span><h2>Come si gioca</h2><ol>${R.map(r => `<li>${r}</li>`).join("")}</ol>
+  apriModale(`<div class="modo-regole"><span class="codice-tag">${esc(x.nome)}</span><h2>Come si gioca</h2><ol>${R.map(r => `<li>${r}</li>`).join("")}</ol>
     <div class="azioni centro"><button class="btn" data-azione="chiudi">Ho capito</button></div></div>`);
 }
 function confermaArena() {
@@ -2383,7 +2380,7 @@ function vistaModo(id) {
   if (cop) return htmlCopertinaModo(id, cop);
   const serveSquadra = ["computer", "settimana", "boss", "bossgiorno", "vivo"].includes(id);
   const x = tessereGioca().find(t => t.id === id) || { ico: "", nome: "" };
-  const testa = `<div class="modo-testa"><span class="t-ico" aria-hidden="true">${x.ico}</span><div><h2>${esc(x.nome)}</h2>${x.desc ? `<p class="nota">${esc(x.desc)}</p>` : ""}</div><button class="cop-regole piatta" data-azione="regole-modo" data-modo="${id}">📘 Come si gioca</button></div>`;
+  const testa = `<div class="modo-testa"><span class="t-ico" aria-hidden="true">${emblemaModo(id)}</span><div><h2>${esc(x.nome)}</h2>${x.desc ? `<p class="nota">${esc(x.desc)}</p>` : ""}</div><button class="cop-regole piatta" data-azione="regole-modo" data-modo="${id}">Come si gioca</button></div>`;
   if (serveSquadra && !squadreProntePer().length) return `<section>${testa}</section>${avvisoSenzaSquadra()}`;
   let corpo = "";
   if (id === "computer") {

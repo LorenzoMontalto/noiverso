@@ -1446,10 +1446,10 @@ grant execute on function public.azzera_classifica() to authenticated;
 
 -- Livello giocatore (nov 2026) dai punti Fama del salvataggio: per arrivare al livello L servono 90·(L-1) + 5·(L-1)·(L-2) punti.
 -- Con n = L-1: 5n² + 85n ≤ punti  →  n = parte intera di (-85 + √(7225 + 20·punti)) / 10, fino al 100.
--- 29 nov 2026: dal 100 (57.420 punti) in su ogni livello costa 1070 punti, fino al 200.
+-- 29 nov 2026: dal 100 (57.420 punti) in su ogni livello costa 1070 punti. 28 dic 2026: senza limite.
 create or replace function public.livello_giocatore(d jsonb) returns integer
 language sql immutable as $$
-  select case when p >= 57420 then least(200, 100 + floor((p - 57420) / 1070)::int)
+  select case when p >= 57420 then least(1000000, 100 + floor((p - 57420) / 1070))::int
     else least(100, greatest(1, floor((-85 + sqrt(7225 + 20 * p)) / 10)::int + 1)) end
   from (select greatest(0, coalesce(case when d->'lv'->>'punti' ~ '^[0-9]+(\.[0-9]+)?$' then (d->'lv'->>'punti')::numeric end, 0)) as p) x
 $$;
@@ -2151,6 +2151,6 @@ grant execute on function public.chiave_foto() to authenticated;
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '3ae11aa662'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select '859e5e0aa1'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

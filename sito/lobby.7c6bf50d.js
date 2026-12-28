@@ -17,6 +17,17 @@ const ICONE = {
   eventi: '<path d="M5 6h14v13.500H5zM5 10h14M9 3.500V7M15 3.500V7"/><path d="M12 12l1 1.900 2.100.3-1.500 1.450.35 2.050L12 16.700l-1.950 1 .35-2.050-1.500-1.450 2.100-.3z"/>',
   amici: '<circle cx="9" cy="8.500" r="3.300"/><path d="M3 19.500c.4-3.800 2.700-5.800 6-5.800s5.600 2 6 5.800"/><path d="M15.500 5.600a3.200 3.200 0 0 1 0 6M17.500 14.200c2 .7 3.200 2.500 3.500 5.300"/>',
   storia: '<path d="M12 6.500C10 5 7.200 4.500 4 4.800v13.400c3.200-.3 6 .2 8 1.700 2-1.500 4.800-2 8-1.700V4.800c-3.200-.3-6 .2-8 1.700zM12 6.500v13.400"/>',
+  // modalità di gioco
+  leggenda: '<path d="M4 18.500 3 7.500l5 4L12 4l4 7.500 5-4-1 11z"/><path d="M4 21.500h16"/>',
+  computer: '<path d="M6 8h12a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 18 19H6a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 6 8zM12 8V4.500M2.500 12v3.500M21.500 12v3.500"/><circle cx="12" cy="3.500" r="1"/><path d="M8.500 12v1.500M15.500 12v1.500M9 16.300h6"/>',
+  arena: '<path d="M12 3l8 3v5.500c0 5-3.500 8-8 9.500-4.500-1.500-8-4.500-8-9.500V6z"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>',
+  notte: '<path d="M19.500 14.500A8 8 0 1 1 10 4.500a6.500 6.500 0 0 0 9.500 10z"/><path d="M17 4v3.400M15.300 5.700h3.400"/>',
+  scalata: '<path d="M3 20h18M6 20V14.500h4V10h4V5.500h4V20"/><path d="M16 2.500v3"/>',
+  settimana: '<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800 6.600 19.700l1.100-6.100L3.200 9.400l6.100-.8z"/>',
+  boss: '<path d="M6.500 9 4 3.500l5 2.300M17.500 9 20 3.500l-5 2.300"/><path d="M5.500 12c0-4 2.800-6.500 6.500-6.500s6.500 2.500 6.500 6.500c0 5-3 8.500-6.500 8.500S5.500 17 5.500 12z"/><path d="M8.500 11l2.500 1.300M15.500 11 13 12.300M9 16.500c2-1.300 4-1.300 6 0"/>',
+  bossgiorno: '<path d="M5 11.500C5 7 8 4 12 4s7 3 7 7.500c0 2.500-1 4-2.500 5V19h-9v-2.500C6 15.500 5 14 5 11.500z"/><circle cx="9.200" cy="11.500" r="1.600"/><circle cx="14.800" cy="11.500" r="1.600"/><path d="M10.500 19v-2M13.500 19v-2"/>',
+  enigma: '<path d="M4.500 8h4a2 2 0 1 1 3.600 0h4.400v4.200a2 2 0 1 1 0 3.600V20h-12z"/>',
+  vivo: '<circle cx="12" cy="12" r="2"/><path d="M8 16a5.600 5.600 0 0 1 0-8M16 8a5.600 5.600 0 0 1 0 8M5.200 18.800a9.600 9.600 0 0 1 0-13.600M18.800 5.200a9.600 9.600 0 0 1 0 13.600"/>',
   cambia: '<path d="M4 9h13l-3.500-3.500M20 15H7l3.500 3.500"/>', chiudi: '<path d="M6 6l12 12M18 6 6 18"/>', prec: '<path d="M15 5l-7 7 7 7"/>', succ: '<path d="M9 5l7 7-7 7"/>', admin: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>',
 };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONE[n] || ""}</svg>`;
@@ -25,7 +36,7 @@ document.querySelectorAll("[data-ico]").forEach(el => { el.innerHTML = ico(el.da
 
 // Immagini delle ambientazioni: costruisci.py mette qui i nomi con l'impronta (es. "lava-largo" → "lava-largo.1a2b3c4d.webp")
 const Ambienti = (() => {
-  const NOMI = {"lava-alto": "lava-alto.47da5716.webp", "lava-largo": "lava-largo.31ba3d82.webp", "lobby-alto": "lobby-alto.10eaeb40.webp", "lobby-largo": "lobby-largo.407d0523.webp", "lobby-sfoc": "lobby-sfoc.eca50556.webp", "notte-alto": "notte-alto.199bcebd.webp", "notte-largo": "notte-largo.25d76010.webp", "pioggia-alto": "pioggia-alto.95b0b67d.webp", "pioggia-largo": "pioggia-largo.adad4988.webp", "stadio-alto": "stadio-alto.475eb6eb.webp", "stadio-largo": "stadio-largo.c653910f.webp", "tempio-alto": "tempio-alto.8a945706.webp", "tempio-largo": "tempio-largo.5b00b529.webp"};
+  const NOMI = {"camera-alto": "camera-alto.8dcff211.webp", "camera-largo": "camera-largo.85e3ad6a.webp", "lava-alto": "lava-alto.5f10307e.webp", "lava-largo": "lava-largo.4a885405.webp", "lobby-alto": "lobby-alto.10eaeb40.webp", "lobby-largo": "lobby-largo.407d0523.webp", "lobby-sfoc": "lobby-sfoc.eca50556.webp", "notte-alto": "notte-alto.199bcebd.webp", "notte-largo": "notte-largo.25d76010.webp", "pioggia-alto": "pioggia-alto.95b0b67d.webp", "pioggia-largo": "pioggia-largo.adad4988.webp", "stadio-alto": "stadio-alto.f18f3218.webp", "stadio-largo": "stadio-largo.7c35b84e.webp", "tempio-alto": "tempio-alto.d18e261e.webp", "tempio-largo": "tempio-largo.d77cd515.webp"};
   const url = n => NOMI[n] ? "arene/" + NOMI[n] : "";
   const pronte = {};
   // scarica un'immagine una volta sola e la tiene pronta

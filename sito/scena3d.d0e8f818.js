@@ -68,62 +68,22 @@ const Scena3D = (() => {
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     const col = HEX_RARITA[c.rarita];
-    g.fillStyle = "#17121a"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#11142a"; g.fillRect(0, 0, W, H);
     const im = await caricaImg(`${imgCarta(c.id)}`);
     if (im) g.drawImage(im, 0, 0, W, H);
     // sfumatura per il testo
     const gr = g.createLinearGradient(0, H * .62, 0, H);
-    gr.addColorStop(0, "rgba(8,6,8,0)"); gr.addColorStop(.45, "rgba(8,6,8,.88)"); gr.addColorStop(1, "rgba(8,6,8,.96)");
+    gr.addColorStop(0, "rgba(7,8,20,0)"); gr.addColorStop(.45, "rgba(7,8,20,.86)"); gr.addColorStop(1, "rgba(7,8,20,.96)");
     g.fillStyle = gr; g.fillRect(0, H * .6, W, H * .4);
-    // cornice
-    g.lineWidth = 18; g.strokeStyle = col; g.strokeRect(9, 9, W - 18, H - 18);
-    if (c.rarita === "leggendaria") { g.lineWidth = 3; g.strokeStyle = "#fff3c4"; g.strokeRect(24, 24, W - 48, H - 48); }
-    if (ultra) {   // versione Ultra: cornice nera e oro con la scritta ULTRA
-      g.lineWidth = 18; g.strokeStyle = "#0b0a08"; g.strokeRect(9, 9, W - 18, H - 18);
-      const go = g.createLinearGradient(0, 0, W, H); go.addColorStop(0, "#fff3c4"); go.addColorStop(.5, "#c9a13a"); go.addColorStop(1, "#fff3c4");
-      g.lineWidth = 6; g.strokeStyle = go; g.strokeRect(20, 20, W - 40, H - 40); g.lineWidth = 2; g.strokeRect(30, 30, W - 60, H - 60);
-      // 29 nov 2026: la scritta ULTRA sta a sinistra, in verticale, sotto il tipo e attaccata al filo d'oro interno
-      // (in alto al centro la copriva la cornice), come nella carta dell'album
-      g.save(); g.fillStyle = "#0b0a08"; g.fillRect(23, 82, 36, 150); g.lineWidth = 2; g.strokeStyle = go; g.strokeRect(23, 82, 36, 150);
-      g.translate(41, 157); g.rotate(Math.PI / 2); g.fillStyle = go; g.font = '26px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ULTRA", 0, 1); g.restore();
-    }
-    // cornice della carta (cosmetico): sopra il bordo della rarità
-    const TELAI = { "cc-neon": ["#39f3ff", "#a8fbff"], "cc-ghiaccio": ["#bfeaff", "#ffffff"], "cc-sakura": ["#ff9ab8", "#ffe0ea"], "cc-oro": ["#c9a13a", "#fff3c4"],
-      "cc-fiamme": ["#ff4a1a", "#ffd24d"], "cc-galassia": ["#6a2aff", "#e0c8ff"], "cc-arcobaleno": ["#ff2e46", "#3fd8ff"], "cc-diamante": ["#9ad8ff", "#ffffff"], "cc-maestro": ["#f2c14e", "#ffffff"],
-      // nov 2026: cornici nuove del negozio (più di 2 colori = gradiente a più tappe)
-      "cc-legno": ["#6a3e1a", "#a06a35"], "cc-argento": ["#8a939d", "#ffffff", "#a7b0ba", "#ffffff", "#8a939d"], "cc-caramella": ["#ff2e46", "#ffffff"], "cc-pixel": ["#39f3ff", "#ff4ad8"],
-      "cc-smeraldo": ["#2ad87a", "#b8ffd8"], "cc-rubino": ["#ff2e56", "#ffc8d2"], "cc-zaffiro": ["#2a6aff", "#c8e0ff"], "cc-veleno": ["#5ad81a", "#d6ff5a"],
-      "cc-oceano": ["#0a3a8a", "#2a8adf", "#9ae4ff", "#2a8adf", "#0a3a8a"], "cc-notte": ["#0a0f2a", "#3a4a9a"], "cc-lava": ["#3a1006", "#ff5a1a", "#ffb02a", "#ff5a1a", "#3a1006"],
-      "cc-tempesta": ["#3fa8ff", "#e8f6ff"], "cc-ombra": ["#0a0410", "#7a3ac8", "#0a0410", "#4a1a7a"], "cc-aurora": ["#3affa0", "#2ad8ff", "#a84aff", "#ff6ad8", "#3affa0"], "cc-circuito": ["#0b2a4a", "#35d6ff", "#0b2a4a", "#9af0ff", "#0b2a4a"], "cc-ologramma": ["#35d6ff", "#ff2e9a", "#9b6bff", "#35d6ff"],
-      "cc-prisma": ["#ff2e46", "#f2c14e", "#5adc8c", "#39f3ff", "#8a6aff", "#ff6ad8"], "cc-reale": ["#5a1a8a", "#a85ae8", "#3a0a5a", "#a85ae8", "#5a1a8a"],
-      "cc-natale": ["#c8102e", "#ffffff", "#1a8a3a", "#ffffff", "#c8102e"] };
-    if (TELAI[cc]) {
-      const [c1, c2] = TELAI[cc], gt = g.createLinearGradient(0, 0, W, H);
-      if (cc === "cc-arcobaleno") ["#ff2e46", "#f2c14e", "#5adc8c", "#39f3ff", "#c9a4ff"].forEach((x, i, a) => gt.addColorStop(i / (a.length - 1), x));
-      else if (TELAI[cc].length > 2) TELAI[cc].forEach((x, i, a) => gt.addColorStop(i / (a.length - 1), x));
-      else { gt.addColorStop(0, c2); gt.addColorStop(.5, c1); gt.addColorStop(1, c2); }
-      g.save(); g.shadowColor = c1; g.shadowBlur = 18; g.lineWidth = cc === "cc-maestro" ? 22 : 16; g.strokeStyle = gt; g.strokeRect(10, 10, W - 20, H - 20); g.restore();
-      // ornamenti delle cornici nuove
-      g.save();
-      if (cc === "cc-caramella" || cc === "cc-pixel") { g.lineWidth = 16; g.strokeStyle = c2; g.setLineDash(cc === "cc-pixel" ? [12, 12] : [16, 16]); g.strokeRect(10, 10, W - 20, H - 20); }
-      if (cc === "cc-natale") { g.lineWidth = 16; g.strokeStyle = "#1a8a3a"; g.setLineDash([18, 18]); g.strokeRect(10, 10, W - 20, H - 20); g.setLineDash([]);
-        g.fillStyle = "#ffffff"; g.shadowColor = "#bfe8ff"; g.shadowBlur = 8; for (let k = 0; k < 26; k++) { g.beginPath(); g.arc((k * 97) % W, 30 + (k * 53) % (H - 60), 2 + k % 3, 0, 7); g.fill(); }
-        g.shadowBlur = 0; g.font = "44px sans-serif"; g.textAlign = "center"; g.fillText("🎄", W - 40, H - 30); g.fillText("🎀", W / 2, 46); g.textAlign = "left"; }
-      if (cc === "cc-legno") { g.fillStyle = "#efe6d6"; g.strokeStyle = "#5a4a3a"; g.lineWidth = 3; for (const [x, y] of [[26, 26], [W - 26, 26], [26, H - 26], [W - 26, H - 26]]) { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.stroke(); } }
-      if (cc === "cc-smeraldo" || cc === "cc-rubino" || cc === "cc-zaffiro") for (const x of [24, W - 24]) {
-        g.save(); g.translate(x, H / 2); g.rotate(Math.PI / 4); const gg = g.createLinearGradient(-16, -16, 16, 16); gg.addColorStop(0, "#ffffff"); gg.addColorStop(.25, c2); gg.addColorStop(.7, c1); gg.addColorStop(1, "#000");
-        g.shadowColor = c1; g.shadowBlur = 16; g.fillStyle = gg; g.fillRect(-15, -15, 30, 30); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = "#f2e2a0"; g.strokeRect(-15, -15, 30, 30); g.restore(); }
-      if (cc === "cc-veleno") { g.fillStyle = "#b6ff3a"; g.shadowColor = "#8aff3a"; g.shadowBlur = 10; for (const [x, h] of [[.16, 50], [.38, 74], [.6, 40], [.84, 62]]) { g.beginPath(); g.ellipse(W * x, 14, 11, h, 0, 0, Math.PI); g.fill(); } }
-      if (cc === "cc-notte") { g.fillStyle = "#ffffff"; g.shadowColor = "#c8d8ff"; g.shadowBlur = 8; for (const [x, y, r] of [[.12, .02, 3], [.7, .02, 2.5], [.97, .3, 3], [.03, .62, 2.5], [.55, .98, 3], [.4, .015, 2], [.97, .7, 2.5], [.03, .25, 2.5], [.2, .98, 2.5]]) { g.beginPath(); g.arc(W * x, H * y, r, 0, 7); g.fill(); } }
-      if (cc === "cc-tempesta") { g.fillStyle = "#ffffff"; g.shadowColor = "#3fa8ff"; g.shadowBlur = 14; g.font = 'bold 54px sans-serif'; g.fillText("ϟ", 20, 70); g.fillText("ϟ", W - 52, H - 26); }
-      if (cc === "cc-reale") { g.strokeStyle = "#f2c14e"; g.lineWidth = 4; g.shadowColor = "#f2c14e"; g.shadowBlur = 8; g.strokeRect(30, 30, W - 60, H - 60);
-        g.shadowBlur = 0; g.fillStyle = "#3a0a5a"; g.fillRect(W / 2 - 36, 6, 72, 46); g.strokeRect(W / 2 - 36, 6, 72, 46); g.fillStyle = "#f2c14e"; g.font = '40px sans-serif'; g.textAlign = "center"; g.fillText("♛", W / 2, 44); }
-      g.restore();
-      if (cc === "cc-maestro") {
-        g.save(); g.fillStyle = "#fff3c4"; g.font = '40px sans-serif'; g.shadowColor = "#f2c14e"; g.shadowBlur = 12;
-        for (const [x, y] of [[8, 46], [W - 46, 46], [8, H - 10], [W - 46, H - 10]]) g.fillText("★", x, y);
-        g.fillStyle = "#1a1206"; g.fillRect(W / 2 - 96, H - 34, 192, 30); g.fillStyle = gt; g.font = '22px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.fillText("MAESTRO", W / 2, H - 11); g.restore();
-      }
+    // cornice: lo stesso disegno dell'album (telaio.js), quella scelta dal giocatore oppure quella della rarità
+    const conTelaio = !!cc && Telai.ha(cc), chi = conTelaio ? cc : ultra ? "ultra" : Telai.ha(c.rarita) ? c.rarita : "comune";
+    const telaio = await Telai.immagine(chi), sx = W / 500, sy = H / 700;
+    if (telaio) g.drawImage(telaio, -20 * sx, -20 * sy, 540 * sx, 740 * sy);
+    if (cc === "cc-maestro") { g.save(); g.fillStyle = "#fff0b8"; g.fillRect(W / 2 - 84, H - 30, 168, 26); g.fillStyle = "#4a2c04"; g.font = '20px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.fillText("MAESTRO", W / 2, H - 10); g.restore(); }
+    if (ultra) {   // la scritta ULTRA sta a sinistra, in verticale, sotto il tipo, come nella carta dell'album
+      const go = g.createLinearGradient(0, 82, 0, 232); go.addColorStop(0, "#fff3c4"); go.addColorStop(.5, "#e8b84a"); go.addColorStop(1, "#fff3c4");
+      g.save(); g.fillStyle = "#0b0a08"; g.fillRect(21, 92, 36, 150); g.lineWidth = 2; g.strokeStyle = go; g.strokeRect(21, 92, 36, 150);
+      g.translate(39, 167); g.rotate(Math.PI / 2); g.fillStyle = go; g.font = '26px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ULTRA", 0, 1); g.restore();
     }
     // nome e ruolo
     g.font = '40px "Bungee", Impact, sans-serif';
@@ -151,80 +111,66 @@ const Scena3D = (() => {
     g.fillText(`${ruolo} · ${RARITA[c.rarita].nome.toUpperCase()}`, 36, H - 40);
     // stile e livello
     const cs = { FOR: "#ff7a45", VEL: "#3fd8ff", DIF: "#7ddc6a" }[c.stile];
-    g.fillStyle = "rgba(13,10,12,.85)"; g.fillRect(30, 30, 78, 38);
-    g.strokeStyle = cs; g.lineWidth = 3; g.strokeRect(30, 30, 78, 38);
-    g.fillStyle = cs; g.font = '700 24px "Barlow Semi Condensed", sans-serif'; g.fillText(c.stile, 46, 58);
+    const targa = (x, y, w, h, q = 10) => { g.beginPath(); g.moveTo(x + q, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - q); g.lineTo(x + w - q, y + h); g.lineTo(x, y + h); g.lineTo(x, y + q); g.closePath(); g.fill(); g.stroke(); };
+    g.strokeStyle = cs; g.lineWidth = 3; g.fillStyle = "rgba(7,8,20,.86)"; targa(44, 34, 78, 38);
+    g.fillStyle = cs; g.font = '700 24px "Barlow Semi Condensed", sans-serif'; g.fillText(c.stile, 60, 62);
     if (liv) {
       const testo = lode ? "30 e lode" : `Lv ${liv}`;
       g.font = '700 24px "Barlow Semi Condensed", sans-serif';
       const lw = g.measureText(testo).width + 28;
-      g.fillStyle = lode ? "rgba(242,193,78,.92)" : "rgba(13,10,12,.85)"; g.fillRect(W - 30 - lw, 30, lw, 38);
-      g.strokeStyle = lode ? "#fff3c4" : col; g.strokeRect(W - 30 - lw, 30, lw, 38);
-      g.fillStyle = lode ? "#1b1206" : "#f4ece8"; g.fillText(testo, W - 16 - lw, 58);
+      g.fillStyle = lode ? "rgba(242,193,78,.94)" : "rgba(7,8,20,.86)"; g.strokeStyle = lode ? "#fff3c4" : col; targa(W - 36 - lw, 34, lw, 38);
+      g.fillStyle = lode ? "#1b1206" : "#f4ece8"; g.fillText(testo, W - 22 - lw, 62);
     }
-    if (lode) { g.lineWidth = 6; g.strokeStyle = "#f2c14e"; g.shadowColor = "#f2c14e"; g.shadowBlur = 20; g.strokeRect(20, 20, W - 40, H - 40); g.shadowBlur = 0; }
+    if (lode) { g.save(); g.lineWidth = 4; g.strokeStyle = "#f2c14e"; g.shadowColor = "#f2c14e"; g.shadowBlur = 20; g.beginPath(); Telai.punti.forEach(([x, y], i) => { const px = W / 2 + (x * sx - W / 2) * .9, py = H / 2 + (y * sy - H / 2) * .93; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.stroke(); g.restore(); }
     if (olo) {   // olografica: riflesso arcobaleno in diagonale e cornice iridescente
       g.save(); g.globalCompositeOperation = "screen";
       // 29 nov 2026: con una cornice personalizzata il riflesso resta dentro e il bordo iridescente non si disegna
       // (lo copriva tutto), come nella carta dell'album
-      const conTelaio = !!TELAI[cc];
-      if (conTelaio) { g.beginPath(); g.rect(28, 28, W - 56, H - 56); g.clip(); }
+      g.beginPath(); g.rect(20, 20, W - 40, H - 40); g.clip();
       const iri = g.createLinearGradient(0, 0, W, H);
       ["rgba(255,80,120,.30)", "rgba(255,210,90,.26)", "rgba(90,255,170,.26)", "rgba(80,190,255,.30)", "rgba(200,110,255,.30)", "rgba(255,80,120,.26)"].forEach((col, i, a) => iri.addColorStop(i / (a.length - 1), col));
       g.fillStyle = iri; g.fillRect(0, 0, W, H);
       const lampo = g.createLinearGradient(W * .1, 0, W * .9, H);
       lampo.addColorStop(.38, "rgba(255,255,255,0)"); lampo.addColorStop(.5, "rgba(255,255,255,.35)"); lampo.addColorStop(.62, "rgba(255,255,255,0)");
       g.fillStyle = lampo; g.fillRect(0, 0, W, H); g.restore();
-      const bordo = g.createLinearGradient(0, 0, W, H);
-      ["#ff5078", "#ffd25a", "#5affaa", "#50beff", "#c86eff", "#ff5078"].forEach((col, i, a) => bordo.addColorStop(i / (a.length - 1), col));
-      if (!conTelaio) { g.lineWidth = 18; g.strokeStyle = bordo; g.strokeRect(9, 9, W - 18, H - 18); }
     }
     const tf = tieni(nuovaTexture(cv));
     return (cacheFronte[k] = tf);
   }
 
+  // retro della carta: esagoni, cerchi di luce e il logo
+  function dipingiRetro(g, W, H) {
+    const f = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * .62); f.addColorStop(0, "#3a1f6e"); f.addColorStop(.45, "#1a1642"); f.addColorStop(1, "#070812"); g.fillStyle = f; g.fillRect(0, 0, W, H);
+    g.lineWidth = 2; for (let r = 0; r < 17; r++) for (let q = 0; q < 9; q++) { const x = q * 66 + (r % 2 ? 33 : 0), y = r * 57 * .8, d = Math.hypot(x - W / 2, y - H / 2) / H; g.strokeStyle = `rgba(120, 150, 255, ${Math.max(.03, .3 - d * .5)})`; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g[k ? "lineTo" : "moveTo"](x + 27 * Math.cos(a), y + 27 * Math.sin(a)); } g.closePath(); g.stroke(); }
+    g.save(); g.translate(W / 2, H / 2); g.shadowBlur = 22;
+    for (const [r, c, w, da, a] of [[178, "#35d6ff", 5, .2, 2.7], [178, "#ff4c62", 5, 3.35, 5.9], [196, "#9b6bff", 2.5, 0, 6.3], [150, "rgba(255,255,255,.5)", 1.5, 0, 6.3]]) { g.shadowColor = g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, da, a); g.stroke(); }
+    g.shadowColor = "#ff2e46"; g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = '130px "Bungee", Impact, sans-serif'; g.fillText("NV", 0, 4); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = "#ff4c62"; g.strokeText("NV", 0, 4);
+    g.font = '26px "Bungee", Impact, sans-serif'; g.fillStyle = "#cfe0ff"; g.fillText("NOIVERSO", 0, 238); g.restore();
+  }
   let cacheRetro = null;
   function texRetro() {
     if (cacheRetro) return cacheRetro;
     const W = 512, H = 716, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
-    g.fillStyle = "#1b1218"; g.fillRect(0, 0, W, H);
-    g.save(); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 4);
-    for (let x = -900; x < 900; x += 36) { g.fillStyle = "#22161e"; g.fillRect(x, -900, 18, 1800); }
-    g.restore();
-    g.lineWidth = 16; g.strokeStyle = "#ff2e46"; g.strokeRect(8, 8, W - 16, H - 16);
-    g.shadowColor = "#ff2e46"; g.shadowBlur = 30;
-    g.fillStyle = "#ff2e46"; g.font = '130px "Bungee", Impact, sans-serif'; g.textAlign = "center";
-    g.fillText("NV", W / 2, H / 2 + 30);
-    g.shadowBlur = 0; g.font = '30px "Bungee", Impact, sans-serif'; g.fillStyle = "#f4ece8";
-    g.fillText("NOIVERSO", W / 2, H / 2 + 100);
-    cacheRetro = tieni(nuovaTexture(cv));
+    dipingiRetro(g, W, H); cacheRetro = tieni(nuovaTexture(cv)); const tx = cacheRetro;
+    font().then(() => Telai.immagine("retro")).then(im => { dipingiRetro(g, W, H); if (im) g.drawImage(im, -20 * W / 500, -20 * H / 700, 540 * W / 500, 740 * H / 700); tx.needsUpdate = true; });
     return cacheRetro;
   }
 
+  // la bustina: lo stesso disegno del negozio (telaio.js) con le scritte sopra
   function texBustina(tipo) {
-    const W = 512, H = 720, cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    const g = cv.getContext("2d");
-    const T = typeof TIPI_BUSTINA !== "undefined" ? TIPI_BUSTINA[tipo] : null;
-    const colori = { benvenuto: ["#ff2e46", "#3a0a14"], normale: ["#ff2e46", "#2a0c14"], epica: ["#b866ff", "#1e0c2e"], leggendaria: ["#f2c14e", "#2e2208"], ultra: ["#ffe9a8", "#0b0a08"] }[tipo] || (T && T.colore ? [T.colore, "#1c1018"] : ["#ff2e46", "#2a0c14"]);
-    const gr = g.createLinearGradient(0, 0, W, H);
-    gr.addColorStop(0, colori[1]); gr.addColorStop(.5, "#120c10"); gr.addColorStop(1, colori[1]);
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // riflesso "foil"
-    const f = g.createLinearGradient(0, H, W, 0);
-    f.addColorStop(.35, "rgba(255,255,255,0)"); f.addColorStop(.5, "rgba(255,255,255,.12)"); f.addColorStop(.65, "rgba(255,255,255,0)");
-    g.fillStyle = f; g.fillRect(0, 0, W, H);
-    g.strokeStyle = colori[0]; g.lineWidth = 10; g.strokeRect(14, 14, W - 28, H - 28);
-    for (let i = 0; i < 6; i++) { g.fillStyle = colori[0]; g.globalAlpha = .18; g.fillRect(0, 120 + i * 14, W, 4); }
-    g.globalAlpha = 1;
-    g.shadowColor = colori[0]; g.shadowBlur = 36; g.fillStyle = colori[0]; g.textAlign = "center";
-    g.font = '86px "Bungee", Impact, sans-serif'; g.fillText("NOI", W / 2, H / 2 - 40); g.fillText("VERSO", W / 2, H / 2 + 60);
-    g.shadowBlur = 0; g.fillStyle = "#f4ece8"; g.font = '600 34px "Barlow Semi Condensed", sans-serif';
-    const nomi = { benvenuto: "BENVENUTO · 5 CARTE", normale: "4 CARTE", epica: "EPICA · 4 CARTE", leggendaria: "LEGGENDARIA · 5 CARTE", ultra: "ULTRA · 5 CARTE" };
-    g.fillText(nomi[tipo] || (T ? `${T.nome.replace(/^Bustina\s*/, "").toUpperCase() || "BUSTINA"} · ${T.carte} CARTE` : "4 CARTE"), W / 2, H - 70);
-    return nuovaTexture(cv);
+    const W = 512, H = 716, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), B = typeof TIPI_BUSTINA !== "undefined" ? TIPI_BUSTINA[tipo] : null, c = (B && B.colore) || "#ff2e46", tx = nuovaTexture(cv);
+    Promise.all([font(), Telai.immBusta(c)]).then(([, im]) => {
+      g.clearRect(0, 0, W, H); if (im) g.drawImage(im, 0, 0, W, H);
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffffff"; g.shadowColor = c; g.shadowBlur = 26;
+      const sim = (B && B.simbolo) || "N"; g.font = `${sim.length > 2 ? 92 : 150}px "Bungee", Impact, sans-serif`; g.fillText(sim, W / 2, H * .378);
+      g.shadowBlur = 18; g.font = '66px "Bungee", Impact, sans-serif'; g.lineWidth = 10; g.strokeStyle = "#070918"; g.strokeText("NOIVERSO", W / 2, H * .695); g.fillText("NOIVERSO", W / 2, H * .695);
+      g.shadowBlur = 0; let q = 34; const t = `${((B && B.nome) || "Bustina").replace(/^Bustina\s*/, "").toUpperCase() || "BUSTINA"} · ${B ? B.carte : 4} CARTE`; do g.font = `700 ${q}px "Barlow Semi Condensed", sans-serif`; while (g.measureText(t).width > 320 && --q > 16); g.fillText(t, W / 2, H * .862);
+      tx.needsUpdate = true;
+    });
+    return tx;
   }
 
   function texTesto(testo, colore, dim = 64) {
@@ -252,11 +198,22 @@ const Scena3D = (() => {
     return texPuntino;
   }
 
+  // la sagoma della carta: ottagono con gli angoli tagliati come la cornice (telaio.js), spesso z
+  function geoCarta(w, h, z) {
+    const p = Telai.punti.map(([x, y]) => [x / 500, 1 - y / 700]), pos = [], nor = [], uv = [], idx = [], g = new T.BufferGeometry();
+    const faccia = seg => { const b = pos.length / 3; p.forEach(([u, v]) => { pos.push((u - .5) * w, (v - .5) * h, seg * z / 2); nor.push(0, 0, seg); uv.push(seg > 0 ? u : 1 - u, v); }); for (let i = 1; i < 7; i++) seg > 0 ? idx.push(b, b + i + 1, b + i) : idx.push(b, b + i, b + i + 1); };
+    p.forEach((a, i) => { const c = p[(i + 1) % 8], b = pos.length / 3, dx = (c[0] - a[0]) * w, dy = (c[1] - a[1]) * h, l = Math.hypot(dx, dy), n = [-dy / l, dx / l]; [[a, 1], [c, 1], [c, -1], [a, -1]].forEach(([q, s]) => { pos.push((q[0] - .5) * w, (q[1] - .5) * h, s * z / 2); nor.push(n[0], n[1], 0); uv.push(0, 0); }); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+    const nl = idx.length; faccia(1); faccia(-1);
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.addGroup(0, nl, 0); g.addGroup(nl, 18, 4); g.addGroup(nl + 18, 18, 5);
+    return g;
+  }
+
   function creaCarta(fronte, retro, rarita, w = 1, h = 1.4) {
     const bordo = new T.MeshStandardMaterial({ color: COL_RARITA[rarita], emissive: COL_RARITA[rarita], emissiveIntensity: .5, metalness: .6, roughness: .35 });
     const mF = new T.MeshStandardMaterial({ map: fronte, roughness: .45, metalness: .1, emissive: 0xffffff, emissiveMap: fronte, emissiveIntensity: .18 });
     const mR = new T.MeshStandardMaterial({ map: retro, roughness: .5, metalness: .1, emissive: 0xffffff, emissiveMap: retro, emissiveIntensity: .15 });
-    const mesh = new T.Mesh(new T.BoxGeometry(w, h, .035), [bordo, bordo, bordo, bordo, mF, mR]);
+    const mesh = new T.Mesh(geoCarta(w, h, .035), [bordo, bordo, bordo, bordo, mF, mR]);
     mesh.userData.materiali = [bordo, mF, mR];
     [bordo, mF, mR, mesh.geometry].forEach(tieni);   // le copie (cloni) usano gli stessi materiali
     return mesh;
@@ -765,12 +722,15 @@ const Scena3D = (() => {
       }
       if (this.px) { this.px.luce.aggiorna(dt); this.px.fumo.aggiorna(dt); }
       if (this.bagliore) { this.bagliore.aberr *= Math.pow(.004, dt); this.bagliore.lampo *= Math.pow(.0005, dt); if (this.bagliore.aberr < 1e-4) this.bagliore.aberr = 0; if (this.bagliore.lampo < .002) this.bagliore.lampo = 0; }
-      this.tween = this.tween.filter(tw => {
+      // 28 dic 2026: un'animazione può farne partire un'altra mentre gira. Prima quella nuova andava persa (l'effetto restava fermo sullo schermo)
+      const lista = this.tween; this.tween = [];
+      const vive = lista.filter(tw => {
         const t = Math.min(1, (ora - tw.inizio) / tw.durata);
         tw.fn(tw.ease(t), t);
         if (t >= 1) { tw.res(); return false; }
         return true;
       });
+      this.tween = vive.concat(this.tween);
       this.particelle = this.particelle.filter(pa => {
         pa.vita += dt * 1000;
         const arr = pa.pts.geometry.attributes.position.array;
@@ -6556,12 +6516,17 @@ const Scena3D = (() => {
   const VAL_RARITA = { comune: 0, rara: 1, epica: 2, leggendaria: 3, ultra: 4, jolly: 3.5 };
   const suono = (nome, ...a) => { try { if (typeof Suoni !== "undefined") Suoni[nome](...a); } catch (e) {} };
   class Apertura extends Base {
+    // 28 dic 2026, rifatta: la bustina è una busta metallica vera (gonfia, con i riflessi della stanza) sospesa in un tunnel.
+    // Toccandola si carica salendo di colore fino alla carta migliore, un laser la taglia e le carte escono in un vortice.
     constructor(contenitore, esiti, tipo, callback = {}) {
       super(contenitore);
       this.esiti = esiti;
       this.cb = callback;
       this.fase = "attesa";
-      const s = this.scena;
+      const s = this.scena, casa = contenitore.parentElement;
+      this.sfondo = casa && casa.querySelector(".ap-sfondo"); this.elTinta = casa && casa.querySelector(".ap-tinta");
+      this.attivaNuovi(true);
+      if (this.bagliore) this.bagliore.forza = .75;
       this.ambiente = new T.AmbientLight(0xffffff, .55); s.add(this.ambiente);
       const k = new T.PointLight(0xffffff, 1.3, 20); k.position.set(0, 2, 5); s.add(k); this.faro = k;
       this.luceRara = new T.PointLight(0xff2e46, 0, 10); this.luceRara.position.set(0, 0, 2); s.add(this.luceRara);
@@ -6571,40 +6536,35 @@ const Scena3D = (() => {
       this.rar = esiti.map(e => e.ultra ? "ultra" : PER_ID[e.id].rarita);
       this.mazzo = esiti.map((e, i) => i).sort((a, b) => VAL_RARITA[this.rar[a]] - VAL_RARITA[this.rar[b]] || a - b);
       this.migliore = this.rar[this.mazzo[this.n - 1]];
-      this.adattaCamera();
-      // bustina: corpo + striscia da strappare
-      const tex = texBustina(tipo);
-      const lato = new T.MeshStandardMaterial({ color: 0x2a1218, metalness: .7, roughness: .3 });
-      const fronte = new T.MeshStandardMaterial({ map: tex, metalness: .35, roughness: .3, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .25 });
-      this.fronte = fronte;
-      this.bustina = new T.Group();
-      const corpo = new T.Mesh(new T.BoxGeometry(1.6, 2.0, .16), [lato, lato, lato, lato, fronte, lato]);
-      const texS = tex.clone(); texS.needsUpdate = true;
-      texS.repeat.set(1, .1); texS.offset.set(0, .9);
-      const fS = new T.MeshStandardMaterial({ map: texS, metalness: .35, roughness: .3, emissive: 0xffffff, emissiveMap: texS, emissiveIntensity: .25 });
-      corpo.geometry.translate(0, -.1, 0);
-      const striscia = new T.Mesh(new T.BoxGeometry(1.6, .2, .16), [lato, lato, lato, lato, fS, lato]);
-      striscia.position.y = 1.0;
-      this.bustina.add(corpo, striscia);
-      this.bustina.position.y = this.yc;
-      this.striscia = striscia; this.corpo = corpo;
-      s.add(this.bustina);
-      this.alone = aloneSprite(tipo === "ultra" ? 0xffe9a8 : tipo === "leggendaria" ? 0xf2c14e : tipo === "epica" ? 0xb866ff : 0xff2e46, 4.5);
+      const B = typeof TIPI_BUSTINA !== "undefined" ? TIPI_BUSTINA[tipo] : null; this.colTipo = new T.Color((B && B.colore) || "#ff2e46").getHex();
+      this.adattaCamera(); this.tinta(this.colTipo, .3);
+      // ---- la busta: due facce gonfie, tagliate in due pezzi (corpo e striscia da strappare) ----
+      const tex = texBustina(tipo), env = this._riflessi();
+      this.fronte = new T.MeshStandardMaterial({ map: tex, metalness: .62, roughness: .3, envMap: env, envMapIntensity: 1.15, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .3, transparent: true, alphaTest: .4, side: T.DoubleSide });
+      this.bustina = new T.Group(); this.TAGLIO = .84;
+      const pezzo = (y0, y1) => { const g = new T.Group(); g.add(new T.Mesh(this._busta(y0, y1, 1), this.fronte), new T.Mesh(this._busta(y0, y1, -1), this.fronte)); return g; };
+      this.corpo = pezzo(-1.12, this.TAGLIO); this.striscia = pezzo(this.TAGLIO, 1.12); this.bustina.add(this.corpo, this.striscia);
+      this.bustina.position.y = this.yc; s.add(this.bustina);
+      this.alone = aloneSprite(this.colTipo, 4.5);
       this.alone.position.set(0, this.yc, -.5); this.alone.material.opacity = .35;
       s.add(this.alone);
       // velo nero per l'entrata speciale (sta tra il tavolo e la carta in primo piano)
       this.velo = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
       this.velo.position.z = 1.1; this.velo.renderOrder = 5; s.add(this.velo);
       this.carte = [];
-      this.aggiornatori.push(t => {
+      this.bustina.scale.setScalar(.01); this.anima(700, t => { if (this.fase === "attesa") this.bustina.scale.setScalar(Math.max(.01, t) * this.kB); }, easing.back);
+      let acc = 0;
+      this.aggiornatori.push((t, dt) => {
         if (this.fase === "attesa") {
-          this.bustina.rotation.y = Math.sin(t * 1.2) * .35;
-          this.bustina.rotation.x = Math.sin(t * .9) * .08;
-          this.bustina.position.y = this.yc + Math.sin(t * 1.6) * .08;
+          this.bustina.rotation.y = Math.sin(t * 1.1) * .5;
+          this.bustina.rotation.x = Math.sin(t * .9) * .1;
+          this.bustina.position.y = this.yc + Math.sin(t * 1.6) * .09;
         }
+        // pulviscolo di luce che arriva dal fondo del tunnel
+        if (this.px && this.fase !== "carica") for (acc += dt * 14 * qualitaFx(); acc >= 1; acc--) { const a = Math.random() * 6.283, d = casuale(1.2, 4.5); this.px.luce.emetti(V(Math.cos(a) * d, this.yc + Math.sin(a) * d, -3), V(Math.cos(a) * .25, Math.sin(a) * .25, casuale(1, 2.2)), { col: Math.random() < .5 ? this.colTipo : 0x9ad8ff, I: 1.5, vita: casuale(1.6, 2.6), dim: casuale(.02, .05), tipo: "brace" }); }
         if (this.fase !== "carica") this.alone.material.opacity = .25 + Math.sin(t * 2) * .08;
         this.carte.forEach((c, i) => {
-          if (c.userData.girata && !c.userData.occupata) c.position.y = c.userData.base.y + Math.sin(t * 1.8 + i) * .04;
+          if (c.userData.girata && !c.userData.occupata) { c.position.y = c.userData.base.y + Math.sin(t * 1.8 + i) * .04; c.rotation.y = Math.sin(t * 1.1 + i * 1.3) * .09; }
           if (c.userData.alone) { c.userData.alone.position.copy(c.position); c.userData.alone.position.z -= .1; c.userData.alone.material.opacity = .35 + Math.sin(t * 3 + i) * .15; }
         });
       });
@@ -6614,6 +6574,26 @@ const Scena3D = (() => {
       this.r.domElement.addEventListener("pointerdown", this._giu);
       this.r.domElement.addEventListener("pointerup", this._su);
       this.prepara();
+    }
+    // una faccia della busta tra y0 e y1: gonfia al centro, piatta e ondulata sui bordi saldati
+    _busta(y0, y1, verso) {
+      const w = 1.6, h = 2.24, nx = 22, ny = Math.max(4, Math.round((y1 - y0) / h * 34)), g = new T.PlaneGeometry(w, y1 - y0, nx, ny), p = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i) + (y0 + y1) / 2, u = x / (w / 2), v = y / (h / 2), sald = Math.abs(v) > .9 ? 1 : 0;
+        const gonfio = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 3.2)), .7) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v) / .92, 5)), .6);
+        const pieghe = (Math.sin(u * 7 + v * 3) * .012 + Math.sin(v * 13 - u * 5) * .008) * gonfio;
+        p.setXYZ(i, x * (1 - .035 * gonfio), y, verso * (gonfio * .17 + .004) + pieghe + sald * Math.sin(x * 62) * .012); uv.setXY(i, verso > 0 ? u / 2 + .5 : .5 - u / 2, v / 2 + .5);
+      }
+      if (verso < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } }
+      g.computeVertexNormals(); return g;
+    }
+    // i riflessi sul metallo: una piccola stanza di luci al neon
+    _riflessi() {
+      try {
+        const st = new T.Scene(), pm = new T.PMREMGenerator(this.r); st.background = new T.Color(0x0a0c1e);
+        for (const [x, y, z, w, h, c, I] of [[-4, 1, 1, .5, 6, 0x35d6ff, 9], [4, 0, 1, .5, 6, 0xff2e9a, 8], [0, 5, 2, 7, .6, 0xffffff, 10], [2, 1, 5, 1.2, 5, 0xffffff, 4], [-2.5, -1, 5, .5, 6, 0xc8b0ff, 6], [0, -5, 1, 7, .5, 0x9b6bff, 6]]) { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(I), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); st.add(m); }
+        const rt = pm.fromScene(st, .02); pm.dispose(); this._rtEnv = rt; return rt.texture;
+      } catch (e) { return null; }
     }
     adattaCamera() {
       const a = this.cam.aspect || 1;
@@ -6631,6 +6611,7 @@ const Scena3D = (() => {
       this.camBase = new T.Vector3(0, this.yc, d);
       this.guarda = new T.Vector3(0, this.yc, 0);
       this.fronteCarta = new T.Vector3(0, this.yc + .05, Math.min(1.9, d * .42));
+      this.kB = Math.max(1, Math.min(1.75, d * tan * a * 2 * .5 / 1.6, d * tan * 2 * .52 / 2.24));
       if (this.carte) this.carte.forEach(c => { c.userData.base = this.posizione(c.userData.i); if (c.userData.girata && !c.userData.occupata) c.position.copy(c.userData.base); });
     }
     posizione(i) {
@@ -6647,6 +6628,7 @@ const Scena3D = (() => {
         const c = PER_ID[e.id];
         const m = creaCarta(await texFronte(c, e.liv, e.lode, e.olo, e.ultra), texRetro(), c.rarita, 1.1, 1.54);
         m.rotation.y = Math.PI; m.visible = false;
+        const fr = m.material[4], re = m.material[5]; fr.roughness = re.roughness = .8; fr.metalness = re.metalness = 0; fr.emissiveIntensity = re.emissiveIntensity = .5;   // niente velo grigio dei riflessi sulla foto
         m.userData = { ...m.userData, i, rarita: c.rarita, girata: false, base: this.posizione(i) };
         const al = aloneSprite(e.ultra ? 0xffe9a8 : COL_RARITA[c.rarita], e.ultra ? 3.8 : c.rarita === "leggendaria" ? 3.2 : c.rarita === "epica" ? 2.6 : 2.0);
         al.visible = false; m.userData.alone = al;
@@ -6673,47 +6655,75 @@ const Scena3D = (() => {
       if (!this.pronta) { this._daAprire = true; return; }
       this.fase = "carica";
       this.cb.onApri && this.cb.onApri();
-      const b = this.bustina, liv = VAL_RARITA[this.migliore], col = new T.Color(COL_RARITA[this.migliore]);
-      // la bustina trema e si accende del colore della carta migliore: comune un attimo, Ultra a lungo
-      const dur = 700 + liv * 380;
+      const b = this.bustina, liv = VAL_RARITA[this.migliore], centro = new T.Vector3(0, this.yc, 0), kB = this.kB, P = this.px, q = qualitaFx();
+      // la bustina si carica: il colore sale un gradino alla volta (comune, rara, epica…) fino a quello della carta migliore
+      const scala = [...new Set(this.rar)].concat(["comune", "rara", "epica", "leggendaria"]).filter((r, i, a) => a.indexOf(r) === i && VAL_RARITA[r] <= liv).sort((a, c) => VAL_RARITA[a] - VAL_RARITA[c]);
+      if (scala[scala.length - 1] !== this.migliore) scala.push(this.migliore);
+      const dur = 560 + scala.length * 330, col = new T.Color(COL_RARITA[scala[0]]), emi = new T.Color(0xffffff);
       suono("carica", dur / (imp.velocita || 1), liv);
-      this.alone.material.color.copy(col);
-      this.luceRara.color.copy(col); this.luceRara.position.set(0, this.yc, 2);
-      const emi = this.fronte.emissive.clone();
+      this.luceRara.position.set(0, this.yc, 2); this.zoom(1.28, dur);
+      let passo = -1, acc = 0;
       await this.anima(dur, (t, raw) => {
-        const f = raw * raw * (.06 + liv * .035);
-        b.rotation.z = Math.sin(raw * (40 + liv * 12)) * f; b.position.x = Math.sin(raw * 47) * f * .6; b.rotation.y = 0; b.position.y = this.yc;
-        this.fronte.emissive.copy(emi).lerp(col, raw * .9); this.fronte.emissiveIntensity = .25 + raw * (.35 + liv * .15);
-        this.alone.material.opacity = .3 + raw * .6; const k = 1 + raw * (.15 + liv * .1); this.alone.scale.set(4.5 * k, 4.5 * k, 1);
-        this.luceRara.intensity = raw * (2 + liv * 1.5);
+        const k = Math.min(scala.length - 1, Math.floor(raw * scala.length));
+        if (k !== passo) {
+          passo = k; const c = COL_RARITA[scala[k]]; col.setHex(c); this.tinta(c, .35 + k * .12); this.alone.material.color.setHex(c); this.luceRara.color.setHex(c);
+          this.anello(centro, c, 1.7 + k * .45, 520); if (k) { this.nGuscio(centro, c, 1.3 + k * .3, 420); this._sfx(.003 * k, .05 * k); this.scossa = Math.max(this.scossa, .04 * k); }
+          if (k >= 2 && this.px) { const a = Math.random() * 6.28; for (let i = 0; i < k - 1; i++) { const g = a + i * 2.1, da = centro.clone().add(V(Math.cos(g) * 2.6, Math.sin(g) * 2.2, .3)); this._scarica(da, centro.clone().add(V(Math.cos(g) * .6, Math.sin(g) * .8, .25)), c); } }
+        }
+        const f = raw * raw * (.05 + liv * .028);
+        b.rotation.z = Math.sin(raw * (44 + liv * 12)) * f; b.position.x = Math.sin(raw * 47) * f * .5; b.rotation.y *= .86; b.rotation.x *= .86; b.position.y = this.yc; b.scale.setScalar(kB * (1 + raw * .12 + Math.sin(raw * 60) * .012 * raw));
+        this.fronte.emissive.copy(emi).lerp(col, raw * .55); this.fronte.emissiveIntensity = .3 + raw * .16;
+        this.alone.material.opacity = .3 + raw * .6; const z = 4.5 * (1 + raw * (.15 + liv * .1)); this.alone.scale.set(z, z, 1);
+        this.luceRara.intensity = raw * (.5 + liv * .28);
+        // energia risucchiata dentro la busta
+        if (P) for (acc += (1.2 + raw * 3.4) * q; acc >= 1; acc--) { const a = Math.random() * 6.283, d = casuale(1.8, 3), p = centro.clone().add(V(Math.cos(a) * d, Math.sin(a) * d, casuale(-.6, .8))); P.luce.emetti(p, centro.clone().sub(p).multiplyScalar(2.1), { col: col.getHex(), I: 2.2, vita: .46, dim: .05, tipo: "scintilla" }); }
       }, easing.lin);
-      if (liv >= 3) { this.scossa = .2 + (liv - 3) * .15; this.esplosione(new T.Vector3(0, this.yc, .3), COL_RARITA[this.migliore], 80, { velocita: 3.5, su: 1.3 }); }
       this.fase = "apertura";
+      // il laser taglia la striscia da sinistra a destra
       suono("strappo");
-      this.anima(400, t => { this.luceRara.intensity = (1 - t) * (2 + liv * 1.5); });
+      const yT = this.yc + this.TAGLIO * kB * 1.12, xL = .86 * kB * 1.12, cL = COL_RARITA[this.migliore], mL = matNastro(cL, 2.6, 1);
+      const gL = new T.BufferGeometry(), laser = new T.Mesh(gL, mL); laser.renderOrder = 7; this.scena.add(laser); b.rotation.set(0, 0, 0); b.position.x = 0;
+      await this.anima(liv >= 3 ? 420 : 300, (t, raw) => {
+        const x = lerp(-xL, xL, t), p = V(x, yT, .16); nastro([V(-xL - .5, yT, .16), V(lerp(-xL - .5, x, .5), yT, .16), p], () => .07, this.cam, gL); mL.uniforms.uT.value = raw;
+        if (P) { for (let i = 0; i < 5 * q; i++) { const v = V(casuale(-3, 1), casuale(-.5, 4), casuale(0, 2.5)); P.luce.emetti(p, v, { col: i % 2 ? 0xffffff : cL, I: 3, vita: casuale(.25, .6), dim: .045, tipo: "scintilla", g: 8, att: 1 }); } P.luce.emetti(p, V(0, 0, 0), { col: 0xffffff, I: 2.6, vita: .1, dim: .55, tipo: "bagliore" }); }
+      }, easing.inOut);
+      this.anima(160, t => { mL.uniforms.uI.value = 2.6 * (1 - t); }).then(() => this.scena.remove(laser));
+      // esplosione di luce: la striscia vola via, dalla busta esce una colonna di energia
+      const bocca = V(0, yT, .1), forza = .7 + liv * .16;
+      this.anello(bocca, cL, 2.6 + liv * .35, 700); this.anello(bocca, 0xffffff, 1.8, 420); this.nGuscio(bocca, cL, 1.6 + liv * .3, 560); this.scossa = .14 + liv * .06; this._sfx(.006 + liv * .003, .22 + liv * .07); this.zoom(1.05, 900);
+      this.raggiera(V(0, this.yc + .3, -.4), cL, 3 + liv * .35, 1500);
+      if (P) for (let i = 0; i < (50 + liv * 34) * q; i++) { const a = casuale(-.75, .75); P.luce.emetti(bocca.clone().add(V(casuale(-.6, .6) * kB, 0, 0)), V(Math.sin(a) * casuale(2, 7), Math.cos(a) * casuale(3, 9) * forza, casuale(-1, 2.5)), { col: i % 3 ? cL : 0xffffff, I: 2.6, vita: casuale(.4, 1.1), dim: casuale(.05, .13), tipo: i % 4 ? "scintilla" : "bagliore", g: 6, att: 1.1 }); }
+      this.anima(500, t => { this.luceRara.intensity = (1 - t) * (4 + liv * 2); });
       const st = this.striscia;
-      this.esplosione(new T.Vector3(0, this.yc + 1, .2), 0xffffff, 50, { velocita: 2.5, su: 1.5 });
-      this.anima(600, t => { st.position.set(t * 2.2, 1 + t * 1.8, t * .8); st.rotation.z = -t * 2.5; st.rotation.x = t; }, easing.out).then(() => { st.visible = false; });
-      await this.attendi(160);
-      // le carte escono e si impilano coperte nel mazzetto, in basso
+      this.anima(800, t => { st.position.set(t * 2.4, t * 2.2 - t * t * .8, t * 1.3); st.rotation.z = -t * 3.4; st.rotation.x = t * 3; }, easing.out).then(() => { st.visible = false; });
+      await this.attendi(170);
+      // le carte escono in un vortice e si impilano coperte nel mazzetto, in basso
       this.mazzo.forEach((i, k) => {
-        const c = this.carte[i], dove = this.posMazzo(this.n - 1 - k);   // la prima da scoprire sta in cima
-        c.visible = true; c.position.set(0, this.yc + .2, .05); c.scale.set(.85, .85, .85); c.userData.occupata = true;
+        const c = this.carte[i], dove = this.posMazzo(this.n - 1 - k), giro = (k % 2 ? 1 : -1) * (1.1 + (k % 3) * .25);   // la prima da scoprire sta in cima
+        c.visible = true; c.position.set(0, this.yc + .2, .05); c.scale.setScalar(.7); c.userData.occupata = true;
         setTimeout(() => {
           suono("esce");
-          this.anima(520, t => {
-            c.position.set(lerp(0, dove.x, t), lerp(this.yc + .2, dove.y, t) + Math.sin(t * Math.PI) * .9, lerp(.05, dove.z, t) + Math.sin(t * Math.PI) * .4);
-            const s = lerp(.85, 1, t); c.scale.set(s, s, s); c.rotation.z = (1 - t) * (k % 2 ? .5 : -.5) + (k % 2 ? .03 : -.03);
-          }, easing.out).then(() => { c.userData.occupata = false; });
-        }, k * 90);
+          this.anima(820, t => {
+            const u = Math.sin(t * Math.PI);
+            c.position.set(lerp(0, dove.x, t) + u * giro * .95, lerp(this.yc + .5, dove.y, t * t) + u * 1.25, lerp(.05, dove.z, t) + u * 1.1);
+            c.scale.setScalar(lerp(.7, 1, t)); c.rotation.set(u * .5, Math.PI + (1 - t) * giro * 3.1, (1 - t) * giro * .8 + (k % 2 ? .03 : -.03));
+            if (P && t < .85 && Math.random() < .7) P.luce.emetti(c.position, V(0, -.2, 0), { col: this.colTipo, I: 1.8, vita: .45, dim: .09, tipo: "bagliore" });
+          }, easing.inOut).then(() => { c.userData.occupata = false; if (P) this.anello(dove, this.colTipo, .9, 300); });
+        }, k * 100);
       });
-      this.anima(700, t => { b.position.y = this.yc - t * 3.5; b.rotation.x = t * .8; this.corpo.material.forEach && this.corpo.material.forEach(m => { m.transparent = true; m.opacity = 1 - t; }); }, easing.in)
+      this.anima(800, t => { b.position.y = this.yc - t * 3.8; b.rotation.x = t * 1.1; b.rotation.z = t * .5; this.corpo.children.forEach(m => { m.material.opacity = 1 - t * .6; }); }, easing.in)
         .then(() => { b.visible = false; });
-      await this.attendi(560 + this.n * 90);
-      this.alone.material.color.setHex(COL_RARITA[this.migliore]);
+      await this.attendi(860 + this.n * 100);
+      this.alone.material.color.setHex(COL_RARITA[this.migliore]); this.tinta(this.colTipo, .25); this.zoom(1, 1200);
       suono("mazzo");
       this.fase = "carte";
+      if (this.sfondo) this.sfondo.classList.add("scuro");   // la stanza si abbassa: adesso contano le carte
       this.cb.onPronte && this.cb.onPronte();
+    }
+    // una scarica elettrica breve tra due punti
+    _scarica(da, a, colore) {
+      const m = matNastro(colore, 2.4), g = new T.Mesh(nastro(spezzata(da, a, 5, .5), t => .07 * (1 - t * .3), this.cam), m); g.renderOrder = 7; this.scena.add(g);
+      return this.anima(230, (t, raw) => { m.uniforms.uI.value = 2.4 * (1 - raw) * (Math.random() < .3 ? .4 : 1); }, easing.lin).then(() => this.scena.remove(g));
     }
     // scopre la prossima carta del mazzetto
     async prossima() {
@@ -6737,12 +6747,15 @@ const Scena3D = (() => {
       this.luceRara.color.setHex(col); this.luceRara.position.set(0, this.yc, 2.5);
       this.anima(top ? 1100 : 600, t => { this.luceRara.intensity = Math.sin(t * Math.PI) * (r === "ultra" ? 10 : top ? 6 : r === "epica" ? 3.5 : 2); });
       suono("gira", r);
+      if (r !== "comune") this.raggiera(davanti, col, r === "rara" ? 1.7 : r === "epica" ? 2.5 : 3.6, veloce ? 600 : top ? 2300 : 1300);
+      this.tinta(col, top ? .75 : r === "epica" ? .5 : .28);
       await this.anima(veloce ? 320 : 480, t => {
         c.rotation.y = Math.PI * (1 - t); c.rotation.z = 0;
         c.position.z = davanti.z + Math.sin(t * Math.PI) * .4;
         const s = scala * (1 + Math.sin(t * Math.PI) * .1); c.scale.set(s, s, s);
       }, easing.back);
       c.rotation.y = 0; c.userData.girata = true;
+      this.anello(davanti, col, top ? 3 : r === "epica" ? 2.2 : 1.5, top ? 800 : 520); if (top) { this.anello(davanti, 0xffffff, 2, 520); this.nGuscio(davanti, col, 2.4, 700); this._sfx(.012, r === "ultra" ? .5 : .32); this.zoom(1.16, 260); } else if (r === "epica") { this._sfx(.006, .14); this.nGuscio(davanti, col, 1.5, 480); }
       const n = { comune: 20, rara: 40, epica: 70, leggendaria: 130, ultra: 220, jolly: 90 }[r];
       this.esplosione(davanti.clone().add(new T.Vector3(0, 0, .2)), col, n, { velocita: top ? 4 : 2.6, su: 1.2 });
       if (top) {
@@ -6756,6 +6769,7 @@ const Scena3D = (() => {
       const etichetta = e.ultra ? "" : e.olo ? "Olografica!" : e.nuova ? "Nuova!" : e.pot ? `+${e.pot} potenziatori` : e.extra ? `+${e.extra} monete` : "";
       if (etichetta) this.scritta(etichetta, e.olo ? "#c86eff" : e.nuova ? "#ff2e46" : "#f2c14e", davanti.clone().add(new T.Vector3(0, 1.05, .3)), .28, e.olo ? 2200 : 1500);
       if (e.olo) [0xff5078, 0xffd25a, 0x5affaa, 0x50beff, 0xc86eff].forEach((cc, k) => setTimeout(() => this.esplosione(davanti.clone().add(new T.Vector3(0, .2, .2)), cc, 40, { velocita: 3, su: 1.4 }), k * 140));
+      if (top) this.attendi(300).then(() => this.zoom(1, 900));
       this.velo.material.opacity > 0 && this.anima(500, t => { this.velo.material.opacity = (1 - t) * .82; this.ambiente.intensity = lerp(.1, .55, t); this.faro.intensity = lerp(.3, 1.3, t); });
       // un attimo per guardarla, poi va al suo posto
       await this.attendi(veloce ? 140 : top ? 1100 : 520);
@@ -6795,8 +6809,27 @@ const Scena3D = (() => {
       }, easing.lin).then(() => { this.scena.remove(sp); tex.dispose(); sp.material.dispose(); });
     }
     giraTutte() { this._tutte = true; this.prossima(); }
-    distruggi() { this.r.domElement.removeEventListener("pointerdown", this._giu); this.r.domElement.removeEventListener("pointerup", this._su); super.distruggi(); }
+    // ---- lo sfondo della stanza (CSS): zoom del tunnel e colore della luce ----
+    zoom(k, dur = 600) { const el = this.sfondo; if (el && !ridotto) { el.style.transition = `transform ${dur}ms cubic-bezier(.2,.8,.2,1)`; el.style.transform = `scale(${k})`; } }
+    tinta(col, forza = .5) { const el = this.elTinta; if (el) { el.style.setProperty("--c", "#" + new T.Color(col).getHexString()); el.style.opacity = forza; } }
+    // cerchio che si allarga rivolto verso chi guarda
+    anello(pos, colore, raggio = 2, dur = 600) {
+      const m = matAdditivo(VS_UV, FS_ANELLO, { uCol: { value: new T.Color(colore) }, uK: { value: 0 }, uI: { value: 2 } }), a = new T.Mesh(new T.PlaneGeometry(raggio * 2, raggio * 2), m);
+      a.position.copy(pos); a.position.z -= .05; a.renderOrder = 6; this.scena.add(a); return this.anima(dur, t => { m.uniforms.uK.value = t; }, easing.out).then(() => this.scena.remove(a));
+    }
+    // raggi di luce che girano dietro alla carta
+    raggiera(pos, colore, dim, dur) {
+      const m = matAdditivo(VS_UV, `uniform vec3 uCol; uniform float uT; uniform float uI; varying vec2 vUv;
+        void main(){ vec2 q = vUv - .5; float r = length(q) * 2.0, a = atan(q.y, q.x); float f = pow(.5 + .5 * sin(a * 9.0 + uT * 1.3), 5.0) + .7 * pow(.5 + .5 * sin(a * 14.0 - uT * 1.9), 7.0);
+          float s = smoothstep(1.0, .1, r); gl_FragColor = vec4(uCol * (f * s * s + exp(-r * r * 9.0) * .8) * uI, 0.0); }`, { uCol: { value: new T.Color(colore) }, uT: { value: 0 }, uI: { value: 0 } });
+      const a = new T.Mesh(new T.PlaneGeometry(dim * 2, dim * 2), m); a.position.copy(pos); a.position.z -= .3; a.renderOrder = 6; this.scena.add(a);
+      return this.anima(dur, (t, raw) => { m.uniforms.uT.value = raw * dur / 400; m.uniforms.uI.value = 1.5 * Math.min(1, raw * 8) * Math.min(1, (1 - raw) * 3); }, easing.lin).then(() => this.scena.remove(a));
+    }
+    distruggi() { if (this._rtEnv) this._rtEnv.dispose(); this.r.domElement.removeEventListener("pointerdown", this._giu); this.r.domElement.removeEventListener("pointerup", this._su); super.distruggi(); }
   }
 
+  // la stanza delle bustine usa gli stessi effetti della battaglia
+  for (const k of ["attivaNuovi", "_prendiLuce", "fermo", "_sfx", "_luce", "_nPunti", "nEsplosione", "nGuscio", "nFulmine"]) Apertura.prototype[k] = Arena.prototype[k];
+  Apertura.prototype.nOnda = () => Promise.resolve();   // le onde a terra qui non servono: ci sono gli anelli
   return { get disponibile() { return disponibile; }, Arena, Apertura, texFronte, imposta(o) { Object.assign(imp, o); }, get impostazioni() { return { ...imp }; }, _mosse: MOSSE_FX, _mosseNuove: MOSSE_NUOVE, svuotaCache() { for (const k in cacheFronte) { cacheFronte[k].dispose(); delete cacheFronte[k]; } } };
 })();

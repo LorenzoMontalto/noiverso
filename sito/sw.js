@@ -1,9 +1,9 @@
 // Service worker di Noiverso: fa partire il gioco in fretta e tiene in memoria codice e immagini.
 // La pagina principale arriva sempre dalla rete (così gli aggiornamenti arrivano subito);
 // i file con il codice hanno nel nome un'impronta, quindi una volta scaricati non cambiano più.
-const VERSIONE = "b10da81f";
+const VERSIONE = "21ea3ef5";
 const CACHE = "noiverso-" + VERSIONE;
-const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.1bd50870.js", "motore.f4ea1853.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.a5b90e15.js", "mappe.c5ee2638.js", "storia.1daaae0c.js", "leggenda.c07dd80b.js", "tutorial.857cde5d.js", "missioni.8ab41631.js", "sociale.df617be0.js", "collezione.c041f185.js", "graffiti.533ff509.js", "zaino.ba1e8b12.js", "online.d6b0d3ac.js", "reazioni.4a0e6db8.js", "eventi.896b1e10.js", "progressi.f149e498.js", "extra.231130e8.js", "lobby.bc341ff4.js", "stagioni.3f26c2ac.js", "notte.a4bbb3c7.js", "scalata.19826e99.js", "giorno.0f249344.js", "minigiochi.f609bd35.js", "chat.bed96f6b.js", "app.815970de.js", "supabase-ponte.3aa8eb27.js", "immagini.4049f28f.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
+const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.1bd50870.js", "motore.f4ea1853.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.d0e8f818.js", "mappe.c5ee2638.js", "storia.1daaae0c.js", "leggenda.c07dd80b.js", "tutorial.857cde5d.js", "missioni.8ab41631.js", "sociale.df617be0.js", "collezione.c041f185.js", "graffiti.533ff509.js", "zaino.ba1e8b12.js", "online.d6b0d3ac.js", "reazioni.4a0e6db8.js", "eventi.896b1e10.js", "progressi.0ca114b7.js", "extra.896a3dc9.js", "telaio.805ae76e.js", "lobby.7c6bf50d.js", "stagioni.3f26c2ac.js", "notte.a4bbb3c7.js", "scalata.19826e99.js", "giorno.0f249344.js", "minigiochi.f609bd35.js", "chat.bed96f6b.js", "app.e1b1dc61.js", "supabase-ponte.3aa8eb27.js", "immagini.4049f28f.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));

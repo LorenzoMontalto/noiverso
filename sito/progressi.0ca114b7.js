@@ -2,14 +2,16 @@
 //  PROGRESSI (nov 2026)
 //  - Livello giocatore: un livello dell'account, separato dal pass, con punti suoi (punti Fama ✦).
 //    Si guadagnano un po' con tutto: battaglie, storia, carte nuove, potenziamenti, missioni, trofei.
-//    200 livelli (erano 100 fino al 29 nov 2026); ogni livello dà monete, ogni 5 una bustina epica, ogni 10 una leggendaria
-//    e un titolo, ogni 25 una Bustina Ultra.
+//    28 dic 2026: i livelli non finiscono mai. Ogni livello dà monete, ogni 5 una bustina epica, ogni 10 una leggendaria
+//    (fino al 200 anche un titolo), ogni 25 una Bustina Ultra. Le monete crescono fino al 100, poi restano uguali.
+//    Nel salvataggio ci sono solo DUE numeri (punti e ultimo livello riscosso), quindi al livello 5.000 pesa come al 5:
+//    prima c'era l'elenco di tutti i livelli riscossi, che si allungava a ogni livello.
 //  - Sfide del pass: 3 sfide al giorno e 4 alla settimana che danno tanti XP del pass.
 //    Da nov 2026 battaglie, bustine e missioni danno solo un quinto degli XP di prima: il pass sale soprattutto con le sfide.
 // ============================================================
 
 const Livello = (() => {
-  const MAX = 200;
+  const FISSO = 100;   // da qui in su costo e premi non salgono più
   // nov 2026: curva accorciata (era 100 + 20 a livello: il 100 arrivava dopo circa 8 mesi). Ora circa 5 settimane per il 50 e 4 mesi per il 100.
   // 29 nov 2026: altri 100 livelli. Dal 100 in su ogni livello costa sempre 1070 punti (come il 99→100): se la curva continuasse
   // a salire il 200 arriverebbe dopo più di un anno, così arriva circa 7 mesi dopo il 100.
@@ -39,18 +41,20 @@ const Livello = (() => {
     ["Missioni e premi", "missione del giorno 20 · della settimana 60 · trofeo 40 · premio di accesso 10"],
   ];
   const attivo = () => typeof S !== "undefined" && S && !S.admin && S.profilo && S.profilo.nome;
+  // vecchi salvataggi: l'elenco dei livelli riscossi diventa un numero solo (si sono sempre riscossi tutti insieme)
+  function sistema() { const v = S.lv; if (v && typeof v === "object" && !(v.fino >= 1)) S.lv = { punti: Number(v.punti) || 0, fino: Math.max(1, ...(Array.isArray(v.riscossi) ? v.riscossi.map(Number).filter(Number.isFinite) : [])) }; return S.lv; }
+  const livelloDa = p => { if (p >= 57420) return 100 + Math.floor((p - 57420) / 1070); let L = 1; while (p >= totaleA(L + 1)) L++; return L; };
   function info() {
-    const p = (S.lv && S.lv.punti) || 0;
-    let L = 1; while (L < MAX && p >= totaleA(L + 1)) L++;
-    return { liv: L, punti: p, dentro: p - totaleA(L), serve: L < MAX ? serve(L) : 0, max: L >= MAX };
+    const p = (S.lv && S.lv.punti) || 0, L = livelloDa(p);
+    return { liv: L, punti: p, dentro: p - totaleA(L), serve: serve(L), max: false };
   }
   function premio(L) {
     // nov 2026: era 50 + 10 × L (troppe monete con maestria e Arena). Dal 100 in su le monete restano quelle del 100 (50 + 500).
-    const p = { monete: piuMonete(50 + 5 * Math.min(L, 100)) }, b = {};
+    const p = { monete: piuMonete(50 + 5 * Math.min(L, FISSO)) }, b = {};
     if (L % 5 === 0) b.epica = 1;
     if (L % 10 === 0) b.leggendaria = 1;
-    if (L % 25 === 0) b.ultra = 1;   // 25, 50, 75, 100, 125 … 200
-    if (L % 100 === 0) b.leggendaria = 2;  // il 100 e il 200: premio speciale
+    if (L % 25 === 0) b.ultra = 1;   // 25, 50, 75, 100, 125 …
+    if (L % 100 === 0) b.leggendaria = 2;  // ogni 100: premio speciale
     if (Object.keys(b).length) p.bustine = b;
     return p;
   }
@@ -68,19 +72,19 @@ const Livello = (() => {
     p += Object.keys(S.lodeXp || {}).filter(id => S.lodeXp[id] >= XP_LODE).length * PUNTI.lode;
     p += (st.ascese || 0) * PUNTI.ascesa;
     p += Object.keys(S.trofei || {}).filter(id => S.trofei[id]).length * PUNTI.trofeo;
-    return Math.min(Math.round(p), totaleA(MAX));
+    return Math.min(Math.round(p), totaleA(200));
   }
   let pubblicato = 0;
   function controlla() {
     if (!attivo()) return;
     // la riga della classifica si aggiorna appena entri e ogni volta che il livello cambia (anche senza battaglie)
-    if (S.lv && typeof S.lv === "object") { const l = info().liv; if (l !== pubblicato) { pubblicato = l; Archivio.pubblicaClassifica(); } return; }
-    S.lv = { punti: iniziali(), riscossi: [] };
+    if (S.lv && typeof S.lv === "object") { sistema(); const l = info().liv; if (l !== pubblicato) { pubblicato = l; Archivio.pubblicaClassifica(); } return; }
+    S.lv = { punti: iniziali(), fino: 1 };
     const l = info().liv;
     salva(); pubblicato = l; Archivio.pubblicaClassifica();
-    if (l > 1) setTimeout(() => mostraAvviso(`Novità: il livello giocatore! Per quello che hai fatto finora parti dal livello ${l}: hai ${l - 1} ${l === 2 ? "premio" : "premi"} da riscuotere nella Strada.`), 2500);
+    if (l > 1) setTimeout(() => mostraAvviso(`Novità: il livello giocatore! Per quello che hai fatto finora parti dal livello ${l}: hai ${l - 1} ${l === 2 ? "premio" : "premi"} da riscuotere in Progressi.`), 2500);
   }
-  function daRiscuotere() { if (!S.lv) return []; const l = info().liv, out = []; for (let k = 2; k <= l; k++) if (!S.lv.riscossi.includes(k)) out.push(k); return out; }
+  function daRiscuotere() { if (!S.lv) return []; sistema(); const l = info().liv, out = []; for (let k = S.lv.fino + 1; k <= l; k++) out.push(k); return out; }
   function guadagna(n) {
     if (!attivo() || !(n > 0)) return;
     controlla();
@@ -88,7 +92,7 @@ const Livello = (() => {
     S.lv = Object.assign({}, S.lv, { punti: S.lv.punti + Math.round(n) });
     const dopo = info().liv;
     if (dopo > prima) {
-      setTimeout(() => { mostraAvviso(`✦ Livello giocatore ${dopo}! Premio da riscuotere nella Strada: ${testoPremioLv(dopo)}.`); if (typeof FX !== "undefined") FX.esplosione(innerWidth / 2, 80, { n: 50, forma: "stella", colori: ["#9ad8ff", "#ffffff", "#f2c14e"], velocita: 7, dimensione: 5 }); }, 1400);
+      setTimeout(() => { mostraAvviso(`✦ Livello giocatore ${dopo}! Premio da riscuotere in Progressi: ${testoPremioLv(dopo)}.`); if (typeof FX !== "undefined") FX.esplosione(innerWidth / 2, 80, { n: 50, forma: "stella", colori: ["#9ad8ff", "#ffffff", "#f2c14e"], velocita: 7, dimensione: 5 }); }, 1400);
       Archivio.pubblicaClassifica();
     }
   }
@@ -98,7 +102,7 @@ const Livello = (() => {
     for (const L of lista) { const p = premio(L); tot.monete += p.monete; for (const [t, n] of Object.entries(p.bustine || {})) tot.bustine[t] = (tot.bustine[t] || 0) + n; }
     daiPremio(tot);
     for (const L of lista) if (premiExtra[L]) premiExtra[L].dai();
-    S.lv = Object.assign({}, S.lv, { riscossi: S.lv.riscossi.concat(lista) });
+    S.lv = { punti: S.lv.punti, fino: lista[lista.length - 1] };
     salva(); aggiornaTesta(); Trofei.controlla(); disegna();
     if (document.querySelector(".lv-pagina")) apriLivelli();
     if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 70, forma: "stella", colori: ["#9ad8ff", "#f2c14e", "#ffffff"], velocita: 8, dimensione: 6 }); }
@@ -129,58 +133,65 @@ const Livello = (() => {
     guadagna(p);
   }
   // ---------- grafica ----------
-  const badge = (l, cls = "") => `<span class="lv-badge ${cls}" title="Livello giocatore ${l}">${l}</span>`;
+  // lo stemma cambia colore salendo: 50, 100, 200, 300, 500
+  const fascia = l => l >= 500 ? "f5" : l >= 300 ? "f4" : l >= 200 ? "f3" : l >= 100 ? "f2" : l >= 50 ? "f1" : "";
+  const badge = (l, cls = "") => `<span class="lv-badge ${cls} ${fascia(l)}" title="Livello giocatore ${l}">${l}</span>`;
   function htmlStrada() {
     if (!attivo() || !S.lv) return "";
-    const i = info(), r = daRiscuotere(), prossimo = i.max ? null : i.liv + 1;
+    const i = info(), r = daRiscuotere(), prossimo = i.liv + 1;
     return `<section class="livello-giocatore">
       <div class="lg-stemma">${badge(i.liv, "grande")}</div>
       <div class="lg-info"><p class="serie-nome">Livello giocatore</p>
-        <div class="xp"><div class="xp-barra lg-barra"><i style="--p:${i.max ? 100 : i.dentro / i.serve * 100}%"></i></div>
-          <small>${i.max ? `Livello ${MAX}: il massimo!` : `${i.dentro} / ${i.serve} ✦ al livello ${prossimo} · premio: ${esc(testoPremioLv(prossimo))}`}</small></div></div>
+        <div class="xp"><div class="xp-barra lg-barra"><i style="--p:${i.dentro / i.serve * 100}%"></i></div>
+          <small>${i.dentro} / ${i.serve} ✦ al livello ${prossimo} · premio: ${esc(testoPremioLv(prossimo))}</small></div></div>
       <div class="lg-azioni">${r.length ? `<button class="btn oro" data-fx="coriandoli" data-azione="livello-riscuoti">Riscuoti ${r.length === 1 ? "il premio" : `${r.length} premi`}</button>` : ""}
-        <button class="btn piccolo" data-azione="livello-pagina">Tutti i livelli e premi</button></div>
+        <button class="btn piccolo" data-azione="livello-pagina">La strada dei premi</button></div>
     </section>`;
   }
-  // Tutti i livelli in una pagina: premi già presi, da riscuotere, il livello attuale e quelli futuri
-  function apriLivelli() {
-    if (!S.lv) controlla();
-    const i = info(), r = daRiscuotere();
-    const icona = L => { const p = premio(L); return p.bustine && p.bustine.ultra ? "🌟" : p.bustine && p.bustine.leggendaria ? "👑" : p.bustine && p.bustine.epica ? "🎁" : "🪙"; };
-    const tessere = Array.from({ length: MAX }, (_, k) => {
-      const L = k + 1, preso = S.lv.riscossi.includes(L), raggiunto = L <= i.liv, attuale = L === i.liv;
-      if (L === 1) return `<div class="lvt preso inizio"><span class="lvt-num">${badge(1)}</span><span class="lvt-premio">Inizio</span></div>`;
-      const stato = preso ? "preso" : raggiunto ? "pronto" : "futuro";
-      const mancano = raggiunto ? 0 : totaleA(L) - i.punti;
-      return `<div class="lvt ${stato}${attuale ? " attuale" : ""}${TITOLI[L] ? " titolo" : ""}${premio(L).bustine ? " grande" : ""}" id="lvt-${L}">
-        <span class="lvt-num">${badge(L)}</span>
-        <span class="lvt-ico" aria-hidden="true">${icona(L)}</span>
-        <span class="lvt-premio">${esc(testoPremio(premio(L)))}${TITOLI[L] ? `<b class="lvt-titolo">Titolo «${esc(TITOLI[L])}»</b>` : ""}${premiExtra[L] ? `<b class="lvt-titolo">${esc(premiExtra[L].testo)}</b>` : ""}</span>
-        <span class="lvt-stato">${preso ? "Riscosso ✓" : raggiunto ? "Da riscuotere" : `mancano ${mancano.toLocaleString("it-IT")} ✦`}</span>
-      </div>`;
-    }).join("");
-    apriModale(`<div class="lv-pagina">
-      <div class="lv-testa">${badge(i.liv, "grande")}<div><span class="codice-tag">Livello giocatore</span><h2>Livello ${i.liv}${i.max ? " · massimo" : ""}</h2>
-        <div class="xp"><div class="xp-barra lg-barra"><i style="--p:${i.max ? 100 : i.dentro / i.serve * 100}%"></i></div>
-        <small>${i.max ? `Hai raggiunto il livello ${MAX}, il più alto.` : `${i.dentro} / ${i.serve} ✦ al livello ${i.liv + 1}`} · ${i.punti.toLocaleString("it-IT")} ✦ in tutto</small></div></div></div>
-      <div class="azioni">${r.length ? `<button class="btn oro" data-fx="coriandoli" data-azione="livello-riscuoti">Riscuoti ${r.length === 1 ? "il premio" : `${r.length} premi`}</button>` : ""}<button class="btn" data-azione="livello-info">Come si sale</button><button class="btn" data-azione="chiudi">Chiudi</button></div>
-      <div class="lv-griglia">${tessere}</div>
-    </div>`);
-    setTimeout(() => { const el = document.getElementById(`lvt-${Math.min(MAX, i.liv + 1)}`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 150);
+  // ---------- la strada dei premi (28 dic 2026) ----------
+  // Un percorso a serpentina che non finisce: si disegnano solo i livelli vicini al tuo e gli altri quando ci arrivi scorrendo,
+  // così è leggera anche al livello 5.000.
+  const pacco = c => `<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M5 7l3-4 3 3 3-3 3 3 3-3 3 3 3-3 3 3 3-3 3 4v38l-3 4-3-3-3 3-3-3-3 3-3-3-3 3-3-3-3 3-3-4z" fill="${c}"/><path d="M5 11h30M5 41h30" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/><path d="M20 17l7 9-7 9-7-9z" fill="#fff" fill-opacity=".92"/><path d="M8 10l8 0-6 31-2 0z" fill="#fff" fill-opacity=".28"/></svg>`;
+  const disegno = L => { const p = premio(L), b = p.bustine || {}; return premiExtra[L] ? `<i class="ls-stella">✦</i>` : b.ultra ? pacco("#1a1408") + pacco("#c9a13a") : b.leggendaria ? pacco("#f0b429") : b.epica ? pacco("#a24dff") : `<i class="moneta-ico"></i>`; };
+  let strada = null;
+  const colonne = () => innerWidth >= 760 ? 5 : 3;
+  function nodo(L) {
+    const i = strada, n = i.col, k = L - i.da, riga = Math.floor(k / n), c = k % n, inv = riga % 2, p = premio(L), b = p.bustine || {};
+    const stato = L <= S.lv.fino ? "preso" : L <= i.liv ? "pronto" : L === i.liv + 1 ? "prossimo" : "futuro", verso = k === 0 ? "" : c === 0 ? "da-su" : inv ? "da-dx" : "da-sx";
+    const tipo = premiExtra[L] ? "cosm" : b.ultra ? "ultra" : b.leggendaria ? "leggendaria" : b.epica ? "epica" : "";
+    return `<div class="ls ${stato} ${tipo} ${verso}" style="grid-column:${inv ? n - c : c + 1};grid-row:${riga + 1}" id="lvt-${L}"><span class="ls-num">${L}</span><span class="ls-ico">${stato === "preso" ? `<i class="ls-ok">✓</i>` : disegno(L)}</span><span class="ls-testo">${b.ultra ? "Bustina Ultra" : b.leggendaria ? (b.leggendaria > 1 ? "2 Leggendarie" : "Leggendaria") : b.epica ? "Bustina Epica" : ""}<small>${p.monete.toLocaleString("it-IT")} <i class="moneta-ico"></i></small></span>${TITOLI[L] || premiExtra[L] ? `<b class="ls-extra">${esc(premiExtra[L] ? premiExtra[L].testo : `«${TITOLI[L]}»`)}</b>` : ""}</div>`;
   }
+  function altri(n) { const el = document.querySelector(".ls-strada"); if (!el || !strada) return; let h = ""; for (let k = 0; k < n; k++) h += nodo(++strada.a); el.insertAdjacentHTML("beforeend", h); }
+  function apriLivelli(da) {
+    if (!S.lv) controlla(); sistema();
+    const i = info(), r = daRiscuotere(), n = colonne(), primo = Math.max(1, Math.min(da || Infinity, Math.min(S.lv.fino, i.liv) - n));
+    strada = { col: n, liv: i.liv, da: primo, a: primo - 1 };
+    apriModale(`<div class="lv-pagina">
+      <div class="lv-testa">${badge(i.liv, "grande")}<div><span class="codice-tag">Livello giocatore · senza limite</span><h2>Livello ${i.liv.toLocaleString("it-IT")}</h2>
+        <div class="xp"><div class="xp-barra lg-barra"><i style="--p:${i.dentro / i.serve * 100}%"></i></div>
+        <small>${i.dentro} / ${i.serve} ✦ al livello ${i.liv + 1} · ${i.punti.toLocaleString("it-IT")} ✦ in tutto</small></div></div></div>
+      <div class="azioni">${r.length ? `<button class="btn oro" data-fx="coriandoli" data-azione="livello-riscuoti">Riscuoti ${r.length === 1 ? "il premio" : `${r.length} premi`}</button>` : ""}<button class="btn" data-azione="livello-info">Come si sale</button><button class="btn" data-azione="chiudi">Chiudi</button></div>
+      <div class="ls-scorri">${primo > 1 ? `<button class="btn piccolo ls-prima" data-strada-prima="${Math.max(1, primo - n * 10)}">Livelli precedenti</button>` : ""}<div class="ls-strada" style="--n:${n}"></div><div class="ls-fondo"></div></div>
+    </div>`);
+    altri(Math.max(n * 8, Math.ceil((i.liv - primo + n * 6) / n) * n));
+    const sc = document.querySelector(".ls-scorri"), fondo = document.querySelector(".ls-fondo");
+    if (fondo) new IntersectionObserver((v, oss) => { if (!fondo.isConnected) { oss.disconnect(); return; } if (v[0].isIntersecting) altri(strada.col * 8); }, { root: sc, rootMargin: "400px" }).observe(fondo);
+    if (!da) setTimeout(() => { const el = document.getElementById(`lvt-${r[0] || i.liv + 1}`); if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 2 + 60; }, 60);
+  }
+  document.addEventListener("click", e => { const t = e.target.closest("[data-strada-prima]"); if (t) apriLivelli(+t.dataset.stradaPrima); });
   function apriInfo() {
     const i = info();
-    const prossimi = []; for (let L = Math.max(2, i.liv - 1); L <= Math.min(MAX, i.liv + 8); L++) prossimi.push(L);
+    const prossimi = []; for (let L = Math.max(2, i.liv - 1); L <= i.liv + 8; L++) prossimi.push(L);
     apriModale(`<div class="codice-modale lg-modale"><span class="codice-tag">Livello giocatore ${i.liv}</span>
       <h2>Come si sale di livello</h2>
-      <p class="nota">Il livello giocatore è separato dal pass e non si azzera mai. Si sale con i punti Fama ✦, che arrivano un po' da tutto quello che fai. Livelli: ${MAX}.</p>
+      <p class="nota">Il livello giocatore è separato dal pass e non si azzera mai. Si sale con i punti Fama ✦, che arrivano un po' da tutto quello che fai. I livelli non finiscono mai.</p>
       <table class="lg-tab">${COME.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)} ✦</td></tr>`).join("")}</table>
       <h3>Premi</h3>
-      <p class="nota">Ogni livello: monete (50 + 5 × il livello, dal 100 in su sempre come al 100). Ogni 5 livelli anche una bustina epica, ogni 10 una leggendaria e un titolo, ogni 25 una Bustina Ultra. Dal 100 in su ogni livello costa sempre ${serve(100).toLocaleString("it-IT")} ✦.</p>
-      <ul class="lg-premi">${prossimi.map(L => `<li class="${L <= i.liv ? (S.lv.riscossi.includes(L) ? "preso" : "pronto") : ""}">${badge(L)} ${esc(testoPremioLv(L))}${L <= i.liv && !S.lv.riscossi.includes(L) ? " · <b>da riscuotere</b>" : L <= i.liv ? " ✓" : ""}</li>`).join("")}</ul>
-      <div class="azioni centro"><button class="btn" data-azione="livello-pagina">Tutti i livelli e premi</button><button class="btn" data-azione="chiudi">Chiudi</button></div></div>`);
+      <p class="nota">Ogni livello: monete (50 + 5 × il livello, dal 100 in su sempre come al 100). Ogni 5 livelli anche una bustina epica, ogni 10 una leggendaria (fino al 200 anche un titolo), ogni 25 una Bustina Ultra, ogni 100 una leggendaria in più. Dal 100 in su ogni livello costa sempre ${serve(100).toLocaleString("it-IT")} ✦.</p>
+      <ul class="lg-premi">${prossimi.map(L => `<li class="${L <= i.liv ? (L <= S.lv.fino ? "preso" : "pronto") : ""}">${badge(L)} ${esc(testoPremioLv(L))}${L <= i.liv && L > S.lv.fino ? " · <b>da riscuotere</b>" : L <= i.liv ? " ✓" : ""}</li>`).join("")}</ul>
+      <div class="azioni centro"><button class="btn" data-azione="livello-pagina">La strada dei premi</button><button class="btn" data-azione="chiudi">Chiudi</button></div></div>`);
   }
-  return { premiExtra, apriLivelli, MAX, TITOLI, PUNTI, info, controlla, guadagna, riscuoti, daRiscuotere, fineBattaglia, carteNuove, htmlStrada, apriInfo, badge, totaleA };
+  return { premiExtra, sistema, livelloDa, apriLivelli, TITOLI, PUNTI, info, controlla, guadagna, riscuoti, daRiscuotere, fineBattaglia, carteNuove, htmlStrada, apriInfo, badge, totaleA };
 })();
 
 // ---------------- Sfide del pass ----------------
