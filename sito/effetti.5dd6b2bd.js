@@ -4,7 +4,7 @@
 // ============================================================
 
 const FX = (() => {
-  const ridotto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ridotto = !!window.MOTO_RIDOTTO;
   const cv = document.createElement("canvas");
   cv.className = "fx-tela";
   cv.setAttribute("aria-hidden", "true");

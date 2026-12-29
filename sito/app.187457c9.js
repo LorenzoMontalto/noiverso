@@ -101,10 +101,10 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const oggi = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const attesa = ms => new Promise(r => setTimeout(r, ms));
-const ridotto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ridotto = !!window.MOTO_RIDOTTO;   // deciso in fondo allo stile, in index.html
 
 // ---------------- Stato del giocatore ----------------
-const IMPOSTAZIONI_BASE = { velocita: "normale", effetti: true, consigli: true, grafica: "alta", guarda: true };
+const IMPOSTAZIONI_BASE = { velocita: "normale", ritmo: "normale", effetti: true, consigli: true, grafica: "alta", guarda: true };
 function statoNuovo() {
   return {
     v: 2, monete: MONETE_INIZIALI, carte: {},
@@ -1859,7 +1859,7 @@ function scorriAlleCarteAlbum() { scorriA("#vista .serie-sezione"); }
 function scorriA(sel) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.querySelector(sel); if (!el) return;
-    const fermo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fermo = ridotto;
     scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 12), behavior: fermo ? "auto" : "smooth" });
   }));
 }
@@ -2544,7 +2544,7 @@ function preparaAdmin() {
 
 // ---------- Profilo e impostazioni (finestra) ----------
 function segmento(chiave, etichetta, opzioni, aiuto) {
-  const v = chiave === "musica" || chiave === "suoni" ? Suoni.preferenze[chiave] : imp()[chiave];
+  const v = chiave === "musica" || chiave === "suoni" ? Suoni.preferenze[chiave] : chiave === "moto" ? (window.MOTO_RIDOTTO ? "0" : "1") : imp()[chiave];
   return `<div class="imp-riga"><div><b>${etichetta}</b>${aiuto ? `<small>${aiuto}</small>` : ""}</div>
     <div class="segmenti" role="radiogroup" aria-label="${esc(etichetta)}">${opzioni.map(([val, testo]) => `<button type="button" class="seg ${String(v) === String(val) ? "sel" : ""}" data-fx="gelatina" data-imp="${chiave}" data-val="${val}" role="radio" aria-checked="${String(v) === String(val)}">${testo}</button>`).join("")}</div></div>`;
 }
@@ -2579,7 +2579,9 @@ function apriProfilo() {
       ${S.admin ? "" : htmlTitoliProfilo()}
       ${Vetrina.htmlProfilo()}
       <h3>Impostazioni</h3>
-      ${segmento("velocita", "Velocità animazioni", [["normale", "Normale"], ["veloce", "Veloce"], ["turbo", "Turbo"]])}
+      ${segmento("velocita", "Velocità animazioni", [["normale", "Normale"], ["veloce", "Veloce"], ["turbo", "Turbo"]], "Bustine e menu.")}
+      ${segmento("ritmo", "Ritmo della battaglia", [["calmo", "Calmo"], ["normale", "Normale"], ["veloce", "Veloce"]], "Quanto tempo hai per vedere cosa fa ogni carta quando si gira.")}
+      ${window.MOTO_CHIESTO ? segmento("moto", "Animazioni complete", [["1", "Sì"], ["0", "No"]], "Questo dispositivo è impostato per ridurre le animazioni, quindi il gioco ne toglie molte. Con «Sì» le vedi tutte. Vale per questo dispositivo.") : ""}
       ${segmento("effetti", "Effetti speciali", [["true", "Sì"], ["false", "No"]], "Lampi ed esplosioni quando apri le bustine e in battaglia.")}
       ${segmento("grafica", "Grafica", [["alta", "3D alta"], ["bassa", "3D leggera"], ["2d", "2D"]], "Se il telefono scalda o va a scatti, prova la leggera o il 2D.")}
       ${segmento("musica", "Musica", [["0", "No"], ["30", "Bassa"], ["60", "Media"], ["100", "Alta"]], "Tre brani originali nei menu; in battaglia si spegne e restano i suoni. Vale per questo dispositivo.")}
@@ -3607,6 +3609,7 @@ document.addEventListener("click", e => {
     t.parentElement.querySelectorAll(".seg").forEach(b => { const si = b === t; b.classList.toggle("sel", si); b.setAttribute("aria-checked", si); });
     return;
   }
+  if (t.dataset.imp === "moto") { try { localStorage.setItem("nv-moto", t.dataset.val); } catch (e) {} location.reload(); return; }
   if (t.dataset.imp) {
     const v = t.dataset.val === "true" ? true : t.dataset.val === "false" ? false : t.dataset.val;
     S.impostazioni = Object.assign(imp(), { [t.dataset.imp]: v });

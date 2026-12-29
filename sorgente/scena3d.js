@@ -9,7 +9,7 @@ const Scena3D = (() => {
   const COL_RARITA = { comune: 0x9aa3ad, rara: 0x4c95ff, epica: 0xb866ff, leggendaria: 0xf2c14e, ultra: 0xffe9a8, jolly: 0xffffff };
   const HEX_RARITA = { comune: "#9aa3ad", rara: "#4c95ff", epica: "#b866ff", leggendaria: "#f2c14e", ultra: "#ffe9a8", jolly: "#ffffff" };
   const COL_STILE = { FOR: 0xff7a45, VEL: 0x3fd8ff, DIF: 0x7ddc6a };
-  const ridotto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ridotto = !!window.MOTO_RIDOTTO;
 
   let disponibile = false;
   // Impostazioni del giocatore: velocità animazioni, effetti a schermo, qualità grafica

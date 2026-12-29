@@ -140,7 +140,7 @@ const Lobby = (() => {
   function dopo() { sfondo(); }
   addEventListener("resize", () => { if (!document.body.classList.contains("in-lobby")) return; const l = document.querySelector(".lobby"), c = l && l.querySelector(".lb-noidoku"); if (c) { if (laterale()) { if (c.parentNode !== l) l.append(c); } else { const g = l.querySelector(".lb-giu"); if (c.parentNode !== g) g.prepend(c); } } allinea(); });
   // sul computer lo sfondo segue appena il mouse
-  if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) addEventListener("pointermove", e => { if (fondale && document.body.classList.contains("in-lobby")) { fondale.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); fondale.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); } }, { passive: true });
+  if (!window.MOTO_RIDOTTO && matchMedia("(hover: hover)").matches) addEventListener("pointermove", e => { if (fondale && document.body.classList.contains("in-lobby")) { fondale.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); fondale.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); } }, { passive: true });
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-lobby]"); if (!t) return; const [a, b] = t.dataset.lobby.split(":");
     if (a === "apri") apri(b); else if (a === "chiudi") chiudi(); else if (a === "prec") gira(-1); else if (a === "succ") gira(1); else if (a === "gioca") vai(modo().vista);

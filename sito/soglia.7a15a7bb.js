@@ -6,7 +6,7 @@
 // ============================================================
 const Soglia = (() => {
   const $s = q => document.querySelector(q), NUM = 9;
-  const fermo = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fermo = !!window.MOTO_RIDOTTO;
   const CONSIGLI = [
     "Vinci 2 zone su 3 e la partita è tua.", "Hai una energia in più a ogni turno: al sesto ne hai 6.", "Tocca una carta per vederla grande, con la sua abilità.",
     "Chi sta vincendo gira per primo: chi gira dopo ha il vantaggio di rispondere.", "Le zone si aprono una alla volta: leggile prima di riempire quella centrale.",

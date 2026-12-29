@@ -630,8 +630,10 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-ultra";
+  const VERSIONE = "2026-12-mazzi";
   const NUOVE = [
+    { ico: "🎬", titolo: "Adesso si capisce chi fa cosa", testo: "Quando le carte si girano, si accende solo quella che sta agendo: sopra vedi il segno della sua abilità, poi il colpo arriva alle carte colpite. Dal profilo scegli il ritmo: calmo, normale o veloce." },
+    { ico: "🃏", titolo: "Nuova pagina dei mazzi", testo: "Livello grande sotto ogni carta, e se è verde lo tocchi per potenziarla. Filtri per costo, tipo e rarità. Su ogni carta vedi il simbolo del tipo e i rombi della rarità: 1 comune, 2 rara, 3 epica, 4 leggendaria." },
     { ico: "◆", titolo: "Le Ultra si fanno notare", testo: "Quando una carta Ultra si gira, la partita si ferma e la carta entra a schermo intero tra raggi neri e oro. La vedono anche l'avversario e chi guarda." },
     { ico: "✦", titolo: "Le olografiche crescono il doppio", testo: "Quando vinci, le carte olografiche prendono il doppio dei potenziatori e dei punti lode. In battaglia adesso brillano davvero." },
     { ico: "⬆", titolo: "L'Ascesa cambia come si gioca", testo: "Ogni volta che una carta sale di rarità sblocca due varianti: Leggera, Pesante, Agile, Corazzata, Furba e Pura. La prima scelta è gratis; se non ti piace cambi, o torni all'originale, per 300 monete." },
