@@ -1064,7 +1064,7 @@ function apriComeSiGioca() {
     ])}
     ${gruppo("La battaglia", [
       ["In breve", "Un mazzo da <b>12 carte</b>, <b>3 zone</b>, <b>6 turni</b>. Vince chi ha più potenza in almeno 2 zone. <button class=\"btn piccolo\" data-zona=\"regole\">Le regole complete</button>"],
-      ["Le carte", "Ogni carta ha un <b>costo</b> (azzurro), una <b>potenza</b> (arancione) e quasi sempre un'<b>abilità</b>. Toccala per leggerla in grande."],
+      ["Le carte", "Ogni carta ha un <b>costo</b> in energia (il portale blu), una <b>potenza</b> (lo scudo rosso) e quasi sempre un'<b>abilità</b>. Toccala per leggerla in grande."],
       ["Il mazzo", "Ne prepari fino a 3 in Carte › Mazzi. Con 4 carte della stessa serie, quelle carte partono con +1. Se mancano carte, «Completa da solo» sceglie per te."],
     ])}
     ${gruppo("Le carte", [

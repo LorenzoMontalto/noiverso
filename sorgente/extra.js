@@ -630,8 +630,9 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-collezione";
+  const VERSIONE = "2026-12-valori";
   const NUOVE = [
+    { ico: "⚔️", titolo: "Costo e potenza in 3D", testo: "Sulle carte il costo adesso è un portale blu e la potenza uno scudo rosso con le spade. Numero verde: la carta è più forte del normale. Scudo grigio: le hanno tolto potenza." },
     { ico: "🗂", titolo: "La Collezione è nuova", testo: "In alto i tuoi mazzi, sotto tutte le carte. Tocca un mazzo per aprirlo: ogni carta ha il suo +. La freccia verde vuol dire che puoi potenziarla. Ordine e filtri sono nei due tasti in basso." },
     { ico: "✂️", titolo: "Via Forza, Difesa e Velocità", testo: "Non servivano a niente. Le carte e le zone che ne parlavano adesso guardano il costo o l'abilità. Se avevi bustine «per stile», ti sono tornate 150 monete l'una." },
     { ico: "🎬", titolo: "Adesso si capisce chi fa cosa", testo: "Quando le carte si girano, si accende solo quella che sta agendo: sopra vedi il segno della sua abilità, poi il colpo arriva alle carte colpite. Dal profilo scegli il ritmo: calmo, normale o veloce." },
