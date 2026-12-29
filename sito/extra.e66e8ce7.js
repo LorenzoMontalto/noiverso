@@ -630,10 +630,12 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-mazzi";
+  const VERSIONE = "2026-12-collezione";
   const NUOVE = [
+    { ico: "🗂", titolo: "La Collezione è nuova", testo: "In alto i tuoi mazzi, sotto tutte le carte. Tocca un mazzo per aprirlo: ogni carta ha il suo +. La freccia verde vuol dire che puoi potenziarla. Ordine e filtri sono nei due tasti in basso." },
+    { ico: "✂️", titolo: "Via Forza, Difesa e Velocità", testo: "Non servivano a niente. Le carte e le zone che ne parlavano adesso guardano il costo o l'abilità. Se avevi bustine «per stile», ti sono tornate 150 monete l'una." },
     { ico: "🎬", titolo: "Adesso si capisce chi fa cosa", testo: "Quando le carte si girano, si accende solo quella che sta agendo: sopra vedi il segno della sua abilità, poi il colpo arriva alle carte colpite. Dal profilo scegli il ritmo: calmo, normale o veloce." },
-    { ico: "🃏", titolo: "Nuova pagina dei mazzi", testo: "Livello grande sotto ogni carta, e se è verde lo tocchi per potenziarla. Filtri per costo, tipo e rarità. Su ogni carta vedi il simbolo del tipo e i rombi della rarità: 1 comune, 2 rara, 3 epica, 4 leggendaria." },
+    { ico: "🃏", titolo: "Nuova pagina dei mazzi", testo: "Livello grande sotto ogni carta, e se è verde lo tocchi per potenziarla. Filtri per costo e rarità. Su ogni carta vedi i rombi della rarità: 1 comune, 2 rara, 3 epica, 4 leggendaria." },
     { ico: "◆", titolo: "Le Ultra si fanno notare", testo: "Quando una carta Ultra si gira, la partita si ferma e la carta entra a schermo intero tra raggi neri e oro. La vedono anche l'avversario e chi guarda." },
     { ico: "✦", titolo: "Le olografiche crescono il doppio", testo: "Quando vinci, le carte olografiche prendono il doppio dei potenziatori e dei punti lode. In battaglia adesso brillano davvero." },
     { ico: "⬆", titolo: "L'Ascesa cambia come si gioca", testo: "Ogni volta che una carta sale di rarità sblocca due varianti: Leggera, Pesante, Agile, Corazzata, Furba e Pura. La prima scelta è gratis; se non ti piace cambi, o torni all'originale, per 300 monete." },
@@ -744,7 +746,7 @@ const Jolly = (() => {
     const riga = c => {
       const inf = infoCarta(c.id), p = mancaProssimo(c.id), sq = squadreDi(c.id);
       return `<div class="jolly-riga"><img src="${imgMini(c.id)}" alt="">
-        <span class="jolly-testo"><b>${esc(c.nome)}</b><small><span class="stile s-${c.stile}">${c.stile}</span> Lv ${inf.liv} · potenziatori ${inf.pot}/${inf.servePot}${sq.length ? ` · mazzo ${sq.join(", ")}` : ""}</small></span>
+        <span class="jolly-testo"><b>${esc(c.nome)}</b><small>Lv ${inf.liv} · potenziatori ${inf.pot}/${inf.servePot}${sq.length ? ` · mazzo ${sq.join(", ")}` : ""}</small></span>
         <span class="jolly-btn">${inf.pronta ? `<button class="btn piccolo primario" data-jolly-potenzia="${c.id}" ${inf.puoi ? "" : "disabled"} title="${inf.serveMon} monete">Potenzia ▲</button>` : ""}
         <button class="btn piccolo" data-jolly-usa="${c.id}:1" ${j ? "" : "disabled"}>+1</button>
         ${p > 1 ? `<button class="btn piccolo" data-jolly-usa="${c.id}:${p}" ${p <= j ? "" : "disabled"}>+${p}</button>` : ""}</span></div>`;

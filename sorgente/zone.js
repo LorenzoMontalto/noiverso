@@ -6,7 +6,7 @@
 // ============================================================
 const Zone = (() => {
   const Z = ZM, $q = (s, el = document) => el.querySelector(s), $t = (s, el = document) => [...el.querySelectorAll(s)];
-  const TIPI = { VEL: { n: "Velocità", c: "#3fd8ff" }, FOR: { n: "Forza", c: "#ff8a4c" }, DIF: { n: "Difesa", c: "#7ddc6a" } };
+
   // parole chiave: nome, segno, colore e spiegazione in una frase
   const PAROLE = {
     S: { n: "Alla scoperta", i: '<path d="M13 2 4 14h7l-1 8 10-13h-7z"/>', c: "#ffd24a", d: "Succede una volta, nel momento in cui la carta si gira." },
@@ -20,16 +20,14 @@ const Zone = (() => {
     P: { n: "Fissa", i: '<path d="M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z"/>', c: "#b9c6ee", d: "Una proprietà che ha sempre: non si indebolisce o non si distrugge." },
   };
   const segno = k => `<svg class="zk" style="--k:${PAROLE[k].c}" viewBox="0 0 24 24" aria-hidden="true">${PAROLE[k].i}</svg>`;
-  // il simbolo del tipo (fiamma, doppia freccia, scudo) e i rombi della rarità: 1 comune, 2 rara, 3 epica, 4 leggendaria
-  const DIS_TIPO = { FOR: "M12.500 1.500c.8 4.200 6.500 6.300 6.500 12.700a7 7 0 0 1-14 0c0-3.300 2.200-4.600 2.300-8.200 1.900.9 2.900 2.200 3.200 4 1.500-2 2.300-4.800 2-8.500z", VEL: "M3 4h5l7 8-7 8H3l7-8zM12 4h4l6.500 8L16 20h-4l6.500-8z", DIF: "M12 1.500l9 3.300v6.400c0 5.700-3.700 9.300-9 11.300-5.300-2-9-5.600-9-11.300V4.800z" };
-  const segnoTipo = t => `<i class="zc-t t-${t}" title="${TIPI[t].n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DIS_TIPO[t]}"/></svg></i>`;
+  // 29 dic 2026: Forza, Difesa e Velocità non ci sono più. Sulla carta restano il livello e i rombi della rarità: 1 comune, 2 rara, 3 epica, 4 leggendaria
   const GRADO = { comune: 1, rara: 2, epica: 3, leggendaria: 4, jolly: 1, ultra: 4 }, nomeRar = r => r === "ultra" ? "Ultra" : r === "jolly" ? "Jolly" : RARITA[r].nome;
   const rombi = r => `<span class="zc-gr g-${r}" title="${nomeRar(r)}">${"<b></b>".repeat(GRADO[r] || 1)}</span>`;
   const GRUPPO = 4, NOMI_IA = ["Recluta", "Sfidante", "Boss", "Leggenda"];
 
   // ---------- carte ----------
   let _dati = null;
-  function dati() { if (!_dati) { _dati = {}; for (const c of CARTE) { const z = ZONE_CARTE[c.id] || [3, 4, ""]; _dati[c.id] = { c: z[0], p: z[1], a: z[2], t: c.stile }; } } return _dati; }
+  function dati() { if (!_dati) { _dati = {}; for (const c of CARTE) { const z = ZONE_CARTE[c.id] || [3, 4, ""]; _dati[c.id] = { c: z[0], p: z[1], a: z[2] }; } } return _dati; }
   // Ascesa: la variante che ho scelto per una mia carta (varianti.js) e i numeri che ha di conseguenza
   const passiDi = id => Math.max(0, Math.min(3, ((S.asc || {})[id] || 0) | 0)), scelta = id => (S.vari || {})[id] || { v: "", l: passiDi(id) ? 1 : 0 };
   const variante = id => { const v = S.carte[id] ? scelta(id).v : ""; return v && Varianti.possibili(dati()[id], passiDi(id)).includes(v) ? v : ""; };
@@ -55,7 +53,7 @@ const Zone = (() => {
   const gemma = (k, v, cl = "") => `<b class="zc-${k}${cl}"><i>${v}</i></b>`;
   function htmlCartaZ(id, o = {}) {
     const c = PER_ID[id], d = o.d || dati()[id], rar = o.ultra ? "ultra" : o.rar || c.rarita, u = o.grande ? imgCarta(id) : imgMini(id), p = o.pot ?? d.p;
-    return `<i class="zc-bordo b-${rar}${gradi(o.liv || 0)}"></i><span class="zc-arte"><img src="${u}" alt="" draggable="false"${o.grande || o.subito ? "" : ' loading="lazy"'}></span><i class="zc-lux${o.olo ? " olo" : ""}"></i>${gemma("c", o.costo ?? d.c)}${gemma("p", p, p > d.p ? " piu" : p < d.p ? " men" : "")}<span class="zc-piede">${segnoTipo(c.stile)}${rombi(o.rar || c.rarita)}</span>${d.v ? `<i class="zc-var" title="Variante ${VARIANTI[d.v].nome}">${VARIANTI[d.v].nome}</i>` : ""}`;
+    return `<i class="zc-bordo b-${rar}${gradi(o.liv || 0)}"></i><span class="zc-arte"><img src="${u}" alt="" draggable="false"${o.grande || o.subito ? "" : ' loading="lazy"'}></span><i class="zc-lux${o.olo ? " olo" : ""}"></i>${gemma("c", o.costo ?? d.c)}${gemma("p", p, p > d.p ? " piu" : p < d.p ? " men" : "")}<span class="zc-piede">${o.liv ? `<em>${o.liv}</em>` : ""}${rombi(o.rar || c.rarita)}</span>${d.v ? `<i class="zc-var" title="Variante ${VARIANTI[d.v].nome}">${VARIANTI[d.v].nome}</i>` : ""}`;
   }
 
   // ---------- salvataggio ----------
@@ -94,7 +92,7 @@ const Zone = (() => {
   // ============================================================
   //  LA PAGINA
   // ============================================================
-  let scheda = "mazzo", filtro = { costo: 0, chiave: "", serie: "", cerca: "", tipo: "", rar: "", ord: "costo", ab: false, pot: false }, quante = 40, provaSel = "";
+  let scheda = "mazzo", filtro = { costo: 0, chiave: "", serie: "", cerca: "", rar: "", ord: "costo", pot: false }, quante = 40, provaSel = "";
   const curva = (ids, D = i => dati()[i]) => { const n = [0, 0, 0, 0, 0, 0, 0]; ids.forEach(i => n[D(i).c]++); const m = Math.max(1, ...n); return `<div class="zm-curva" aria-label="Quante carte per costo">${[1, 2, 3, 4, 5, 6].map(k => `<span><i style="height:${Math.round(n[k] / m * 100)}%"></i><b>${n[k] || ""}</b><em>${k}</em></span>`).join("")}</div>`; };
   const inUso = () => provaSel ? ZONE_MAZZI.find(m => m.id === provaSel).carte : daGioco();
   const htmlMini = (i, l, o) => `<button class="zc" data-zona="info" data-id="${i}" data-l="${l}" aria-label="${esc(PER_ID[i].nome)}: apri">${htmlCartaZ(i, o)}</button>`;
@@ -109,48 +107,61 @@ const Zone = (() => {
       <p class="nota piccola">I punti zona sono il tuo conteggio personale: si vincono e si perdono con la posta.</p></section>`;
   }
   // Carte › Mazzi: il mazzo da costruire (e le carte da potenziare) e i mazzi di prova
+  // 29 dic 2026: la collezione. In alto lo scaffale con i mazzi, sotto tutte le tue carte; toccando un mazzo si apre e le carte
+  // hanno il + per entrarci. Ordine e filtri stanno in due tasti in basso e si aprono in un foglio.
+  let aperto = false, foglio = "";
+  const volto = m => m.slice().sort((a, b) => mieiDati(b).c - mieiDati(a).c || GRADO[rarCarta(b)] - GRADO[rarCarta(a)])[0];
+  function htmlScatola(i) {
+    const m = mazzoMio(i), v = m.length && volto(m), usa = i === stato().a;
+    return `<button class="md${usa ? " usa" : ""}${v ? "" : " vuoto"}" data-zona="apri-mazzo" data-i="${i}" aria-label="Mazzo ${i + 1}, ${m.length} carte${usa ? ", in uso" : ""}: apri"><span class="md-scena"><i class="md-base"></i>${v ? `<span class="md-box"><i class="su" style="background-image:url(${imgMini(v)})"></i><i class="fr"></i><i class="la"></i></span><i class="md-esa" style="background-image:url(${imgMini(v)})"></i>` : `<span class="md-piu">+</span>`}</span><b>${v ? esc(PER_ID[v].nome) : "Nuovo"}</b><small>${usa ? "In uso" : `Mazzo ${i + 1}`} · ${m.length}/12</small></button>`;
+  }
   function htmlMazzi() {
-    const nav = `<div class="sotto-nav zp-nav" role="tablist">${[["mazzo", "I tuoi mazzi"], ["prova", "Mazzi di prova"]].map(([k, n]) => `<button role="tab" data-zona="scheda" data-k="${k}" aria-current="${scheda === k ? "page" : "false"}">${n}</button>`).join("")}</div>`;
-    const testa = `<div class="titolo-riga"><h2>Mazzi</h2><button class="btn piccolo" data-zona="regole">Come si gioca</button></div>${nav}`;
-    if (scheda !== "prova") return `<section class="zp">${testa}${htmlMazzo()}</section>`;
-    return `<section class="zp">${testa}<p class="nota">Mazzi già fatti, uno per ogni modo di giocare: contro il computer li puoi usare <b>anche se non hai le carte</b>, tutte al livello 15. Servono per provare le meccaniche prima di costruire il tuo.</p>
+    if (scheda === "prova") return `<section class="zp col"><div class="md-testa"><button class="md-ind" data-zona="scheda" data-k="mazzo" aria-label="Torna ai tuoi mazzi">‹</button><h3>Mazzi di prova</h3></div><p class="nota">Mazzi già fatti, uno per ogni modo di giocare: contro il computer li puoi usare <b>anche se non hai le carte</b>, tutte al livello 15.</p>
       <div class="zp-prove">${ZONE_MAZZI.map(m => `<article class="zp-prova${provaSel === m.id ? " scelta" : ""}"><div class="zp-prova-t"><h3>${esc(m.nome)}</h3>${curva(m.carte)}</div><p>${esc(m.come)}</p><div class="zp-fila">${m.carte.slice().sort((a, b) => dati()[a].c - dati()[b].c).map(i => htmlMini(i, m.id)).join("")}</div>
         <div class="azioni"><button class="btn oro" data-zona="usa-prova" data-k="${m.id}">Provalo contro il computer</button><button class="btn piccolo" data-zona="copia-prova" data-k="${m.id}">Copia le carte che ho</button></div></article>`).join("")}</div></section>`;
+    return `<section class="zp col${aperto ? " modifica" : ""}">${aperto ? htmlAperto() : `<div class="md-scaffale">${[0, 1, 2].map(htmlScatola).join("")}<button class="md prova" data-zona="scheda" data-k="prova"><span class="md-scena"><i class="md-base"></i><span class="md-piu">★</span></span><b>Di prova</b><small>${ZONE_MAZZI.length} pronti</small></button><button class="md prova" data-zona="regole"><span class="md-scena"><i class="md-base"></i><span class="md-piu">?</span></span><b>Regole</b><small>Come si gioca</small></button></div>`}
+      <div id="zona-lista">${htmlLista()}</div>
+      <div class="col-tasti"><button class="col-t sx" data-zona="foglio" data-k="ordina" aria-label="Ordina le carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M14 7h8M14 12h6M14 17h4"/></svg></button><button class="col-t dx" data-zona="foglio" data-k="filtri" aria-label="Filtri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 9v7l-4-2v-5z" fill="currentColor"/></svg>${attivi() ? `<em>${attivi()}</em>` : ""}</button></div></section>`;
   }
   function cellaCarta(id, dentro) {
-    const d = mieiDati(id), b = mioBonus(id), q = infoCarta(id), nome = esc(PER_ID[id].nome), lode = haLode(id), pct = q.serve ? Math.min(100, Math.round(q.dentro / q.serve * 100)) : 0;
-    const liv = `<small>Lv</small><b>${q.liv}</b>${lode ? "<small>lode</small>" : ""}${q.puoi ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg>` : ""}<i style="width:${pct}%"></i>`;
-    return `<div class="zg-c${dentro ? " dentro" : ""}"><button class="zc" data-zona="info" data-id="${id}" data-l="lista" aria-label="${nome}: apri">${htmlCartaZ(id, { d, liv: q.liv, pot: d.p + b, rar: rarCarta(id), ultra: haUltra(id), olo: haOlo(id) })}</button>
-      <div class="zg-sotto">${q.puoi ? `<button class="zg-lv su" data-azione="potenzia-qui" data-id="${id}" aria-label="${nome}, livello ${q.liv}: potenzia" title="Potenzia: ${q.servePot} potenziatori e ${q.serveMon} monete">${liv}</button>` : `<span class="zg-lv${q.liv >= 30 ? " max" : ""}">${liv}</span>`}<button class="zg-piu" data-zona="metti" data-id="${id}" aria-pressed="${dentro}" aria-label="${dentro ? "Togli dal mazzo" : "Metti nel mazzo"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dentro ? "M4 12.500l5.500 5.500L20 6.500" : "M12 4v16M4 12h16"}"/></svg></button></div></div>`;
+    const d = mieiDati(id), b = mioBonus(id), q = infoCarta(id), nome = esc(PER_ID[id].nome);
+    return `<div class="zg-c${aperto && dentro ? " dentro" : ""}"><button class="zc" data-zona="info" data-id="${id}" data-l="lista" aria-label="${nome}, livello ${q.liv}: apri">${htmlCartaZ(id, { d, liv: q.liv, pot: d.p + b, rar: rarCarta(id), ultra: haUltra(id), olo: haOlo(id) })}</button>
+      ${aperto ? `<button class="zg-piu" data-zona="metti" data-id="${id}" aria-pressed="${dentro}" aria-label="${nome}: ${dentro ? "togli dal mazzo" : "metti nel mazzo"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dentro ? "M4 12.500l5.500 5.500L20 6.500" : "M12 4v16M4 12h16"}"/></svg></button>` : q.puoi ? `<button class="zg-su" data-azione="potenzia-qui" data-id="${id}" aria-label="${nome}: potenzia al livello ${q.liv + 1}" title="Potenzia: ${q.servePot} potenziatori e ${q.serveMon} monete"><i></i><i></i><svg viewBox="0 0 48 52" aria-hidden="true"><path d="M24 2 46 24v12L24 15 2 36V24z"/><path d="M24 20 40 36v10L24 31 8 46V36z"/></svg></button>` : ""}</div>`;
   }
   function filtrate() {
     const f = filtro, t = f.cerca.trim().toLowerCase();
-    return mie().filter(id => { const c = PER_ID[id], d = mieiDati(id); return (!f.costo || d.c === f.costo) && (!f.chiave || chiavi(id).includes(f.chiave)) && (!f.serie || c.serie === f.serie) && (!f.tipo || c.stile === f.tipo) && (!f.rar || (f.rar === "ultra" ? haUltra(id) : rarCarta(id) === f.rar)) && (!f.pot || infoCarta(id).pronta) && (!t || c.nome.toLowerCase().includes(t) || Z.testo(d.a).toLowerCase().includes(t)); }).sort((a, b) => ORDINI[f.ord].f(a, b) || mieiDati(a).c - mieiDati(b).c || mieiDati(b).p - mieiDati(a).p);
+    return mie().filter(id => { const c = PER_ID[id], d = mieiDati(id); return (!f.costo || d.c === f.costo) && (!f.chiave || chiavi(id).includes(f.chiave)) && (!f.serie || c.serie === f.serie) && (!f.rar || (f.rar === "ultra" ? haUltra(id) : rarCarta(id) === f.rar)) && (!f.pot || infoCarta(id).pronta) && (!t || c.nome.toLowerCase().includes(t) || Z.testo(d.a).toLowerCase().includes(t)); }).sort((a, b) => ORDINI[f.ord].f(a, b) || mieiDati(a).c - mieiDati(b).c || mieiDati(b).p - mieiDati(a).p);
   }
   const pienaP = id => mieiDati(id).p + mioBonus(id), ORDINI = { costo: { n: "costo", f: () => 0 }, pot: { n: "potenza", f: (a, b) => pienaP(b) - pienaP(a) }, liv: { n: "livello", f: (a, b) => livello(b) - livello(a) }, rar: { n: "rarità", f: (a, b) => (haUltra(b) - haUltra(a)) || GRADO[rarCarta(b)] - GRADO[rarCarta(a)] } };
-  const attivi = () => ["costo", "chiave", "serie", "cerca", "tipo", "rar", "pot"].filter(k => filtro[k]).length;
-  // i filtri: ogni riga è una griglia di tasti tutti larghi uguali
-  function htmlFiltri(ser) {
-    const f = filtro, t = (k, v, si, dentro, cl = "") => `<button class="zf ${cl}" data-zona="filtra" data-f="${k}" data-k="${v}" aria-pressed="${si}">${dentro}</button>`, riga = (nome, n, l) => `<div class="zf-r"><h4>${nome}</h4><div class="zf-g ${n}">${l.join("")}</div></div>`, su = mie().filter(i => infoCarta(i).pronta).length;
-    return `<div class="zm-filtri">${riga("Costo", "n6", [1, 2, 3, 4, 5, 6].map(n => t("costo", n, f.costo === n, `<b>${n}</b>`, "f-costo")))}
-      ${riga("Tipo", "n3", Object.keys(TIPI).map(k => t("tipo", k, f.tipo === k, `${segnoTipo(k)}<span>${TIPI[k].n}</span>`, "f-" + k)))}
-      ${riga("Rarità", "n3 n6l", ["comune", "rara", "epica", "leggendaria", "jolly", "ultra"].map(k => t("rar", k, f.rar === k, `${rombi(k)}<span>${nomeRar(k)}</span>`, "f-" + k)))}
-      <div class="zf-r${f.ab || f.chiave ? " aperta" : ""}"><button class="zf-apri" data-zona="f-ab" aria-expanded="${!!(f.ab || f.chiave)}"><span>Abilità${f.chiave ? `: <b>${PAROLE[f.chiave].n}</b>` : ""}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>${f.ab || f.chiave ? `<div class="zf-g n3 n9l">${Object.entries(PAROLE).map(([q, p]) => t("chiave", q, f.chiave === q, `${segno(q)}<span>${p.n}</span>`, "f-ab")).join("")}</div>${f.chiave ? `<p class="nota piccola">${esc(PAROLE[f.chiave].d)}</p>` : ""}` : ""}</div>
-      <div class="zm-cerca"><input type="search" id="zona-cerca" placeholder="Cerca un nome o un effetto" value="${esc(f.cerca)}"><select id="zona-serie" aria-label="Serie"><option value="">Tutte le serie</option>${ser.map(s => `<option value="${s}"${f.serie === s ? " selected" : ""}>${esc(SERIE[s].nome)}</option>`).join("")}</select><select id="zona-ord" aria-label="Ordina le carte">${Object.entries(ORDINI).map(([k, o]) => `<option value="${k}"${f.ord === k ? " selected" : ""}>Ordina per ${o.n}</option>`).join("")}</select></div>
-      <div class="zf-g n2">${t("pot", 1, f.pot, `<svg class="zf-su" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg><span>Da potenziare · ${su}</span>`, "f-su")}<button class="zf" data-zona="f-via"${attivi() ? "" : " disabled"}><span>Togli i filtri</span></button></div></div>`;
+  const attivi = () => ["costo", "chiave", "serie", "cerca", "rar", "pot"].filter(k => filtro[k]).length;
+  // il foglio che sale dal basso: i filtri (ogni riga è una griglia di tasti tutti larghi uguali) o l'ordine
+  function htmlFoglio() {
+    const f = filtro, t = (k, v, si, dentro, cl = "") => `<button class="zf ${cl}" data-zona="filtra" data-f="${k}" data-k="${v}" aria-pressed="${si}">${dentro}</button>`, riga = (nome, n, l) => `<div class="zf-r"><h4>${nome}</h4><div class="zf-g ${n}">${l.join("")}</div></div>`, n = filtrate().length;
+    if (foglio === "ordina") return `<h3>Ordina per</h3><div class="zf-g n2">${Object.entries(ORDINI).map(([k, o]) => `<button class="zf" data-zona="ordina" data-k="${k}" aria-pressed="${f.ord === k}"><span>${o.n[0].toUpperCase() + o.n.slice(1)}</span></button>`).join("")}</div>`;
+    const ser = [...new Set(mie().map(i => PER_ID[i].serie))].sort((a, b) => SERIE[a].nome.localeCompare(SERIE[b].nome)), su = mie().filter(i => infoCarta(i).pronta).length;
+    return `<h3>Filtri</h3>
+      <div class="zm-cerca"><input type="search" id="zona-cerca" placeholder="Cerca un nome o un effetto" value="${esc(f.cerca)}"><select id="zona-serie" aria-label="Serie"><option value="">Tutte le serie</option>${ser.map(s => `<option value="${s}"${f.serie === s ? " selected" : ""}>${esc(SERIE[s].nome)}</option>`).join("")}</select></div>
+      ${riga("Costo", "n6", [1, 2, 3, 4, 5, 6].map(n => t("costo", n, f.costo === n, `<b>${n}</b>`, "f-costo")))}
+      ${riga("Rarità", "n3", ["comune", "rara", "epica", "leggendaria", "jolly", "ultra"].map(k => t("rar", k, f.rar === k, `${rombi(k)}<span>${nomeRar(k)}</span>`, "f-" + k)))}
+      ${riga("Abilità", "n3", Object.entries(PAROLE).map(([q, p]) => t("chiave", q, f.chiave === q, `${segno(q)}<span>${p.n}</span>`, "f-ab")))}
+      ${t("pot", 1, f.pot, `<svg class="zf-su" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg><span>Da potenziare · ${su}</span>`, "f-su")}
+      <div class="zf-g n2 fg-fine"><button class="zf" data-zona="f-via"${attivi() ? "" : " disabled"}><span>Togli i filtri</span></button><button class="btn oro" data-zona="foglio" data-k="" id="zona-mostra">Mostra ${n}</button></div>`;
   }
-  function htmlLista() { const l = filtrate(), m = mazzoMio(stato().a); return `<p class="zg-conta"><b>${l.length}</b> ${l.length === 1 ? "carta" : "carte"}</p>${l.length ? `<div class="zg">${l.slice(0, quante).map(id => cellaCarta(id, m.includes(id))).join("")}</div>` : `<p class="nota">Nessuna delle tue carte ha queste caratteristiche. Togli un filtro.</p>`}${l.length > quante ? `<div class="azioni centro"><button class="btn" data-zona="altre">Mostra altre ${Math.min(40, l.length - quante)}</button></div>` : ""}`; }
-  function htmlMazzo() {
+  function disegnaFoglio() {
+    let e = $q("#col-foglio"); if (!foglio) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement("div"); e.id = "col-foglio"; e.innerHTML = `<button class="fg-velo" data-zona="foglio" data-k="" aria-label="Chiudi"></button><div class="fg" role="dialog" aria-label="Filtri e ordine"></div>`; document.body.appendChild(e); }
+    const d = $q(".fg", e), y = d.scrollTop; d.innerHTML = htmlFoglio(); d.scrollTop = y;
+  }
+  function htmlLista() { const l = filtrate(), m = mazzoMio(stato().a); return `<p class="zg-conta"><b>${l.length}</b> ${l.length === 1 ? "carta" : "carte"} per ${ORDINI[filtro.ord].n}${attivi() ? `<button data-zona="f-via">Togli i filtri ×</button>` : ""}</p>${l.length ? `<div class="zg">${l.slice(0, quante).map(id => cellaCarta(id, m.includes(id))).join("")}</div>` : `<p class="nota">Nessuna delle tue carte ha queste caratteristiche. Togli un filtro.</p>`}${l.length > quante ? `<div class="azioni centro"><button class="btn" data-zona="altre">Mostra altre ${Math.min(40, l.length - quante)}</button></div>` : ""}`; }
+  // il mazzo aperto: le 12 caselle restano in vista mentre scorri le carte
+  function htmlAperto() {
     const m = mazzoMio(stato().a), g = Object.entries(gruppi(m)).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]), k = {}; m.forEach(i => chiavi(i).forEach(q => k[q] = (k[q] || 0) + 1));
-    const ord = m.slice().sort((a, b) => mieiDati(a).c - mieiDati(b).c), ser = [...new Set(mie().map(i => PER_ID[i].serie))].sort((a, b) => SERIE[a].nome.localeCompare(SERIE[b].nome));
-    return `<div class="zf-g n3 zm-quale">${[0, 1, 2].map(i => `<button class="zf" data-zona="mazzo" data-i="${i}" aria-pressed="${i === stato().a}"><span>Mazzo ${i + 1}</span><small>${mazzoMio(i).length}/12</small></button>`).join("")}</div>
-      <div class="zm-tavolo"><div class="zm-slot">${Array.from({ length: 12 }, (_, i) => ord[i] ? `<button class="zc" data-zona="info" data-id="${ord[i]}" data-l="mazzo" aria-label="${esc(PER_ID[ord[i]].nome)}: apri">${htmlCartaZ(ord[i], { subito: 1, d: mieiDati(ord[i]), liv: livello(ord[i]), pot: mieiDati(ord[i]).p + mioBonus(ord[i]) + (gruppi(m)[PER_ID[ord[i]].serie] >= GRUPPO ? 1 : 0), rar: rarCarta(ord[i]), ultra: haUltra(ord[i]), olo: haOlo(ord[i]) })}</button>` : `<span class="zc vuota"></span>`).join("")}</div>
-      <div class="zm-lato">${curva(m, mieiDati)}<div class="zm-chiavi">${Object.entries(k).sort((a, b) => b[1] - a[1]).map(([q, n]) => `<span>${segno(q)}${n} ${PAROLE[q].n}</span>`).join("")}</div>
-      <p class="nota piccola">${g.length ? g.map(([s, n]) => `<b>${esc(SERIE[s].nome)} ${n}</b>${n >= GRUPPO ? ": +1 a testa ✓" : ` (con ${GRUPPO}: +1 a testa)`}`).join(" · ") : `Con ${GRUPPO} carte della stessa serie, quelle carte partono con +1.`}</p>
-      <div class="zm-azioni"><button class="btn piccolo oro" data-zona="completa"${m.length === 12 ? " disabled" : ""}>Completa da solo</button><button class="btn piccolo" data-zona="svuota"${m.length ? "" : " disabled"}>Svuota</button></div></div></div>
-      <p class="nota">Tocca una carta per leggerla, <b>+</b> per metterla nel mazzo. Se il livello è <b class="verde">verde</b>, toccalo per potenziarla.</p>
-      ${htmlFiltri(ser)}
-      <div id="zona-lista">${htmlLista()}</div>`;
+    const ord = m.slice().sort((a, b) => mieiDati(a).c - mieiDati(b).c);
+    return `<div class="md-aperto"><div class="md-testa"><button class="md-ind" data-zona="chiudi-mazzo" aria-label="Torna ai mazzi">‹</button><h3>Mazzo ${stato().a + 1}</h3><span class="md-n${m.length === 12 ? " pieno" : ""}">${m.length}/12</span><button class="btn piccolo oro" data-zona="chiudi-mazzo">Fatto</button></div>
+      <div class="zm-slot">${Array.from({ length: 12 }, (_, i) => ord[i] ? `<button class="zc" data-zona="info" data-id="${ord[i]}" data-l="mazzo" aria-label="${esc(PER_ID[ord[i]].nome)}: apri">${htmlCartaZ(ord[i], { subito: 1, d: mieiDati(ord[i]), liv: livello(ord[i]), pot: mieiDati(ord[i]).p + mioBonus(ord[i]) + (gruppi(m)[PER_ID[ord[i]].serie] >= GRUPPO ? 1 : 0), rar: rarCarta(ord[i]), ultra: haUltra(ord[i]), olo: haOlo(ord[i]) })}</button>` : `<span class="zc vuota"></span>`).join("")}</div></div>
+      <div class="zm-lato">${curva(m, mieiDati)}<div><div class="zm-chiavi">${Object.entries(k).sort((a, b) => b[1] - a[1]).map(([q, n]) => `<span>${segno(q)}${n} ${PAROLE[q].n}</span>`).join("")}</div>
+      <p class="nota piccola">${g.length ? g.map(([s, n]) => `<b>${esc(SERIE[s].nome)} ${n}</b>${n >= GRUPPO ? ": +1 a testa ✓" : ` (con ${GRUPPO}: +1 a testa)`}`).join(" · ") : `Con ${GRUPPO} carte della stessa serie, quelle carte partono con +1.`}</p></div>
+      <div class="zm-azioni"><button class="btn piccolo oro" data-zona="completa"${m.length === 12 ? " disabled" : ""}>Completa da solo</button><button class="btn piccolo" data-zona="svuota"${m.length ? "" : " disabled"}>Svuota</button></div></div>`;
   }
   function regole() {
     stato().visto = 1;
@@ -180,7 +191,7 @@ const Zone = (() => {
       const k = chiavi(x.id, d);
       return { col, rar: ult ? "ultra" : rar, carta: htmlCartaZ(x.id, { grande: 1, d, liv: lv, rar, ultra: ult, olo: asp.o, costo, pot }),
         testo: `<h2${lv >= 25 ? ` class="nome-vivo"` : ""}>${esc(c.nome)}</h2>${d.v ? `<p class="zv-var">Variante <b>${VARIANTI[d.v].nome}</b> · ${esc(VARIANTI[d.v].desc)}</p>` : ""}<div class="zv-effetto">${muta ? `<span class="zt spenta">Un'altra carta le ha tolto l'abilità.</span>` : htmlTesto(d.a)}</div>
-          <div class="zv-dati"><span>${segnoTipo(c.stile)}${TIPI[c.stile].n}</span><span>${rombi(rar)}${nomeRar(rar)}${ult ? " · Ultra" : ""}</span>${c.rarita === "jolly" ? "" : `<span>${esc(SERIE[c.serie].nome)}</span>`}${mia ? `<span>Livello ${livello(x.id)}</span>` : ""}</div>`,
+          <div class="zv-dati"><span>${rombi(rar)}${nomeRar(rar)}${ult ? " · Ultra" : ""}</span>${c.rarita === "jolly" ? "" : `<span>${esc(SERIE[c.serie].nome)}</span>`}${mia ? `<span>Livello ${livello(x.id)}</span>` : ""}</div>`,
         altro: `${conto.length ? `<p class="zv-conto"><b>${pot}</b> = ${d.p} di base ${conto.map(([n, t]) => `<span class="${n > 0 ? "piu" : "men"}">${n > 0 ? "+" : "−"} ${Math.abs(n)}</span> ${t}`).join(" ")}</p>` : ""}
           ${k.length ? `<ul class="zv-chiavi">${k.map(q => `<li>${segno(q)}<span><b style="color:${PAROLE[q].c}">${PAROLE[q].n}.</b> ${PAROLE[q].d}</span></li>`).join("")}</ul>` : ""}` };
     }
@@ -212,7 +223,7 @@ const Zone = (() => {
   function apriDallaPagina(b) {
     const id = b.dataset.id, l = b.dataset.l, pr = provaSel && ZONE_MAZZI.find(m => m.id === provaSel), ord = a => a.slice().sort((x, y) => mieiDati(x).c - mieiDati(y).c), prova = ZONE_MAZZI.find(m => m.id === l), ids = l === "lista" ? filtrate().slice(0, quante) : l === "mazzo" ? ord(mazzoMio(stato().a)) : prova ? ord(prova.carte) : l === "uso" ? ord(inUso()) : [id];
     const inMazzo = l === "lista" || l === "mazzo";
-    Vista.apri({ lista: ids.map(i => ({ id: i, base: ["nemico", "arena", "enigma"].includes(l), prestito: !!prova || (l === "uso" && !!pr) || !S.carte[i] })), i: Math.max(0, ids.indexOf(id)), da: b, sotto: x => { const m = mazzoMio(stato().a), d = m.includes(x.id), mia = S.carte[x.id]; return `${inMazzo ? `<button class="btn ${d ? "" : "oro"}" data-zona="metti" data-id="${x.id}">${d ? "Togli dal mazzo" : m.length >= 12 ? "Mazzo pieno (12/12)" : `Metti nel mazzo (${m.length}/12)`}</button>` : ""}${mia ? `<button class="btn" data-zona="dettaglio" data-id="${x.id}">${infoCarta(x.id).puoi ? "▲ Potenzia" : "Livello e cornice"}</button>` : ""}`; } });
+    Vista.apri({ lista: ids.map(i => ({ id: i, base: ["nemico", "arena", "enigma"].includes(l), prestito: !!prova || (l === "uso" && !!pr) || !S.carte[i] })), i: Math.max(0, ids.indexOf(id)), da: b, sotto: x => { const m = mazzoMio(stato().a), d = m.includes(x.id), mia = S.carte[x.id]; return `${inMazzo ? `<button class="btn ${d || m.length >= 12 ? "" : "oro"}" data-zona="metti" data-id="${x.id}"${!d && m.length >= 12 ? " disabled" : ""}>${d ? `Togli dal mazzo ${stato().a + 1}` : m.length >= 12 ? `Mazzo ${stato().a + 1} pieno` : `Metti nel mazzo ${stato().a + 1} (${m.length}/12)`}</button>` : ""}${mia ? `<button class="btn${infoCarta(x.id).puoi ? " verde-b" : ""}" data-zona="dettaglio" data-id="${x.id}">${infoCarta(x.id).puoi ? "▲ Potenzia" : "Livello e cornice"}</button>` : ""}`; } });
   }
   // riquadro dentro la scheda di una carta nell'album
   const htmlScheda = id => { const d = mieiDati(id); return `<div class="ruolo-box zs-box"><b>In battaglia</b><span>Costo <b class="zv-c">${d.c}</b> · potenza <b class="zv-p">${d.p}</b>${d.v ? ` · <span class="zs-var"> Variante ${VARIANTI[d.v].nome}</span>` : ""}</span><p>${htmlTesto(d.a)}</p></div>`; };
@@ -460,11 +471,11 @@ const Zone = (() => {
   const puntoDi = el => { const p = el._p; return [p.x + p.w / 2, p.y + p.w * .7]; };
   function numerino(el, n) { const x = document.createElement("span"); x.className = "zb-num " + (n > 0 ? "piu" : "men"); x.textContent = (n > 0 ? "+" : "−") + Math.abs(n); const [a, b] = puntoDi(el); x.style.left = a + "px"; x.style.top = b + "px"; P.tav.appendChild(x); setTimeout(() => x.remove(), 1500 * lento()); }
   const suona = (n, ...a) => { try { if (!P.fretta || Math.random() < .4) Suoni[n](...a); } catch (e) {} };
-  // livello 20: la carta entra in campo con un effetto del suo tipo. Forza = fiammata, Velocità = saetta, Difesa = scudo
+  // livello 20: la carta entra in campo con un effetto che dipende dalla sua abilità. Alla scoperta = saetta, Continuo = scudo, le altre = fiammata
   function entrata(el, c) {
     if (ridotto || (S.impostazioni || {}).effetti === false) return; const io = P;
-    setTimeout(() => { if (P !== io || !el.isConnected) return; const [x, y] = puntoDi(el), col = TIPI[c.t] ? TIPI[c.t].c : "#ffd24a", e = document.createElement("i"); e.className = "zb-entrata e-" + c.t; e.style.cssText = `left:${x}px;top:${y}px;--w:${el._p.w}px;--c:${col}`; P.tav.appendChild(e); setTimeout(() => e.remove(), 900);
-      FX.esplosione(x, y, c.t === "FOR" ? { n: 22, forma: "rombo", colori: ["#ff8a4c", "#ffd24a", "#ff4a2c"], velocita: 6, dimensione: 5, durata: 700 } : c.t === "VEL" ? { n: 18, forma: "stella", colori: ["#3fd8ff", "#ffffff"], velocita: 9, dimensione: 4, durata: 520 } : { n: 16, forma: "rombo", colori: ["#7ddc6a", "#d8ffd0"], velocita: 4, dimensione: 5, durata: 800 }); }, 860 * lento());
+    setTimeout(() => { if (P !== io || !el.isConnected) return; const [x, y] = puntoDi(el), k = chiavi(c.id, { a: c.a }), forma = k.includes("S") ? "VEL" : k.includes("C") ? "DIF" : "FOR", col = { VEL: "#3fd8ff", DIF: "#7ddc6a", FOR: "#ff8a4c" }[forma], e = document.createElement("i"); e.className = "zb-entrata e-" + forma; e.style.cssText = `left:${x}px;top:${y}px;--w:${el._p.w}px;--c:${col}`; P.tav.appendChild(e); setTimeout(() => e.remove(), 900);
+      FX.esplosione(x, y, forma === "FOR" ? { n: 22, forma: "rombo", colori: ["#ff8a4c", "#ffd24a", "#ff4a2c"], velocita: 6, dimensione: 5, durata: 700 } : forma === "VEL" ? { n: 18, forma: "stella", colori: ["#3fd8ff", "#ffffff"], velocita: 9, dimensione: 4, durata: 520 } : { n: 16, forma: "rombo", colori: ["#7ddc6a", "#d8ffd0"], velocita: 4, dimensione: 5, durata: 800 }); }, 860 * lento());
   }
   // carta Ultra: si ferma tutto per un secondo, la carta gira in mezzo allo schermo tra raggi neri e oro e poi piomba al suo posto.
   // La vedono tutti: chi la gioca, l'avversario e chi guarda. Si vede sempre: senza «Effetti speciali» mancano le scintille, con le animazioni ridotte la carta non gira su se stessa.
@@ -555,22 +566,25 @@ const Zone = (() => {
   function menu() { if (P.spetta) return Online.smetti(); if (P.fase === "finita") return esciBattaglia(); apriModale(`<div class="modo-conferma"><h2>Partita in corso</h2><p>${P.conPosta ? `Se ti ritiri adesso perdi <b>${P.posta} ${P.posta === 1 ? "punto" : "punti"} zona</b>.` : P.vivo ? `Se ti ritiri vince <b>${esc(P.nome)}</b>.` : "Se ti ritiri conta come una sconfitta."}</p><div class="azioni centro"><button class="btn oro" data-azione="chiudi">Continua a giocare</button><button class="btn" data-zona="ritiro-si">Mi ritiro</button><button class="btn piccolo link" data-zona="regole">Come si gioca</button></div></div>`); }
 
   // ---------- comandi ----------
-  const ridisegna = () => disegna(), fermo = () => { const y = scrollY; disegna(); scrollTo(0, y); };   // fermo = senza che la pagina salti
-  function lista() { const l = $q("#zona-lista"); if (l) l.innerHTML = htmlLista(); }
+  const ridisegna = () => { disegna(); disegnaFoglio(); }, fermo = () => { const y = scrollY; ridisegna(); scrollTo(0, y); };   // fermo = senza che la pagina salti
+  function lista() { const l = $q("#zona-lista"); if (l) l.innerHTML = htmlLista(); const b = $q("#zona-mostra"); if (b) b.textContent = `Mostra ${filtrate().length}`; }
   function comando(b) {
     const k = b.dataset.k, s = stato();
     switch (b.dataset.zona) {
-      case "scheda": scheda = k; quante = 40; ridisegna(); break; case "regole": regole(); break; case "info": apriDallaPagina(b); break;
+      case "scheda": scheda = k; aperto = false; quante = 40; scrollTo(0, 0); ridisegna(); break; case "regole": regole(); break; case "info": apriDallaPagina(b); break;
       case "mazzo": s.a = +b.dataset.i; provaSel = ""; allinea(); salva(); ridisegna(); break;
       case "completa": { const m = mazzoMio(s.a), n = completa(m); if (n.length < 12) mostraAvviso(`Hai solo ${n.length} carte: quelle che mancano te le presto io in partita.`); s.m[s.a] = n; provaSel = ""; allinea(); salva(); ridisegna(); break; }
       case "svuota": s.m[s.a] = []; salva(); ridisegna(); break;
       case "metti": { const id = b.dataset.id, m = mazzoMio(s.a); if (m.includes(id)) s.m[s.a] = m.filter(x => x !== id); else if (m.length >= 12) { mostraAvviso("Il mazzo ha già 12 carte: toccane una in alto per toglierla."); return; } else s.m[s.a] = [...m, id]; allinea(); salva(); { const y = scrollY; ridisegna(); scrollTo(0, y); } Vista.aggiorna(); break; }
       case "altre": quante += 40; lista(); break;
       case "filtra": { const f = b.dataset.f, v = f === "costo" ? +k : f === "pot" ? true : k; filtro[f] = filtro[f] === v ? (f === "costo" ? 0 : f === "pot" ? false : "") : v; quante = 40; fermo(); break; }
-      case "f-ab": filtro.ab = !(filtro.ab || filtro.chiave); if (!filtro.ab) filtro.chiave = ""; quante = 40; fermo(); break;
-      case "f-via": Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", tipo: "", rar: "", pot: false }); quante = 40; fermo(); break;
+      case "apri-mazzo": s.a = +b.dataset.i; provaSel = ""; aperto = true; quante = 40; allinea(); salva(); ridisegna(); scrollTo(0, 0); break;
+      case "chiudi-mazzo": aperto = false; ridisegna(); scrollTo(0, 0); break;
+      case "foglio": foglio = k; disegnaFoglio(); break;
+      case "ordina": filtro.ord = k; foglio = ""; quante = 40; ridisegna(); break;
+      case "f-via": Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", rar: "", pot: false }); quante = 40; fermo(); break;
       case "usa-prova": provaSel = k; scheda = "mazzo"; if (k) vai("modo-zone"); else ridisegna(); scrollTo(0, 0); break;
-      case "copia-prova": { const m = ZONE_MAZZI.find(x => x.id === k).carte, h = m.filter(i => S.carte[i]); if (!h.length) { mostraAvviso("Di questo mazzo non hai ancora nessuna carta."); return; } s.m[s.a] = h; provaSel = ""; scheda = "mazzo"; allinea(); salva(); ridisegna(); mostraAvviso(`Copiate ${h.length} carte su 12 nel Mazzo ${s.a + 1}.`); break; }
+      case "copia-prova": { const m = ZONE_MAZZI.find(x => x.id === k).carte, h = m.filter(i => S.carte[i]); if (!h.length) { mostraAvviso("Di questo mazzo non hai ancora nessuna carta."); return; } s.m[s.a] = h; provaSel = ""; scheda = "mazzo"; aperto = true; allinea(); salva(); ridisegna(); mostraAvviso(`Copiate ${h.length} carte su 12 nel Mazzo ${s.a + 1}.`); break; }
       case "gioca": avviaSfida(LIVELLI_SFIDA[+b.dataset.i].id); if (P && !s.visto) regole(); break;
       case "dettaglio": Vista.chiudi(true); apriDettaglio(b.dataset.id); break; case "admin-vinci": if (P && P.fase !== "finita") fine(0); break;
       case "fine": fineTurno(); break; case "annulla": P.messe = []; P.sel = null; spegni(); disponi(); barra(); break; case "rilancia": rilancia(); break; case "menu": menu(); break; case "trk": if (P) apriTracker(b.dataset.v ? k : P.trk === k ? "" : k); break; case "trk-carta": if (P) apriDalTracker(b); break; case "chi": if (P && P.fase !== "finita") { const io = +k === P.s.primo; info(`<b class="zb-in">${esc(+k ? P.nome : io2("Tu"))}: ${io ? "gira per primo" : "gira per secondo"}</b>Prima si girano tutte le carte di chi sta vincendo, poi quelle dell'altro.`, "avviso"); } break;
@@ -583,8 +597,9 @@ const Zone = (() => {
     }
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-zona]"); if (b && !b.disabled) comando(b); });
+  addEventListener("hashchange", () => { if (foglio) { foglio = ""; disegnaFoglio(); } }); addEventListener("keydown", e => { if (foglio && e.key === "Escape") { foglio = ""; disegnaFoglio(); } });
   document.addEventListener("input", e => { if (e.target.id === "zona-cerca") { filtro.cerca = e.target.value; quante = 40; lista(); } });
-  document.addEventListener("change", e => { if (e.target.id === "zona-serie" || e.target.id === "zona-ord") { filtro[e.target.id === "zona-ord" ? "ord" : "serie"] = e.target.value; quante = 40; fermo(); } });
-  return { aspMio, aspPulito, mieiDati, variante, scelta, passiDi, varMie, livMiei, gradi, html, PAROLE, nomiChiavi, mazziDi, daPotenziare: () => { scheda = "mazzo"; Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", tipo: "", rar: "", pot: true }); }, htmlMazzi, htmlScelta, regole, htmlScheda, htmlTesto, htmlCartaZ, get attiva() { return !!P; }, menu: () => Vista.aperta ? Vista.chiudi() : menu(), Vista, _p: () => P, dati, completa, daGioco, nemico, semeDi, bonusMazzo, bonusLivello, mioBonus, gruppi, chiavi, stato, mazzoMio, allinea,
+  document.addEventListener("change", e => { if (e.target.id === "zona-serie") { filtro.serie = e.target.value; quante = 40; fermo(); } });
+  return { aspMio, aspPulito, mieiDati, variante, scelta, passiDi, varMie, livMiei, gradi, html, PAROLE, nomiChiavi, mazziDi, daPotenziare: () => { scheda = "mazzo"; aperto = false; Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", rar: "", pot: true }); }, htmlMazzi, htmlScelta, regole, htmlScheda, htmlTesto, htmlCartaZ, get attiva() { return !!P; }, menu: () => Vista.aperta ? Vista.chiudi() : menu(), Vista, _p: () => P, dati, completa, daGioco, nemico, semeDi, bonusMazzo, bonusLivello, mioBonus, gruppi, chiavi, stato, mazzoMio, allinea,
     parti, controComputer, mostraFine, chiudi: () => smonta(true), get prova() { return provaSel; }, _prova: id => { provaSel = id; }, istantanea, arriva, occhi: n => { const e = P && $q(".zb-occhi", P.d); if (e) { e.hidden = !n.length; $q("b", e).textContent = n.length; e.title = n.length ? `Ti guarda: ${n.join(", ")}` : ""; P.occhi = n; } }, passa: () => { if (P && P.fase === "gioca") fineTurno(); }, tempo: s => { if (!P) return; P.sec = s; const f = $q(".zb-fine", P.d); $q("small", f).textContent = s === null ? `${P.s.turno}/6` : `${s} s`; f.classList.toggle("poco", s !== null && s <= 10); }, finisci: (v, come) => { if (P && P.fase !== "finita") fine(v, come); }, avviso: h => { if (P && P.fase !== "finita") info(h, "domanda"); }, get fase() { return P ? P.fase : ""; } };
 })();

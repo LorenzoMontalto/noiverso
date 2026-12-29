@@ -38,10 +38,7 @@ for (const id of Object.keys(SERIE).filter(k => !SERIE[k].jolly)) TIPI_BUSTINA[`
   { serie: id, carte: 4, ultima: "peso4", prezzo: 150, gruppo: "serie",
   get nome() { return `Bustina ${SERIE[id].nome}`; }, get desc() { return `4 carte solo della serie ${SERIE[id].nome}, l'ultima almeno Rara.`; },
   get colore() { return SERIE[id].colore; }, get simbolo() { return SERIE[id].simbolo; } };
-const COLORI_STILE = { FOR: "#ff7a45", VEL: "#3fd8ff", DIF: "#7ddc6a" };
-for (const [id, st] of Object.entries(STILI)) TIPI_BUSTINA[`stile-${id}`] = { stile: id, nome: `Bustina ${st.nome}`, carte: 4, ultima: "peso4", prezzo: 150, gruppo: "stile",
-  colore: COLORI_STILE[id], simbolo: id, desc: `4 carte di stile ${st.nome}, l'ultima almeno Rara.` };
-const ORDINE_BUSTINE = ["benvenuto", "ultra", "leggendaria", "epica", "mega", "normale", ...Object.keys(TIPI_BUSTINA).filter(t => /^(serie|stile)-/.test(t))];
+const ORDINE_BUSTINE = ["benvenuto", "ultra", "leggendaria", "epica", "mega", "normale", ...Object.keys(TIPI_BUSTINA).filter(t => /^serie-/.test(t))];
 const SCONTO_OFFERTA = .3;
 
 // Pass battaglia: 100 livelli. Ogni 10 livelli scegli tu tra due premi.
@@ -467,9 +464,8 @@ function htmlCarta(c, opz = {}) {
     <img src="${opz.piena ? imgCarta(c.id) : imgMini(c.id)}" alt="${coperta ? "Carta da scoprire" : esc(c.nome)}" loading="lazy" draggable="false">
     ${opz.mini ? "" : '<i class="tl-om" aria-hidden="true"></i>'}${(t => t || `<i class="tl tl-${coperta ? "vuota" : c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? "ultra" : rar}" aria-hidden="true"></i>`)(coperta || typeof Cosmetici === "undefined" ? "" : Cosmetici.htmlTelaio(opz.cc !== undefined ? opz.cc : (opz.liv === undefined || opz.stelle !== undefined) && S.carte[c.id] && !S.admin ? Cosmetici.corniceCarta(c.id) : ""))}
     ${coperta ? `<div class="punto-domanda">?</div>${opz.mini ? "" : `
-    <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span></div>
-    <div class="carta-piede"><div class="carta-sotto">${sottoCarta(c, opz, liv, lode)}</div></div>`}` : opz.mini ? "" : `
-    <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span><span class="serie-ico" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}">${SERIE[c.serie].simbolo}</span>${liv ? `<span class="liv ${lode ? "lode" : ""}">${lode ? "30 e lode" : `Lv ${liv}`}</span>` : ""}</div>
+        <div class="carta-piede"><div class="carta-sotto">${sottoCarta(c, opz, liv, lode)}</div></div>`}` : opz.mini ? "" : `
+    <div class="carta-testa"><span class="serie-ico" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}">${SERIE[c.serie].simbolo}</span>${liv ? `<span class="liv ${lode ? "lode" : ""}">${lode ? "30 e lode" : `Lv ${liv}`}</span>` : ""}</div>
     ${htmlEtichettaPot(info)}${info && !opz.mini && puoAscendere(c.id) ? `<span class="potenziabile ascesa-pronta" title="Al 30: può salire di rarità"><b>⬆</b><em>Ascesa</em></span>` : ""}
     ${salita && !opz.mini ? `<span class="ascesa-tag" title="Salita di rarità: era ${esc(RARITA[c.rarita].nome.toLowerCase())}">⬆</span>` : ""}
     ${info && !opz.piccola && !opz.mini ? `<div class="carta-xp ${info.liv >= LIVELLO_MAX ? "verso-lode" : ""} ${info.lode ? "piena" : ""}"><i style="width:${info.lode ? 100 : Math.round(info.dentro / info.serve * 100)}%"></i></div>` : ""}
@@ -487,7 +483,7 @@ function htmlCarta(c, opz = {}) {
 // Esempio: 12 carte trovate della serie, sei sulla terza → «3/12», ‹ porta alla seconda, › alla quarta; dall'ultima si torna alla prima.
 function vicineAlbum(id) {
   const c = PER_ID[id]; if (!c || vista !== "album" || B || !S.carte[id]) return null;
-  const fa = filtri.album, filtrando = !!(fa.tipo || fa.ruolo || fa.cerca), rarOra = x => S.carte[x.id] ? rarCarta(x.id) : x.rarita;
+  const fa = filtri.album, filtrando = !!(fa.ruolo || fa.cerca), rarOra = x => S.carte[x.id] ? rarCarta(x.id) : x.rarita;
   const cs = statSerie(c.serie).carte.filter(x => S.carte[x.id] && (!filtrando || passaFiltri(x, fa)))
     .sort((a, b) => (!!b.ultra - !!a.ultra) || rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome));
   const i = cs.findIndex(x => x.id === id), n = cs.length;
@@ -905,7 +901,7 @@ function primaDelGruppo(g) {
 // sopra le pagine di Carte e Amici: le sotto-schede; sopra le pagine delle modalità: il ritorno alla griglia
 function testaGruppo(v) {
   const g = VISTA_NAV(v), num = n => n ? `<span class="badge">${n}</span>` : "";
-  const schede = voci => `<div class="sotto-nav" role="tablist">${voci.map(([id, t, n]) => `<button role="tab" data-vista="${id}" data-fx="salto" aria-current="${id === v ? "page" : "false"}">${t}${num(n)}</button>`).join("")}</div>`;
+  const schede = voci => `<h2 class="tg-tit"><span>${g === "carte" ? "Collezione" : "Amici"}</span></h2><div class="sotto-nav" role="tablist">${voci.map(([id, t, n]) => `<button role="tab" data-vista="${id}" data-fx="salto" aria-current="${id === v ? "page" : "false"}">${t}${num(n)}</button>`).join("")}</div>`;
   if (g === "carte") return schede([["bustine", "Bustine", bustineTotali()], ["album", "Album", potenziabili() + Trofei.pronti() + Scambi.inArrivo], ["squadra", "Mazzi", 0]]);
   if (g === "amici") return schede([["classifica", "Classifica", 0], ["pass", "Pass", daRiscuotere()]]);
   if (g === "sfida" && v !== "sfida") return `<button class="torna-gioca" data-vista="sfida" data-fx="salto">‹ Tutte le modalità</button>`;
@@ -915,10 +911,9 @@ const htmlVista = v => testaGruppo(v) + FUNZIONI_VISTE()[v]();
 let vista = "strada";
 let filtroAlbum = "tutte", albumScheda = "carte";
 // Ricerca per tipo, serie e nome (album e squadre)
-const filtri = { album: { tipo: "", ruolo: "", cerca: "" } };
+const filtri = { album: { ruolo: "", cerca: "" } };
 const normCerca = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 function passaFiltri(c, f) {
-  if (f.tipo && c.stile !== f.tipo) return false;
   if (f.ruolo && !Zone.chiavi(c.id).includes(f.ruolo)) return false;
   if (f.serie && c.serie !== f.serie) return false;
   if (f.pot && !infoCarta(c.id).pronta) return false;
@@ -928,11 +923,11 @@ function passaFiltri(c, f) {
 }
 function htmlBarraFiltri(dove, extra = "") {
   const f = filtri[dove];
-  const chipTipo = ["", "FOR", "DIF", "VEL"].map(t => `<button class="chip ${t ? "s-" + t : ""}" data-fx="gelatina" data-filtra="${dove}:tipo:${t}" aria-pressed="${f.tipo === t}">${t ? `${STILI[t].icona} ${STILI[t].nome}` : "Tutti i tipi"}</button>`).join("");
+
   // nov 2026: la serie si sceglie da un menu (prima erano 25 bottoni, quasi una schermata su telefono)
   const chipSerie = "serie" in f ? `<label class="filtro-ruolo"><span class="filtri-etichetta">Serie</span><select data-filtra-serie="${dove}" aria-label="Filtra per serie">
       ${["", ...ORDINE_SERIE].map(s => `<option value="${s}" ${f.serie === s ? "selected" : ""}>${s ? SERIE[s].simbolo + " " + esc(SERIE[s].nome) : "Tutte le serie"}</option>`).join("")}</select></label>` : "";
-  const attivi = f.tipo || f.ruolo || f.cerca || f.serie || f.pot || f.rar;
+  const attivi = f.ruolo || f.cerca || f.serie || f.pot || f.rar;
   // rarità (una alla volta) e ordine, solo dove il filtro li ha (le squadre)
   const chipRar = "rar" in f ? `<div class="filtri filtri-riga"><span class="filtri-etichetta">Rarità</span>${["", "leggendaria", "epica", "rara", "comune", "jolly"].map(r => `<button class="chip" data-fx="gelatina" data-filtra="${dove}:rar:${r}" aria-pressed="${f.rar === r}">${r ? `<span class="pallino r-${r}"></span>${RARITA[r].nome}` : "Tutte"}</button>`).join("")}</div>` : "";
   const chipOrdine = "ordine" in f ? `<div class="filtri filtri-riga"><span class="filtri-etichetta">Ordina</span>${[["livello", "▲ Per livello"], ["rarita", "◆ Per rarità"]].map(([k, t]) => `<button class="chip" data-fx="gelatina" data-filtra="${dove}:ordine:${k}" aria-pressed="${(f.ordine || "livello") === k}">${t}</button>`).join("")}</div>` : "";
@@ -941,7 +936,7 @@ function htmlBarraFiltri(dove, extra = "") {
   return `<div class="barra-filtri">
     <div class="cerca-riga"><input type="search" class="cerca" data-cerca="${dove}" value="${esc(f.cerca)}" placeholder="Cerca per nome o persona…" autocomplete="off" aria-label="Cerca una carta">
       ${attivi ? `<button class="btn piccolo" data-filtra="${dove}:azzera:">Togli filtri</button>` : ""}</div>
-    <div class="filtri filtri-riga"><span class="filtri-etichetta">Tipo</span>${extra}${chipTipo}</div>
+    ${extra ? `<div class="filtri filtri-riga">${extra}</div>` : ""}
     ${chipRar}${chipOrdine}
     ${sceltaRuolo}
     ${chipSerie}
@@ -1199,7 +1194,6 @@ function vistaNegozio() {
   else if (sch === "bustine") corpo = `
     ${gruppo("classiche", "Classiche", "Da tutte le serie.")}
     ${gruppo("serie", "Per serie", `4 carte solo di quella serie, l'ultima almeno Rara: per completare l'album. Il pacco da 5 costa il ${Math.round(SCONTO_PACCO5 * 100)}% in meno.`, true)}
-    ${gruppo("stile", "Per stile", "4 carte solo di quello stile, l'ultima almeno Rara: per costruire il mazzo.", true)}
     ${htmlPieta()}
     <table class="probabilita">
       <caption>Probabilità per carta nella bustina classica</caption>
@@ -1207,7 +1201,7 @@ function vistaNegozio() {
       <tbody>${ORDINE_RARITA.map(r => `<tr><td><span class="pallino r-${r}"></span>${RARITA[r].nome}</td><td>${(RARITA[r].peso / peso * (1 - PROB_JOLLY) * 100).toFixed(1)}%</td><td>${RARITA[r].peso4}%</td></tr>`).join("")}
         <tr><td><span class="pallino r-jolly"></span>Jolly</td><td>${(PROB_JOLLY * 100).toFixed(1)}%</td><td>0%</td></tr></tbody>
     </table>
-    <p class="nota piccola">I Jolly escono solo nelle bustine classiche (non in quelle di una serie, di uno stile o nella Ultra) e mai come ultima carta: circa 1 bustina normale su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 3)))} e 1 Mega bustina su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 7)))}.</p>`;
+    <p class="nota piccola">I Jolly escono solo nelle bustine classiche (non in quelle di una serie o nella Ultra) e mai come ultima carta: circa 1 bustina normale su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 3)))} e 1 Mega bustina su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 7)))}.</p>`;
   else if (sch === "battaglia") corpo = Graffiti.htmlNegozio();
   else corpo = Cosmetici.htmlNegozio();
   return `
@@ -1319,7 +1313,7 @@ function apriBustina(tipo) {
   const pietaOra = (S.pieta || 0) >= PIETA;
   for (let i = 0; i < T.carte; i++) {
     const r = pietaOra && i === T.carte - 1 ? "leggendaria" : pescaDa(i < T.carte - 1 ? "peso" : T.ultima);
-    const vale = c => (!T.serie || c.serie === T.serie) && (!T.stile || c.stile === T.stile);
+    const vale = c => !T.serie || c.serie === T.serie;
     let pool = CARTE.filter(c => c.rarita === r && vale(c));
     // Bustina Ultra: l'ultima è una delle carte con la versione Ultra (prima quelle che non hai ancora Ultra)
     if (T.versioneUltra && i === T.carte - 1) { const tutte = CARTE.filter(c => c.ultra), nuove = tutte.filter(c => !haUltra(c.id)); pool = (nuove.length ? nuove : tutte).length ? (nuove.length ? nuove : tutte) : pool; }
@@ -1328,7 +1322,7 @@ function apriBustina(tipo) {
     for (let d = 1; !pool.length && d < ORDINE_RARITA.length; d++)
       for (const kk of [k - d, k + d]) if (!pool.length && ORDINE_RARITA[kk]) pool = CARTE.filter(c => c.rarita === ORDINE_RARITA[kk] && vale(c));
     // carte Jolly: una carta normale (non l'ultima, quella garantita) ogni tanto diventa un Jolly; non nelle bustine di una serie o di uno stile
-    if (i < T.carte - 1 && !T.serie && !T.stile && !T.versioneUltra && Math.random() < PROB_JOLLY) { const jj = CARTE.filter(c => c.rarita === "jolly"); if (jj.length) pool = jj; }
+    if (i < T.carte - 1 && !T.serie && !T.versioneUltra && Math.random() < PROB_JOLLY) { const jj = CARTE.filter(c => c.rarita === "jolly"); if (jj.length) pool = jj; }
     if (T.distinte) { const libere = pool.filter(c => !uscite.includes(c.id)); if (libere.length) pool = libere; }
     uscite.push(pool[Math.floor(Math.random() * pool.length)].id);
   }
@@ -1692,7 +1686,7 @@ function statSerie(id) {
 }
 function htmlSezioneSerie(id, conTitolo) {
   const se = SERIE[id], st = statSerie(id);
-  const fa = filtri.album, filtrando = !!(fa.tipo || fa.ruolo || fa.cerca);
+  const fa = filtri.album, filtrando = !!(fa.ruolo || fa.cerca);
   // con un filtro attivo si vedono solo le carte già trovate (le altre restano una sorpresa)
   // rarità attuale: una carta salita con l'Ascesa conta (e si ordina) con la rarità nuova
   const rarOra = c => S.carte[c.id] ? rarCarta(c.id) : c.rarita;
@@ -1758,7 +1752,7 @@ function vistaAlbum() {
     ${htmlConfrontoAlbum()}
     ${htmlSchedeAlbum()}
     <div class="titolo-riga"><h2>Album</h2><p class="nota">${tot}/${CARTE.length} carte trovate in ${ORDINE_SERIE.length} serie${S.admin ? "" : ` · <span class="framm-testo" title="Frammenti: tocca una carta coperta per crearla">◈ ${Frammenti.quanti()} frammenti</span>`}${olo ? ` · <span class="olo-testo">✦ ${olo} olografiche</span>` : ""}.</p></div>
-    ${htmlBarraFiltri("album")}${filtri.album.tipo || filtri.album.ruolo || filtri.album.cerca ? `<p class="nota">Con un filtro attivo vedi solo le carte che hai già trovato.${filtroAlbum === "pot" ? "" : " Tocca una serie qui sotto per cercare solo lì."}</p>` : ""}
+    ${htmlBarraFiltri("album")}${filtri.album.ruolo || filtri.album.cerca ? `<p class="nota">Con un filtro attivo vedi solo le carte che hai già trovato.${filtroAlbum === "pot" ? "" : " Tocca una serie qui sotto per cercare solo lì."}</p>` : ""}
     <div class="serie-copertine">
       ${htmlCopertinaPot()}
       ${ORDINE_ALBUM.map((id, k) => {
@@ -1783,7 +1777,7 @@ function vistaAlbum() {
 const PASSO_ALB = 3;
 let limSerieAlb = PASSO_ALB, osservaAlb = null;
 function htmlTutteSerie() {
-  const fa = filtri.album, filtrando = !!(fa.tipo || fa.ruolo || fa.cerca), quante = filtrando ? ORDINE_ALBUM.length : limSerieAlb;
+  const fa = filtri.album, filtrando = !!(fa.ruolo || fa.cerca), quante = filtrando ? ORDINE_ALBUM.length : limSerieAlb;
   return ORDINE_ALBUM.slice(0, quante).map(id => htmlSezioneSerie(id, true)).join("")
     + (quante < ORDINE_ALBUM.length ? `<div class="altre-serie" data-altre-album><span>Carico le altre serie…</span></div>` : "");
 }
@@ -3028,7 +3022,6 @@ function htmlEditorCarte() {
           <label><span>Persona</span><input list="ed-persone" maxlength="30" data-ed="${c.id}" data-campo="persona" value="${esc(b.persona)}" placeholder="Chi è?"></label>
           <label><span>Serie</span><select data-ed="${c.id}" data-campo="serie">${Object.keys(SERIE).map(id => `<option value="${id}" ${b.serie === id ? "selected" : ""}>${esc(SERIE[id].nome)}</option>`).join("")}</select></label>
           <label><span>Rarità</span><select data-ed="${c.id}" data-campo="rarita" class="sel-r-${b.rarita}">${ORDINE_RARITA.map(id => `<option value="${id}" ${b.rarita === id ? "selected" : ""}>${RARITA[id].nome}</option>`).join("")}</select></label>
-          <label><span>Tipo</span><select data-ed="${c.id}" data-campo="stile">${Object.keys(STILI).map(id => `<option value="${id}" ${b.stile === id ? "selected" : ""}>${STILI[id].icona} ${esc(STILI[id].nome)}</option>`).join("")}</select></label>
           <label class="ed-ultra" title="Ha anche una versione Ultra da trovare"><input type="checkbox" data-ed="${c.id}" data-campo="ultra" ${b.ultra ? "checked" : ""}><span>Ultra</span></label>
         </div>`; }).join("") || `<p class="nota">Nessuna carta corrisponde.</p>`}
     </div>`;
@@ -3934,10 +3927,10 @@ function applicaSalvataggio(salvato) {
     for (const [id, q] of Object.entries(S.carte)) if (q > 0) { const inf = infoLivello(S.esp[id] || 0); S.liv[id] = inf.liv; if (inf.liv >= LIVELLO_MAX) S.lodeXp[id] = inf.dentro; }
   }
   S.liv = Object.assign({}, S.liv || {}); S.pot = Object.assign({}, S.pot || {}); S.lodeXp = Object.assign({}, S.lodeXp || {});
-  // il tipo Mente non c'è più: le sue bustine diventano bustine Difesa
   // nov 2026: la bustina della serie Jolly non esiste più: chi ne aveva qualcuna riceve indietro le 150 monete per ognuna
   if (S.inventario && S.inventario["serie-ospiti"]) { S.monete = (S.monete || 0) + 150 * S.inventario["serie-ospiti"]; delete S.inventario["serie-ospiti"]; }
-  if (S.inventario && S.inventario["stile-MEN"]) { S.inventario["stile-DIF"] = (S.inventario["stile-DIF"] || 0) + S.inventario["stile-MEN"]; delete S.inventario["stile-MEN"]; }
+  // 29 dic 2026: Forza, Difesa e Velocità non ci sono più: anche le loro bustine tornano 150 monete l'una
+  for (const t of ["stile-FOR", "stile-DIF", "stile-VEL", "stile-MEN"]) if (S.inventario && S.inventario[t]) { S.monete = (S.monete || 0) + 150 * S.inventario[t]; delete S.inventario[t]; }
   S.squadre = Array.from({ length: NUM_SQUADRE }, (_, i) => {
     const q = (S.squadre || [])[i] || { nome: `Squadra ${i + 1}`, carte: [] };
     // il graffito della squadra (prima del cambio era uno solo per tutte: lo do alla squadra attiva)

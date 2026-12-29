@@ -320,22 +320,22 @@
 3/7 S:en-1
 1/3 F:-1>io
 3/6 C?solo:-3>io
-== colori | Tavolozza: mescola Forza, Difesa e Velocità
-4/3 C:+1>tipoFOR & C:+1>tipoVEL
-3/2 S?tipi3:kill>neForte
-4/4 S?tipi3:+5>io
-4/6 C:scudo>tipoDIF & C:+1>tipoDIF
-3/2 S?tipi3:-2>ne
-2/2 S?tipi3:+3>io
-2/2 P:mob & C?tipi3:+2>io
-3/2 C:+1>tipoVEL
-2/1 S?tipi3:pesca2
-3/2 S?tipi3:-2>ne & S:+1>io
-3/3 S:-1>neAltroveForte & S?tipi3:-1>neAltroveForte
-2/1 C:+1>tipoDIF
-2/2 S?tipi3:ruba2>neForte
-2/2 S?tipi3:kill>neDebole2
-1/1 S:+1>tipoFOR
+== colori | Tavolozza: mescola carte di tutti i costi
+4/3 C:+1>costo2 & C:+1>costo3
+3/2 S?costi3:kill>neForte
+4/4 S?costi3:+5>io
+4/6 C:scudo>costo3 & C:+1>costo3
+3/2 S?costi3:-2>ne
+2/2 S?costi3:+3>io
+2/2 P:mob & C?costi3:+2>io
+3/2 C:+1>costo2
+2/1 S?costi3:pesca2
+3/2 S?costi3:-2>ne & S:+1>io
+3/3 S:-1>neAltroveForte & S?costi3:-1>neAltroveForte
+2/1 C:+1>costo3
+2/2 S?costi3:ruba2>neForte
+2/2 S?costi3:kill>neDebole2
+1/1 S:+1>costo2
 == arte | Capolavori: migliorano le carte ancora in mano
 4/3 S:+2>mano
 3/3 S:+3>manoForte

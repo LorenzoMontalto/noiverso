@@ -61,7 +61,7 @@ const Scena3D = (() => {
   const cacheFronte = {};
   async function texFronte(c, liv, lode, olo, ultra, stelle = 0, cc = "") {
     // nov 2026: nella chiave anche la rarità, sennò una carta ascesa riusava la faccia disegnata con la rarità di prima
-    const k = c.id + ":" + c.rarita + ":" + liv + (lode ? "L" : "") + (olo ? "O" : "") + (ultra ? "U" : "") + (stelle ? "S" + stelle : "") + (cc ? "C" + cc : "") + (c.stile ? ":" + c.stile : "");
+    const k = c.id + ":" + c.rarita + ":" + liv + (lode ? "L" : "") + (olo ? "O" : "") + (ultra ? "U" : "") + (stelle ? "S" + stelle : "") + (cc ? "C" + cc : "");
     if (cacheFronte[k]) return cacheFronte[k];
     await font();
     const W = 512, H = 716, cv = document.createElement("canvas");
@@ -110,10 +110,8 @@ const Scena3D = (() => {
     const ruolo = (typeof RUOLI !== "undefined" ? RUOLI[c.ruolo].nome : c.ruolo).toUpperCase();
     g.fillText(`${ruolo} · ${RARITA[c.rarita].nome.toUpperCase()}`, 36, H - 40);
     // stile e livello
-    const cs = { FOR: "#ff7a45", VEL: "#3fd8ff", DIF: "#7ddc6a" }[c.stile];
     const targa = (x, y, w, h, q = 10) => { g.beginPath(); g.moveTo(x + q, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - q); g.lineTo(x + w - q, y + h); g.lineTo(x, y + h); g.lineTo(x, y + q); g.closePath(); g.fill(); g.stroke(); };
-    g.strokeStyle = cs; g.lineWidth = 3; g.fillStyle = "rgba(7,8,20,.86)"; targa(44, 34, 78, 38);
-    g.fillStyle = cs; g.font = '700 24px "Barlow Semi Condensed", sans-serif'; g.fillText(c.stile, 60, 62);
+    g.lineWidth = 3;
     if (liv) {
       const testo = lode ? "30 e lode" : `Lv ${liv}`;
       g.font = '700 24px "Barlow Semi Condensed", sans-serif';
@@ -1184,8 +1182,7 @@ const Scena3D = (() => {
       await this.anima(450, t => { this.velo.material.opacity = t * .82; this.ambiente.intensity = lerp(.55, .1, t); this.faro.intensity = lerp(1.3, .3, t); });
       const serie = SERIE[carta.serie] || { nome: carta.serie, simbolo: "★", colore: "#f2c14e" };
       const ruolo = (RUOLI[carta.ruolo] || {}).nome || carta.ruolo;
-      const stile = { FOR: "Forza", DIF: "Difesa", VEL: "Velocità" }[carta.stile] || carta.stile;
-      const passi = [[`${serie.simbolo} ${serie.nome}`, serie.colore], [ruolo, "#ffffff"], [stile, carta.stile === "FOR" ? "#ff6a5a" : carta.stile === "DIF" ? "#6ab8ff" : "#7dff9a"]];
+      const passi = [[`${serie.simbolo} ${serie.nome}`, serie.colore], [ruolo, "#ffffff"]];
       if (ultra) passi.push(["ULTRA", "#ffe9a8"]);
       for (const [testo, colore] of passi) {
         suono("rullo");

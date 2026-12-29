@@ -188,7 +188,7 @@ const BossGiorno = (() => {
     sinergia:   { nome: "Teme i gruppi", desc: () => "Se hai 4 o più carte della stessa serie, quelle carte hanno altri +2.", regola: (g, m) => { const n = Zone.gruppi(m); return { bonus: id => n[PER_ID[id].serie] >= 4 ? 2 : 0 }; } },
     multiverso: { nome: "Teme il Multiverso", desc: () => "Se hai nel mazzo due versioni dello stesso amico, quelle carte hanno +3.", regola: (g, m) => ({ bonus: id => PER_ID[id].persona && m.filter(x => PER_ID[x].persona === PER_ID[id].persona).length >= 2 ? 3 : 0 }) },
     fuoco:      { nome: "Teme i piccoli", desc: () => "Le tue carte che costano 1 o 2 hanno +2.", regola: () => ({ bonus: id => Zone.mieiDati(id).c <= 2 ? 2 : 0 }) },
-    tipo:       { nome: "Teme un tipo", desc: t => `Le tue carte ${STILI[t].nome} hanno +2.`, regola: g => ({ bonus: id => PER_ID[id].stile === g.tipoForte ? 2 : 0 }) },
+    tipo:       { nome: "Teme le sorprese", desc: () => "Le tue carte «Alla scoperta» hanno +2.", regola: () => ({ bonus: id => Zone.chiavi(id).includes("S") ? 2 : 0 }) },
   };
   const GUARDIE = 4;   // le carte che il boss ha di sicuro; il resto del mazzo è della sua serie
   function oggi(data = new Date()) {
@@ -201,12 +201,11 @@ const BossGiorno = (() => {
     let debolezza = kd[h("deb") % kd.length];
     if (corazza === "rigenera" && debolezza === "fuoco") debolezza = "fuoco";   // combinazione bella: brucialo per fermarlo
     const altre = (vecchio ? VECCHIE : pool).filter(x => x !== s), serieDebole = vecchio ? altre[h("sd") % altre.length] : sorteggio(altre, k + ":debole");
-    const tipoForte = Object.keys(STILI).find(t => STILI[t].batte === c.stile);   // il tipo che lo batte
     const campo = ORDINE_CAMPI[h("campo") % ORDINE_CAMPI.length];
-    return { chiave: k, serie: s, id, corazza, debolezza, serieDebole, tipoForte, campo };
+    return { chiave: k, serie: s, id, corazza, debolezza, serieDebole, campo };
   }
   const descCorazza = g => CORAZZE[g.corazza].desc(PER_ID[g.id].stile);
-  const descDebolezza = g => DEBOLEZZE[g.debolezza].desc(g.debolezza === "serie" ? g.serieDebole : g.tipoForte);
+  const descDebolezza = g => DEBOLEZZE[g.debolezza].desc(g.serieDebole);
   const sbloccato = () => S.admin || (STORIA.length && stelleTappa(STORIA.length - 1, STORIA[STORIA.length - 1].tappe.length - 1) > 0);
   const battutoOggi = () => S.bossGiorno && S.bossGiorno.chiave === chiaveGiorno(new Date()) && S.bossGiorno.vinto;
   // le guardie: 4 carte della stessa serie del boss, al 28-30

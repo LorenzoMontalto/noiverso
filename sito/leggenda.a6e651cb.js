@@ -6,19 +6,19 @@
 // ============================================================
 // Le regole (29 dic 2026, per la battaglia a zone). ne = il nemico, mio = tu: bonus(id) potenza in più a una carta quando entra
 // nel mazzo, en energia in più a ogni turno (dal turno «da»), mano carte in più all'inizio.
-const costoZ = id => Zone.dati()[id].c, mioCostoZ = id => Zone.mieiDati(id).c, tipoZ = id => Zone.dati()[id].t;
+const costoZ = id => Zone.dati()[id].c, mioCostoZ = id => Zone.mieiDati(id).c, haChiave = (id, k) => Zone.chiavi(id, Zone.dati()[id]).includes(k);
 const REGOLE_LEGGENDA = [
   { ico: "🐜", nome: "Piccoli ma cattivi", desc: "Le carte nemiche che costano 1 o 2 hanno +1.", consiglio: "Partono forte: porta carte che colpiscono la nemica più debole, o lascia che riempiano una zona e vinci le altre due.", ne: { bonus: id => costoZ(id) <= 2 ? 1 : 0 } },
   { ico: "🃏", nome: "Mano piena", desc: "I nemici iniziano con una carta in più in mano.", consiglio: "Hanno sempre la carta giusta al turno giusto: un mazzo con la curva ordinata (qualcosa da giocare a ogni turno) ti fa stare al passo.", ne: { mano: 1 } },
   { ico: "⚡", nome: "Colpo di coda", desc: "All'ultimo turno i nemici hanno 2 energia in più.", consiglio: "Al turno 6 arriva una mossa enorme: entra nell'ultimo turno con vantaggio in due zone, non in una sola.", ne: { en: 2, da: 6 } },
   { ico: "🗿", nome: "Giganti", desc: "Le carte nemiche che costano 5 o 6 hanno +3.", consiglio: "I giganti arrivano tardi e sono pochi: tieni una carta che distrugge o indebolisce la più forte.", ne: { bonus: id => costoZ(id) >= 5 ? 3 : 0 } },
   { ico: "🐌", nome: "Partenza lenta", desc: "Le tue carte che costano 1 o 2 hanno −1.", consiglio: "Meglio poche carte piccole, scelte per l'abilità e non per la potenza.", mio: { bonus: id => mioCostoZ(id) <= 2 ? -1 : 0 } },
-  { ico: "🔥", nome: "Prova di Forza", desc: "Le carte nemiche di tipo Forza hanno +1.", consiglio: "Guarda il mazzo nemico nella scheda della tappa: se è pieno di Forza, prepara chi toglie potenza a tutta la zona.", ne: { bonus: id => tipoZ(id) === "FOR" ? 1 : 0 } },
+  { ico: "🔥", nome: "Entrate di fuoco", desc: "Le carte nemiche «Alla scoperta» hanno +1.", consiglio: "Picchiano appena si girano: tieni le tue carte migliori per gli ultimi turni.", ne: { bonus: id => haChiave(id, "S") ? 1 : 0 } },
   { ico: "🔋", nome: "Batterie cariche", desc: "Dal turno 4 i nemici hanno 1 energia in più.", consiglio: "Prendi vantaggio nei primi tre turni, quando giocate alla pari.", ne: { en: 1, da: 4 } },
   { ico: "🪨", nome: "Troppo pesanti", desc: "Le tue carte che costano 5 o 6 hanno −2.", consiglio: "Punta su tante carte medie: due da 3 rendono più di una da 6.", mio: { bonus: id => mioCostoZ(id) >= 5 ? -2 : 0 } },
-  { ico: "🌪", nome: "Prova di Velocità", desc: "Le carte nemiche di tipo Velocità hanno +1.", consiglio: "Spesso si spostano: non dare per vinta una zona finché non è l'ultimo turno.", ne: { bonus: id => tipoZ(id) === "VEL" ? 1 : 0 } },
+  { ico: "🌪", nome: "Vento in mezzo", desc: "Le carte nemiche che costano 3 o 4 hanno +1.", consiglio: "Sono forti a metà partita: prendi vantaggio nei primi due turni e tieni una carta grossa per il finale.", ne: { bonus: id => [3, 4].includes(costoZ(id)) ? 1 : 0 } },
   { ico: "⚖️", nome: "Uno contro tanti", desc: "Tu inizi con una carta in più, ma tutte le carte nemiche hanno +1.", consiglio: "Hai più scelta, loro più muscoli: usa la mano piena per rispondere a quello che vedi.", mio: { mano: 1 }, ne: { bonus: () => 1 } },
-  { ico: "🛡", nome: "Prova di Difesa", desc: "Le carte nemiche di tipo Difesa hanno +1.", consiglio: "Tante non si indeboliscono: meglio superarle con potenza vera che provare a togliergliela.", ne: { bonus: id => tipoZ(id) === "DIF" ? 1 : 0 } },
+  { ico: "🛡", nome: "Muro continuo", desc: "Le carte nemiche con un effetto «Continuo» hanno +1.", consiglio: "Valgono finché restano in campo: porta chi distrugge le carte o toglie l'abilità.", ne: { bonus: id => haChiave(id, "C") ? 1 : 0 } },
 ];
 const REGOLA_FINALE = { ico: "👑", nome: "Tutti contro di te", desc: "I nemici iniziano con una carta in più e dal turno 5 hanno 1 energia in più.", consiglio: "È la prova finale: vinci due zone e lascia perdere la terza dal primo turno.", ne: { mano: 1, en: 1, da: 5 } };
 

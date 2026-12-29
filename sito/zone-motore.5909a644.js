@@ -19,9 +19,9 @@ const ZM = (() => {
 
   // ---------- campi delle zone ----------
   const CAMPI_Z = {
-    pioggia:  { nome: "Pioggia", desc: "Le carte Velocità hanno +1.", img: "pioggia", tipo: "VEL", n: 1 },
-    arena:    { nome: "Arena", desc: "Le carte Forza hanno +1.", img: "stadio", giro: 330, tipo: "FOR", n: 1 },
-    fortezza: { nome: "Fortezza", desc: "Le carte Difesa hanno +1.", img: "tempio", giro: 60, tipo: "DIF", n: 1 },
+    pioggia:  { nome: "Pioggia", desc: "Le carte che costano 3 o 4 hanno +1.", img: "pioggia", medie: 1 },
+    arena:    { nome: "Arena", desc: "Le carte «Alla scoperta» hanno +1.", img: "stadio", giro: 330, chi: "S", n: 1 },
+    fortezza: { nome: "Fortezza", desc: "Le carte con un effetto «Continuo» hanno +1.", img: "tempio", giro: 60, chi: "C", n: 1 },
     stadio:   { nome: "Stadio pieno", desc: "Chi ha 4 carte qui ha +4 in questa zona.", img: "stadio", pieno: 4 },
     lava:     { nome: "Lava", desc: "A fine turno la carta più forte di ogni lato perde 1.", img: "lava", brucia: 1 },
     tempio:   { nome: "Tempio", desc: "Qui le carte non possono essere distrutte.", img: "tempio", immune: 1 },
@@ -55,13 +55,13 @@ const ZM = (() => {
   const SU = { io: "a questa carta", altre: "alle altre tue carte qui", altra: "all'ultima altra carta che hai giocato qui", ovunque: "a tutte le altre tue carte", altrove: "alle tue carte nelle altre zone", altroveSole: "alle tue carte che sono da sole nelle altre zone",
     mieForte: "alla tua altra carta più forte qui", mieDebole: "alla tua altra carta più debole qui", mieUltima: "alla tua ultima altra carta giocata qui", mieOvDebole: "alla tua carta più debole in campo", pedine: "alle tue pedine", mosseTue: "alle tue carte che si sono spostate",
     ne: "a tutte le nemiche qui", neForte: "alla nemica più forte qui", neDebole: "alla nemica più debole qui", neUltima: "all'ultima nemica giocata qui", neOv: "a tutte le nemiche", neOvForte: "alla nemica più forte in campo", neAltrove: "alle nemiche nelle altre zone", neAltroveForte: "alla nemica più forte nelle altre zone",
-    mano: "alle carte che hai in mano", manoForte: "alla carta più cara che hai in mano", manoCaso: "a una carta a caso nella tua mano", neMano: "a una carta a caso nella mano nemica", tipoFOR: "alle altre tue carte Forza", tipoVEL: "alle altre tue carte Velocità", tipoDIF: "alle altre tue carte Difesa",
+    mano: "alle carte che hai in mano", manoForte: "alla carta più cara che hai in mano", manoCaso: "a una carta a caso nella tua mano", neMano: "a una carta a caso nella mano nemica", costo2: "alle altre tue carte che costano 2", costo3: "alle altre tue carte che costano 3",
     neDebole2: "a una nemica qui che costa 1 o 2", neCosto1: "a tutte le nemiche qui che costano 1", neCosto2: "a tutte le nemiche qui che costano 1 o 2", neCosto3: "a tutte le nemiche qui che costano 3 o meno", neZero: "a tutte le nemiche qui con potenza 0 o meno", pedineNe: "alle pedine nemiche qui", tutteQui: "a tutte le altre carte qui, anche le tue" };
   const nudo = su => { const t = SU[su] || su; return t.replace(/^all'/, "l'").replace(/^alle /, "le ").replace(/^alla /, "la ").replace(/^a questa/, "questa").replace(/^a (tutte|una) /, "$1 ").replace(/^agli /, "gli "); };
   const PER = { altreOv: "altra tua carta in campo", continui: "tua carta con un effetto Continuo in campo", mieUccise: "tua carta distrutta in questa partita", distrutte: "carta distrutta in questa partita (anche nemica)", giocateTurno: "altra carta che hai giocato in questo turno", mosse: "volta che una tua carta si è spostata",
     mano: "carta che hai in mano", pedine: "tua pedina in campo", pedineNe: "pedina nel lato nemico", scoperte: "altra tua carta «Alla scoperta» in campo", scartate: "carta che hai scartato", rientrate: "tua carta tornata in mano in questa partita", zoneVinte: "zona che stai vincendo" };
   const SE = { neQui: "se il nemico ha giocato qui in questo turno", perdo: "se qui stai perdendo", vinco: "se qui stai vincendo", solo: "se è la tua unica carta qui", piena: "se hai 4 carte qui", nePiena: "se il nemico ha 4 carte qui", neVuoto: "se il nemico non ha carte qui", neMeno: "se il nemico ha meno carte di te qui", morta: "se una tua carta è stata distrutta in questa partita",
-    tipi3: "se hai in campo Forza, Difesa e Velocità", manoPoca: "se hai al massimo 2 carte in mano", manoTanta: "se hai almeno 4 carte in mano", ultimo: "all'ultimo turno", presto: "nei primi 4 turni", rientrata: "se era già tornata in mano", caro5: "se hai in campo un'altra carta da 5 o più" };
+    costi3: "se hai in campo carte di 3 costi diversi", manoPoca: "se hai al massimo 2 carte in mano", manoTanta: "se hai almeno 4 carte in mano", ultimo: "all'ultimo turno", presto: "nei primi 4 turni", rientrata: "se era già tornata in mano", caro5: "se hai in campo un'altra carta da 5 o più" };
   const NOMI_Q = { S: "Alla scoperta", C: "Continuo", F: "Fine turno", G: "Quando giochi un'altra carta qui", Go: "Quando giochi un'altra carta", D: "Quando viene distrutta", X: "Quando viene scartata", M: "Quando si sposta", A: "In attesa", P: "" };
   const carte = n => n === 1 ? "una carta" : n + " carte";
   function frase(a) {
@@ -163,7 +163,7 @@ const ZM = (() => {
     // i bersagli «più forte / più debole» si decidono sulla potenza senza continui, così non si rincorrono
     const daDare = attivi.filter(([, a]) => a.op === "pot").flatMap(([c, a]) => { const n = a.n * (a.per ? conta(s, c, a.per) : 1) * (doppi[c.l].some(u => u !== c.u) ? 2 : 1); return bersagli(s, c, a.su).map(b => [b, n]); });
     for (const [b, n] of daDare) dai(b, n);
-    for (const z of s.zone) { const C = campo(z); for (const l of [0, 1]) for (const c of z.c[l]) if (c.vis) { if (C.tipo === c.t && !c.ped) dai(c, C.n); if (C.piccole && !c.ped && c.c <= 2) dai(c, C.piccole); if (C.grandi && c.c >= 5) dai(c, C.grandi); } }
+    for (const z of s.zone) { const C = campo(z); for (const l of [0, 1]) for (const c of z.c[l]) if (c.vis) { if (C.chi && !c.ped && leggi(c.a).some(a => a.q === C.chi)) dai(c, C.n); if (C.medie && !c.ped && (c.c === 3 || c.c === 4)) dai(c, C.medie); if (C.piccole && !c.ped && c.c <= 2) dai(c, C.piccole); if (C.grandi && c.c >= 5) dai(c, C.grandi); } }
     for (const [b, n] of agg) b.k = n;
   }
   function totale(s, zi, l) { const z = s.zone[zi]; let t = 0; for (const c of z.c[l]) if (c.vis) t += pot(c); if (campo(z).pieno && z.c[l].filter(c => c.vis).length >= POSTI) t += campo(z).pieno; return t; }
@@ -184,7 +184,7 @@ const ZM = (() => {
       case "solo": return z.c[c.l].filter(x => x.vis || x.turno === s.turno).length === 1;
       case "piena": return quante(s, c, c.l) >= POSTI; case "nePiena": return quante(s, c, n) >= POSTI; case "neVuoto": return z.c[n].length === 0; case "neMeno": return quante(s, c, n) < quante(s, c, c.l);
       case "morta": return s.lati[c.l].uccise > 0; case "mosso": return a.q === "S" ? s.lati[c.l].mosse > 0 : c.mosso > 0;
-      case "tipi3": return new Set(tutte(s, c.l).filter(x => !x.ped).map(x => x.t)).size >= 3;
+      case "costi3": return new Set(tutte(s, c.l).filter(x => !x.ped).map(x => x.c)).size >= 3;
       case "manoPoca": return s.lati[c.l].mano.length <= 2; case "manoTanta": return s.lati[c.l].mano.length >= 4;
       case "ultimo": return s.turno >= TURNI; case "presto": return s.turno <= 4; case "rientrata": return c.rientri > 0; case "caro5": return tutte(s, c.l).some(x => x !== c && x.c >= 5);
     }
@@ -215,7 +215,7 @@ const ZM = (() => {
       case "ne": return ne; case "neForte": return estremo(s, ne, 1); case "neDebole": return estremo(s, ne, -1); case "neUltima": return ultima(ne.filter(x => !x.ped)); case "neOv": return tutte(s, n); case "neOvForte": return estremo(s, tutte(s, n), 1); case "neAltrove": return altrove(n); case "neAltroveForte": return estremo(s, altrove(n), 1);
       case "neDebole2": return estremo(s, ne.filter(x => !x.ped && x.c <= 2), 1); case "neCosto1": return ne.filter(x => !x.ped && x.c <= 1); case "neCosto2": return ne.filter(x => !x.ped && x.c <= 2); case "neCosto3": return ne.filter(x => !x.ped && x.c <= 3); case "neZero": return ne.filter(x => pot(x) <= 0); case "pedineNe": return ne.filter(x => x.ped); case "tutteQui": return mie.concat(ne);
       case "mano": return mano.slice(); case "manoForte": return mano.length ? [mano.reduce((a, b) => costo(b) > costo(a) ? b : a)] : []; case "manoCaso": { const x = scegli(s, mano); return x ? [x] : []; } case "neMano": { const x = scegli(s, s.lati[n].mano); return x ? [x] : []; }
-      case "tipoFOR": case "tipoVEL": case "tipoDIF": return tutte(s, c.l).filter(x => x !== c && !x.ped && x.t === su.slice(4));
+      case "costo2": case "costo3": return tutte(s, c.l).filter(x => x !== c && !x.ped && x.c === +su.slice(5));
     }
     return [];
   }
