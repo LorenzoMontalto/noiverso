@@ -630,8 +630,10 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-varianti";
+  const VERSIONE = "2026-12-ultra";
   const NUOVE = [
+    { ico: "◆", titolo: "Le Ultra si fanno notare", testo: "Quando una carta Ultra si gira, la partita si ferma e la carta entra a schermo intero tra raggi neri e oro. La vedono anche l'avversario e chi guarda." },
+    { ico: "✦", titolo: "Le olografiche crescono il doppio", testo: "Quando vinci, le carte olografiche prendono il doppio dei potenziatori e dei punti lode. In battaglia adesso brillano davvero." },
     { ico: "⬆", titolo: "L'Ascesa cambia come si gioca", testo: "Ogni volta che una carta sale di rarità sblocca due varianti: Leggera, Pesante, Agile, Corazzata, Furba e Pura. La prima scelta è gratis; se non ti piace cambi, o torni all'originale, per 300 monete." },
     { ico: "▲", titolo: "Ogni 5 livelli succede qualcosa", testo: "Al 5 si accende il bordo, al 10 si muove lo sfondo, al 20 la carta entra in campo con un effetto, al 25 si anima il nome. Al 15 e al 30 guadagna potenza, come prima." },
     { ico: "👁", titolo: "Guarda gli amici giocare", testo: "Negli amici online trovi il tasto Guarda: vedi la loro partita in diretta. Nelle sfide dal vivo le carte in mano restano coperte." },

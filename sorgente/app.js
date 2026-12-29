@@ -499,9 +499,9 @@ function htmlDettaglioCarta(id, opz = {}) {
   const verso = opz.verso, solo = !!opz.solo;
   const c = PER_ID[id], inf = infoCarta(id), liv = inf.liv || 1, lode = inf.lode, rar = rarCarta(id);
   const copie = S.carte[id] || 0, vic = solo ? null : vicineAlbum(id);
-  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: brilla quando la inclini.</p>`
-            : !S.carte[c.id] ? "" : `<p class="nota">✦ Può uscire <b>olografica</b>: 1 volta su 50, <b>1 su 10</b> quando questa carta è al livello ${LIVELLO_MAX}.</p>`}
-          ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare: esce raramente nelle bustine, sempre nella Bustina Ultra.</p>`) : ""}`;
+  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: quando vinci prende il <b>doppio</b> dei potenziatori e dei punti lode.</p>`
+            : !S.carte[c.id] ? "" : `<p class="nota">✦ Può uscire <b>olografica</b>: 1 volta su 50, <b>1 su 10</b> quando questa carta è al livello ${LIVELLO_MAX}. Vincendo prende il doppio dei potenziatori e dei punti lode.</p>`}
+          ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice speciale e un'entrata tutta sua in battaglia, che vedono anche gli altri.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare: esce raramente nelle bustine, sempre nella Bustina Ultra. In battaglia ha un'entrata tutta sua.</p>`) : ""}`;
   const maestria = Maestria.htmlDettaglio(id), cornice = solo ? "" : Cosmetici.htmlSceltaCarta(id);
   // dic 2026: tutto in una schermata. Su computer tre colonne (foto e maestria | chi è e mosse | livello e cornice);
   // su telefono la foto piccola in alto accanto al nome, e sotto le schede Info · Mosse · Livello · Maestria.
@@ -1080,7 +1080,8 @@ function apriComeSiGioca() {
       ["Frammenti e maestria", "Con i frammenti ◈ crei le carte che ti mancano. Ogni carta ha 5 stelle di maestria da conquistare giocandola."],
       ["Livelli", "Ogni 5 livelli la carta cambia: al 5 si accende il bordo, al 10 si muove lo sfondo, al 20 ha un'entrata sua, al 25 si anima il nome. Al 15 e al 30 guadagna potenza: +1 e +2, +3 con la lode."],
       ["Ascesa", `Al 30 una comune, rara o epica può salire di rarità. Ogni salita sblocca due varianti e una scelta gratis: per esempio Leggera costa 1 in meno ma ha 1 di potenza in meno. Cambiare idea, o tornare all'originale, costa ${CAMBIO_VARIANTE} monete. Dal vivo si usa l'originale.`],
-      ["Solo estetica", "Olografica, Ultra e cornici cambiano l'aspetto della carta, non la sua forza."],
+      ["Olografiche", "Quando vinci, una carta olografica prende il doppio dei potenziatori e dei punti lode. Esempio: una vittoria che dà 2 potenziatori a testa ne dà 4 a lei. Non è più forte: cresce prima."],
+      ["Ultra", "Quando si gira in battaglia ha un'entrata tutta sua, a schermo intero: la vedono anche l'avversario e chi guarda. La forza non cambia, e non cambia nemmeno con le cornici."],
     ])}
     ${gruppo("Le modalità (in Gioca)", [
       ["Storia", `${STORIA.length} capitoli su mappe da esplorare: ogni tappa vinta dà stelle, monete e bustine.`],
@@ -3411,7 +3412,7 @@ async function avviaSfida(chi, nemici) {
     o = { mio, ne, nome: L.nome, sotto: L.sotto || "", volto: L.volto, ia: L.ia ?? iaDa(L.abilita || 0), regole: R.mio || R.ne ? [R.mio || {}, R.ne || {}] : null, seme: L.semePartita, caso: L.caso,
       campi: R.campi || (L.campo && ZM.CAMPI_Z[L.campo] ? [L.campo, altre[0], altre[1]] : undefined), sottoMio: L.sottoMio,
       // le varianti dell'Ascesa valgono dove valgono i livelli; i livelli invece si vedono sempre (bordo, sfondo, entrata)
-      varianti: L.pari || L.mazzoMio || !Zone.varMie(mio) ? null : [Zone.varMie(mio), null], livelli: [Zone.livMiei(mio), L.livNemico || Object.fromEntries(ne.map(id => [id, perId[id] ? perId[id].liv || 1 : (nemici || []).length ? medio : 0]))],
+      varianti: L.pari || L.mazzoMio || !Zone.varMie(mio) ? null : [Zone.varMie(mio), null], aspetto: [Zone.aspMio(mio), L.aspNemico || Zone.aspPulito(Object.fromEntries((nemici || []).map(x => [x.id, { u: x.ultra, o: x.olo }])))], livelli: [Zone.livMiei(mio), L.livNemico || Object.fromEntries(ne.map(id => [id, perId[id] ? perId[id].liv || 1 : (nemici || []).length ? medio : 0]))],
       bonus: [Zone.bonusMazzo(mio, id => (L.pari || L.mazzoMio ? 0 : Zone.mioBonus(id)) + q(R.mio, id)), Zone.bonusMazzo(ne, id => (L.pari ? 0 : suo(id)) + q(R.ne, id))], vivo: L.vivo || null, ordine: L.ordine };
   }
   o.L = L; livelloAttuale = L;
@@ -3483,7 +3484,7 @@ const potVittoria = mult => Math.max(1, Math.min(4, Math.round(mult * .7)));   /
 function premiaCarte(mult, vinto, potSempre, comeVinta) {
   if (livelloAttuale && !livelloAttuale.arena) StatCarte.registra(vinto, livelloAttuale.vivo ? "vivo" : "pc");
   const reale = vinto; vinto = vinto || !!comeVinta;
-  const xp = Math.round((vinto ? 50 : 20) * mult * .7);
+  const xpB = Math.round((vinto ? 50 : 20) * mult * .7);
   // sconfitta: 1 potenziatore a ogni carta scesa in campo, se la battaglia è durata almeno 3 turni e non ti sei arreso
   // (così non si possono fare potenziatori arrendendosi subito una battaglia dopo l'altra)
   const perso = !vinto && !potSempre ? (B.turno >= 3 && !(livelloAttuale && livelloAttuale.resa) ? 1 : 0) : 0;
@@ -3491,16 +3492,18 @@ function premiaCarte(mult, vinto, potSempre, comeVinta) {
   const risultati = B.lati[0].squadra.map(x => {
     if (!S.carte[x.id]) return null;
     const prima = infoCarta(x.id), verso = prima.liv >= LIVELLO_MAX && !prima.lode;
+    // 29 dic 2026: se vinci, una carta olografica prende il doppio di potenziatori e punti lode (e 20 monete invece di 10 se ha già la lode)
+    const olo = vinto && haOlo(x.id) ? 2 : 1, xp = xpB * olo;
     if (verso) S.lodeXp[x.id] = (S.lodeXp[x.id] || 0) + xp;
-    const pot = potV && x.usata && prima.liv < LIVELLO_MAX ? potV : 0;
+    const pot = potV && x.usata && prima.liv < LIVELLO_MAX ? potV * olo : 0;
     if (pot) S.pot = Object.assign({}, S.pot, { [x.id]: ((S.pot || {})[x.id] || 0) + pot });
     // nov 2026: le carte 30 e lode non guadagnavano più niente; ora, se vinci e sono scese in campo, danno potenziatori jolly
     // quanti i potenziatori normali (da 1 contro la Recluta fino a 5 nelle sfide più difficili) e 15 monete.
     // Nell'Arena i potenziatori universali sì, le 15 monete no (lì le monete arrivano tutte alla fine).
     const jolly = vinto && x.usata && prima.lode && !S.admin ? potVittoria(mult) : 0;
-    if (jolly) { S.jolly = Math.max(0, Math.floor(S.jolly || 0)) + jolly; if (!(livelloAttuale && livelloAttuale.arena)) S.monete += JOLLY_MONETE; }
+    if (jolly) { S.jolly = Math.max(0, Math.floor(S.jolly || 0)) + jolly; if (!(livelloAttuale && livelloAttuale.arena)) S.monete += JOLLY_MONETE * olo; }
     const dopo = infoCarta(x.id);
-    return { id: x.id, xp: verso ? xp : 0, pot, jolly, prontaNuova: !prima.pronta && dopo.pronta, liv: dopo.liv, lode: dopo.lode, lodeNuova: !prima.lode && dopo.lode };
+    return { id: x.id, olo: olo > 1 && (verso || pot || jolly), mon: jolly ? JOLLY_MONETE * olo : 0, xp: verso ? xp : 0, pot, jolly, prontaNuova: !prima.pronta && dopo.pronta, liv: dopo.liv, lode: dopo.lode, lodeNuova: !prima.lode && dopo.lode };
   }).filter(Boolean);
   try { Livello.fineBattaglia(reale, risultati); SfidePass.fineBattaglia(reale); } catch (e) { /* i progressi sono un extra */ }
   try { if (!(livelloAttuale && livelloAttuale.arena)) Maestria.fineBattaglia(reale); Vetrina.fineBattaglia(reale); } catch (e) { console.error(e); }
@@ -3509,10 +3512,10 @@ function premiaCarte(mult, vinto, potSempre, comeVinta) {
 function htmlEspCarte() {
   const lista = livelloAttuale && livelloAttuale.espCarte;
   if (!lista || !lista.length) return Riepilogo.html();
-  const totPot = lista.reduce((n, r) => n + (r.pot || 0), 0), totJ = lista.reduce((n, r) => n + (r.jolly || 0), 0), carteJ = lista.filter(r => r.jolly).length;
-  return `${totJ ? `<p class="esp-pot-nota jolly-nota">Le carte 30 e lode hanno guadagnato <b>✪ ${totJ} potenziator${totJ > 1 ? "i" : "e"} universal${totJ > 1 ? "i" : "e"}</b>${livelloAttuale.arena ? "" : ` e <b>${carteJ * JOLLY_MONETE} monete</b>`}: li usi su qualsiasi carta da Album o Mazzi.</p>` : ""}${totPot ? `<p class="esp-pot-nota">Le carte che hai giocato hanno guadagnato <b>potenziatori</b> ▲${lista.some(r => r.prontaNuova) ? " — qualcuna ora si può potenziare!" : ""}</p>` : ""}<div class="esp-carte">${lista.map((r, j) => {
+  const totPot = lista.reduce((n, r) => n + (r.pot || 0), 0), totJ = lista.reduce((n, r) => n + (r.jolly || 0), 0);
+  return `${lista.some(r => r.olo) ? `<p class="esp-pot-nota olo-nota2">✦ Le tue <b>olografiche</b> hanno preso il doppio.</p>` : ""}${totJ ? `<p class="esp-pot-nota jolly-nota">Le carte 30 e lode hanno guadagnato <b>✪ ${totJ} potenziator${totJ > 1 ? "i" : "e"} universal${totJ > 1 ? "i" : "e"}</b>${livelloAttuale.arena ? "" : ` e <b>${lista.reduce((n, r) => n + (r.mon || 0), 0)} monete</b>`}: li usi su qualsiasi carta da Album o Mazzi.</p>` : ""}${totPot ? `<p class="esp-pot-nota">Le carte che hai giocato hanno guadagnato <b>potenziatori</b> ▲${lista.some(r => r.prontaNuova) ? " — qualcuna ora si può potenziare!" : ""}</p>` : ""}<div class="esp-carte">${lista.map((r, j) => {
     const ora = infoCarta(r.id), pct = ora.lode ? 100 : Math.round(ora.dentro / ora.serve * 100);
-    return `<div class="esp-carta ${ora.puoi ? "su" : ""} ${r.lodeNuova ? "lode" : ""}" style="--i:${j}">
+    return `<div class="esp-carta ${r.olo ? "doppia" : ""} ${ora.puoi ? "su" : ""} ${r.lodeNuova ? "lode" : ""}" style="--i:${j}">
     <img src="${imgCarta(r.id)}" alt="${esc(PER_ID[r.id].nome)}">
     <span class="esp-liv">${ora.lode ? "30L" : "Lv " + ora.liv}</span>
     <span class="esp-barra ${ora.liv < LIVELLO_MAX ? "pot" : ""}"><i style="--p:${pct}%"></i></span>

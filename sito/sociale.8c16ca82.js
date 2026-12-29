@@ -37,7 +37,7 @@ const Amici = (() => {
       }
     } catch (e) { mostraAvviso(e.message); return; }
     // il suo mazzo da 12 (il server lo manda se conosce già la battaglia nuova); se no parto dalle sue 5 carte più forti e lo completo
-    const suo = l => (Array.isArray(l) ? l : []).filter(x => x && PER_ID[x.id]), mazzo = suo(amico.mazzo), sq = mazzo.length === 12 ? mazzo : suo(amico.squadra);
+    const suo = l => (Array.isArray(l) ? l : []).filter(x => x && PER_ID[x.id]), spec = Object.fromEntries(suo(amico.squadra).map(x => [x.id, x])), mazzo = suo(amico.mazzo).map(x => Object.assign({ olo: (spec[x.id] || {}).olo, ultra: (spec[x.id] || {}).ultra }, x)), sq = mazzo.length === 12 ? mazzo : suo(amico.squadra);
     if (sq.length < 3) { mostraAvviso(`${amico.nome} non ha ancora un mazzo pronto.`); return; }
     chiudiModale();
     schermoIntero(true);
