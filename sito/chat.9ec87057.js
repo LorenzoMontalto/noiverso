@@ -15,6 +15,20 @@ const Chat = (() => {
   const io = () => Archivio.uid;
   const attiva = () => typeof socialeAttivo === "function" && socialeAttivo() && !!sb() && !!io();
   const nonLetti = () => (conv.pubblica || 0) + conv.private.reduce((a, c) => a + (c.nuovi || 0), 0);
+  // Fin dove ho letto, ricordato anche qui oltre che sul server: se il server non riesce a segnarlo, i messaggi già visti non
+  // tornano «nuovi» lo stesso. Per ogni chat: i = ultimo messaggio letto, n = quanti il server ne contava ancora come nuovi.
+  const chiaveL = () => "noiverso-chat-letti-" + io();
+  const letti = () => { try { return JSON.parse(localStorage.getItem(chiaveL())) || {}; } catch (e) { return {}; } };
+  const ricorda = (dove, i, n) => { try { const l = letti(); l[dove] = { i: Math.max(i, (l[dove] || {}).i || 0), n }; localStorage.setItem(chiaveL(), JSON.stringify(l)); } catch (e) {} };
+  const ridetto = {};   // se il server è rimasto indietro glielo ridico, una volta per apertura del gioco
+  async function ridillo(dove, i) { if (ridetto[dove] === i) return; ridetto[dove] = i; try { await rpcSociale("segna_chat_letta", { canale: dove, ultimo: i }); ricorda(dove, i, 0); aggiornaConv(); } catch (e) {} }
+  function davvero(dove, contati, ultimo) {
+    const l = letti()[dove]; if (!l || !contati) return contati;
+    if (ultimo && ultimo <= l.i) { if (l.n !== contati) ricorda(dove, l.i, contati); ridillo(dove, l.i); return 0; }   // già visti tutti
+    if (contati < l.n) { ricorda(dove, l.i, 0); return contati; }   // il server è andato avanti (letto da un altro dispositivo): vale il suo conto
+    if (l.n) ridillo(dove, l.i);
+    return contati - l.n;
+  }
   const nomeDi = id => { const c = conv.private.find(x => x.id === id); if (c) return c.nome;
     const r = (typeof classificaDati !== "undefined" && classificaDati || []).find(x => x.id === id); return r ? r.nome || "Giocatore" : "Giocatore"; };
   const ora = t => { const d = new Date(t), oggiD = new Date(); const hh = d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
@@ -64,7 +78,8 @@ const Chat = (() => {
     ultimoControllo = Date.now();
     try {
       const d = await rpcSociale("chat_conversazioni");
-      conv = { pubblica: Number(d && d.pubblica) || 0, private: Array.isArray(d && d.private) ? d.private : [] };
+      const pub = Number(d && d.pubblica) || 0;
+      conv = { pubblica: davvero(PUB, pub, Number(d && d.ultima_pubblica) || 0), grezza: pub, private: (Array.isArray(d && d.private) ? d.private : []).map(c => Object.assign(c, { grezzi: Number(c.nuovi) || 0, nuovi: davvero(c.id, Number(c.nuovi) || 0, Number(c.ultimo) || 0) })) };
       errore = "";
     } catch (e) { errore = String(e.message || e); }
     disegnaTasto();
@@ -91,9 +106,10 @@ const Chat = (() => {
     const ultimo = l[l.length - 1].id;
     const c = dove === PUB ? null : conv.private.find(x => x.id === dove);
     if (dove === PUB ? !conv.pubblica : !(c && c.nuovi)) return;
+    ricorda(dove, ultimo, dove === PUB ? conv.grezza || 0 : c.grezzi || 0);
     if (dove === PUB) conv.pubblica = 0; else c.nuovi = 0;
     disegnaTasto(); disegnaSchede();
-    try { await rpcSociale("segna_chat_letta", { canale: dove, ultimo }); } catch (e) {}
+    try { await rpcSociale("segna_chat_letta", { canale: dove, ultimo }); ricorda(dove, ultimo, 0); } catch (e) { console.warn("chat: il server non ha segnato i messaggi come letti", e.message || e); }
   }
 
   // ---------- scrivere ----------

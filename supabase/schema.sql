@@ -2103,8 +2103,8 @@ declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'Devi fare l''accesso'; end if;
   if canale <> 'pubblica' and canale !~ '^[0-9a-f-]{36}$' then raise exception 'Conversazione non valida'; end if;
-  insert into public.chat_letti (user_id, canale, ultimo) values (me, canale, coalesce(ultimo, 0))
-    on conflict (user_id, canale) do update set ultimo = greatest(chat_letti.ultimo, excluded.ultimo);
+  insert into public.chat_letti (user_id, canale, ultimo) values (me, segna_chat_letta.canale, coalesce(segna_chat_letta.ultimo, 0))
+    on conflict on constraint chat_letti_pkey do update set ultimo = greatest(chat_letti.ultimo, excluded.ultimo);
 end $$;
 
 -- cancella un messaggio: il tuo, oppure qualsiasi se sei l'admin
@@ -2151,6 +2151,6 @@ grant execute on function public.chiave_foto() to authenticated;
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '859e5e0aa1'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select '6ac7562cc1'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE
