@@ -210,7 +210,7 @@ const Boss = (() => {
         <span class="nota">Attacchi oggi: ${S.admin ? "prova admin" : `${colpi}/3`}</span></div>`}
       ${top.length ? `<ol class="boss-classifica">${top.map((x, i) => `<li class="${x.id === Archivio.uid ? "io" : ""}"><span>${i + 1}</span>${htmlAvatar(String(x.avatar || ""), "mini")}<b>${esc(String(x.nome))}</b><em>${Number(x.danni).toLocaleString("it-IT")}</em></li>`).join("")}</ol>`
         : `<p class="nota">Nessuno l'ha ancora colpito. Sii il primo!</p>`}
-      ${grande ? `<p class="nota piccola">Tutti colpiscono lo stesso boss: 3 attacchi al giorno a testa. Ogni attacco è una partita: i danni sono 20 per ogni punto di potenza che hai in campo alla fine, più 400 per ogni zona vinta (al massimo 6.000). Quando cade ne arriva subito un altro, più forte, fino a domenica, e il premio cresce: abbattere questo boss (n° ${n}) dà a chi l'ha colpito ${testoPremio(premioBoss(n))} e una bomboletta; il prossimo darà ${testoPremio(premioBoss(n + 1))}. A chi ha fatto più danni a un boss anche ${testoPremio(PREMIO_MVP)}; se batte il record del gruppo, in più ${testoPremio(PREMIO_RECORD)}. Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un premio di consolazione, più ricco quanto più l'avete distrutto.</p>` : ""}
+      ${grande ? `<p class="nota piccola">Tutti colpiscono lo stesso boss: 3 attacchi al giorno a testa. Ogni attacco è una partita: i danni sono 20 per ogni punto di potenza che hai in campo alla fine, più 400 per ogni zona vinta (al massimo 6.000). Quando cade ne arriva subito un altro, più forte, fino a domenica, e il premio cresce: abbattere questo boss (n° ${n}) dà a chi l'ha colpito ${testoPremio(premioBoss(n))}; il prossimo darà ${testoPremio(premioBoss(n + 1))}. A chi ha fatto più danni a un boss anche ${testoPremio(PREMIO_MVP)}; se batte il record del gruppo, in più ${testoPremio(PREMIO_RECORD)}. Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un premio di consolazione, più ricco quanto più l'avete distrutto.</p>` : ""}
     </div>`;
   }
 
@@ -276,7 +276,7 @@ const Boss = (() => {
     try {
       const r = await rpcSociale("riscatta_boss", { sett });
       const vinto = r.sconfitto !== false;
-      if (!vinto) {   // boss rimasto in piedi: consolazione, niente MVP, record e graffito
+      if (!vinto) {   // boss rimasto in piedi: consolazione, niente MVP e record
         const p = premioConsolazione(r.numero, r.pct); daiPremio(p); salva(); aggiornaTesta();
         apriModale(`<div class="codice-modale"><span class="codice-tag">Premio di consolazione</span><h2>Il boss${r.numero > 1 ? ` n° ${r.numero}` : ""} è sopravvissuto</h2>
           <p>La settimana è finita con il boss al ${Math.round((1 - r.pct) * 100)}% dei PV: l'avete distrutto per il <b>${Math.round(r.pct * 100)}%</b>. Siete stati in ${r.partecipanti} a colpirlo, tu con <b>${Number(r.danni).toLocaleString("it-IT")}</b> danni.</p>
@@ -288,13 +288,12 @@ const Boss = (() => {
       if (r.posizione === 1) for (const [t, n] of Object.entries(PREMIO_MVP.bustine)) p.bustine[t] = (p.bustine[t] || 0) + n;
       if (r.record) { p.monete = (p.monete || 0) + PREMIO_RECORD.monete; for (const [t, n] of Object.entries(PREMIO_RECORD.bustine)) p.bustine[t] = (p.bustine[t] || 0) + n; }
       daiPremio(p);
-      const gr = Graffiti.dai(Graffiti.pesca());
       salva(); aggiornaTesta();
       if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 80, forma: "coriandolo", colori: ["#f2c14e", "#ff2e46", "#3fd8ff", "#fff"], velocita: 9, dimensione: 5 }); }
       apriModale(`<div class="codice-modale"><span class="codice-tag">${r.numero > 1 ? `Boss n° ${r.numero} sconfitto` : "Boss sconfitto"}</span><h2>${r.posizione === 1 ? "Sei l'MVP!" : "Missione compiuta"}</h2>
         ${r.record ? `<p class="punti-amico">🏆 Nuovo record del gruppo: ${r.numero} boss abbattuti in una settimana! Premio in più per tutti.</p>` : ""}
         <p>Siete stati in ${r.partecipanti} a colpirlo. Tu hai fatto <b>${Number(r.danni).toLocaleString("it-IT")}</b> danni (${r.posizione}° posto).</p>
-        <p class="codice-premio">Hai ricevuto: <b>${esc(testoPremio(p))} + graffito «${esc(Graffiti.info(gr.id).nome)}»</b></p>
+        <p class="codice-premio">Hai ricevuto: <b>${esc(testoPremio(p))}</b></p>
         <div class="azioni centro"><button class="btn primario" data-azione="chiudi">Grande!</button></div></div>`);
       carica(true);
     } catch (e) { mostraAvviso(e.message); carica(true); }

@@ -83,26 +83,15 @@ const Online = (() => {
     if (!B) {
       if (vista === "classifica") disegna();
       const box = $("#amici-online"); if (box) box.outerHTML = htmlAmici();
-      const st = $("#amici-strada"); if (st) st.outerHTML = htmlStrada();
+      const st = $("#amici-strada"); if (st) st.outerHTML = Pannelli.amici();
     }
   }
   const ordinati = () => { const v = x => ({ "in-battaglia": 0, libero: 1, guarda: 2 })[x.stato] ?? 3; return Object.entries(presenti).sort((a, b) => v(a[1]) - v(b[1])); };
   const cheFa = x => esc(x.stato === "noidoku" ? `Su Noidoku${x.cosa ? ": " + x.cosa : ""}` : x.stato === "libero" ? "Online" : x.cosa || (x.contro ? `Contro ${x.contro}` : "Sta giocando"));
   const siGuarda = x => x.stato === "in-battaglia" && !x.seg && !x.no;
   const tastoGuarda = (id, x) => siGuarda(x) ? `<button class="btn piccolo guarda-vivo" data-guarda-vivo="${esc(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Guarda</button>` : "";
-  // Riquadro "Amici online" nella Strada (a destra sui computer, in alto sul telefono)
-  function htmlStrada() {
-    if (!socialeAttivo() || S.admin) return "";
-    const lista = ordinati();
-    return `<aside class="amici-strada" id="amici-strada" aria-label="Amici online">
-      <div class="online-testa"><b><span class="pallino-online"></span> Amici online</b><span class="badge-online">${lista.length}</span></div>
-      ${!attivo ? `<p class="nota">Mi collego…</p>` : lista.length ? `<ul>${lista.map(([id, x]) => `<li>
-        ${htmlAvatar(String(x.avatar || ""), "mini")}
-        <span class="amico-info"><b>${esc(String(x.nome || "Giocatore"))}</b><small>${cheFa(x)}</small></span>
-        ${tastoGuarda(id, x)}${x.stato === "libero" ? `<button class="btn primario piccolo" data-sfida-vivo="${esc(id)}">Sfida</button>` : ""}</li>`).join("")}</ul>`
-        : `<p class="nota">Nessuno online adesso. Quando un amico apre il gioco compare qui.</p>`}
-    </aside>`;
-  }
+  // per il pannello Amici della home (pannelli.js)
+  const elenco = () => ordinati().map(([id, x]) => ({ id, nome: String(x.nome || "Giocatore"), avatar: String(x.avatar || ""), stato: x.stato, fa: cheFa(x), guarda: tastoGuarda(id, x) }));
   const eOnline = id => !!presenti[id] && presenti[id].stato !== "noidoku";   // su Noidoku si vede in elenco, ma non può ricevere sfide di qui
   // sta giocando adesso? (per la scritta in classifica)
   const partitaDi = id => { const x = presenti[id]; return x && x.stato === "in-battaglia" ? { contro: String(x.contro || ""), cosa: x.cosa, guarda: siGuarda(x) } : null; };
@@ -144,7 +133,7 @@ const Online = (() => {
     if (f.fine && !Q) { mostraAvviso(`${W.nome} ha appena finito. Riprova quando ricomincia.`); return smetti(); } if (f.fine) return;
     if (![...f.mio, ...f.ne].every(x => PER_ID[x])) return smetti();
     chiudiModale(); Zone.chiudi(); schermoIntero(true); $("#app").classList.add("in-battaglia");
-    Zone.parti({ mio: f.mio, ne: f.ne, seme: f.seme, bonus: f.bonus, campi: f.campi || undefined, regole: f.regole || null, ordine: f.ordine || undefined, varianti: f.varianti || null, livelli: f.livelli || null, aspetto: (f.aspetto || []).map(Zone.aspPulito), retro: (f.retro || []).map(x => Stili.RETRI[x] ? x : "rt-noi"), nome: f.nomeNe, sotto: f.sotto, volto: f.volto, posta: f.conPosta, spetta: { pid: f.pid, nome: W.nome, avatar: W.avatar, avatar2: f.avatarNe, sottoIo: f.sottoIo, vivo: f.vivo, storico: f.storico, messe: f.messe } });
+    Zone.parti({ mio: f.mio, ne: f.ne, seme: f.seme, bonus: f.bonus, campi: f.campi || undefined, regole: f.regole || null, ordine: f.ordine || undefined, varianti: f.varianti || null, livelli: f.livelli || null, aspetto: (f.aspetto || []).map(Zone.aspPulito), retro: (f.retro || []).map(x => Stili.RETRI[x] ? x : "rt-noi"), arredi: [0, 1].map(l => Arredi.pulisci((f.arredi || [])[l])), nome: f.nomeNe, sotto: f.sotto, volto: f.volto, posta: f.conPosta, spetta: { pid: f.pid, nome: W.nome, avatar: W.avatar, avatar2: f.avatarNe, sottoIo: f.sottoIo, vivo: f.vivo, storico: f.storico, messe: f.messe } });
     if (f.posta > 1) Zone.arriva({ pid: f.pid, posta: f.posta });
   }
   function smetti() {
@@ -233,7 +222,7 @@ const Online = (() => {
         try { ch.track({ t: Date.now() }); } catch (e) {}
         if (P.prontoMio) return;
         P.prontoMio = true;
-        manda({ tipo: "pronto", nome: mioNome(), avatar: S.profilo.avatar || "", mazzo: P.mazzo, liv: P.mazzo.map(i => S.carte[i] ? livello(i) : 0), asp: Zone.aspMio(P.mazzo), retro: Stili.mioRetro(), v: VERSIONE });
+        manda({ tipo: "pronto", nome: mioNome(), avatar: S.profilo.avatar || "", mazzo: P.mazzo, liv: P.mazzo.map(i => S.carte[i] ? livello(i) : 0), asp: Zone.aspMio(P.mazzo), retro: Stili.mioRetro(), ar: Arredi.mio(), v: VERSIONE });
         provaInizio();
       });
   }
@@ -308,7 +297,7 @@ const Online = (() => {
     P.iniziata = true; P.avv.nome = avv.nome || P.avv.nome; P.avv.avatar = avv.avatar || P.avv.avatar;
     annuncia(); schermoIntero(true);
     const livSuoi = Object.fromEntries(lui.map((x, i) => [x, Math.max(0, Math.min(30, Number((avv.liv || [])[i]) || 0))]));   // solo per l'aspetto: dal vivo il livello non conta
-    avviaSfida({ id: "vivo", nome: P.avv.nome, sotto: "Dal vivo", premio: 0, punti: 0, xp: 0, pari: true, mazzoMio: P.mazzo, mazzoNemico: lui, livNemico: livSuoi, aspNemico: Zone.aspPulito(avv.asp), retro: [Stili.mioRetro(), Stili.RETRI[avv.retro] ? avv.retro : "rt-noi"], semePartita: P.seme, ordine: P.host ? [0, 1] : [1, 0], vivo: { id: P.id, avatar: P.avv.avatar } });
+    avviaSfida({ id: "vivo", nome: P.avv.nome, sotto: "Dal vivo", premio: 0, punti: 0, xp: 0, pari: true, mazzoMio: P.mazzo, mazzoNemico: lui, livNemico: livSuoi, aspNemico: Zone.aspPulito(avv.asp), retro: [Stili.mioRetro(), Stili.RETRI[avv.retro] ? avv.retro : "rt-noi"], arredi: [Arredi.mio(), Arredi.pulisci(avv.ar)], semePartita: P.seme, ordine: P.host ? [0, 1] : [1, 0], vivo: { id: P.id, avatar: P.avv.avatar } });
     Reazioni.monta();
   }
   // dal telefono dell'altro arrivano solo carte e zone: il motore controlla da solo se si possono giocare
@@ -417,6 +406,6 @@ const Online = (() => {
     annuncia();
   }
 
-  return { guarda, smetti, ridammi, dice, annuncia, htmlStrada, partitaDi, mandaReazione, avvia, htmlAmici, eOnline, quantiOnline, sfida, annullaInvito, rispondi, rifiutaSeInvito, nuovoTurno, scambia, firmaTurno, resa, chiudi, htmlFine, esci,
+  return { guarda, smetti, ridammi, dice, annuncia, elenco, collegato: () => attivo, partitaDi, mandaReazione, avvia, htmlAmici, eOnline, quantiOnline, sfida, annullaInvito, rispondi, rifiutaSeInvito, nuovoTurno, scambia, firmaTurno, resa, chiudi, htmlFine, esci,
     get inPartita() { return !!P; }, get guardo() { return W; } };
 })();

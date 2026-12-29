@@ -1,51 +1,83 @@
 // ============================================================
-//  STILE DELLE CARTE E RETRI (29 dic 2026)
-//  Stile: una carta al livello 30 e leggendaria (o Jolly) può continuare a salire, da 1 a 10. Ogni passo sblocca qualcosa
-//  solo per quella carta: 4 finiture (come è fatta l'immagine), 4 effetti (cosa le gira intorno), 3 cornici «Firma» nei colori
-//  della sua serie. Poi si combinano come si vuole. Non danno potenza.
-//    S.stile = { id: { n: passo, f: finitura, e: effetto } }      la cornice sta con le altre, in S.cosm.carte[id]
+//  STILE DELLE CARTE E DORSI (29-30 dic 2026)
+//  Stile: una carta al livello 30 e leggendaria (o Jolly) può continuare a salire. Ogni passo costa potenziatori (suoi o ✪) e monete
+//  e dà UNA cosa a sorpresa che non ha ancora, solo per quella carta: una finitura (com'è fatta l'immagine), un effetto (cosa le gira
+//  intorno), anche in altri colori, o la prossima cornice «Firma». Non si sa prima cosa esce. Non danno potenza.
+//    S.stile = { id: { n: passi fatti, f: finitura, e: effetto, h: [cose trovate] } }   la cornice sta con le altre, in S.cosm.carte[id]
+//    una cosa si chiama «fiamme» (colore base) o «fiamme.blu»; le cornici firma-1, firma-2, firma-3
 //  Dorsi (retri): il disegno dietro le carte, uno per ogni mazzo. Si comprano o si sbloccano (extra.js, tipo «retro»), mai nelle bustine.
 // ============================================================
 const Stili = (() => {
-  const FIN = { cromo: ["Cromo", "metallo lucido"], oro: ["Oro", "tutta d'oro"], neon: ["Neon", "luci rosa e azzurre"], prisma: ["Prisma", "riflessi di cristallo"] };
-  const EFF = { scintille: ["Scintille", "stelline che brillano"], fiamme: ["Fiamme", "il fuoco dietro la carta"], fulmini: ["Fulmini", "scariche sul bordo"], cosmo: ["Cosmo", "una galassia che gira"] };
+  // nome, colori possibili (il primo è quello base)
+  const FIN = { cromo: ["Cromo", ["", "rosso", "blu"]], oro: ["Oro", ["", "rosa"]], neon: ["Neon", ["", "verde", "ambra"]], prisma: ["Prisma", ["", "notte"]], inchiostro: ["Inchiostro", ["", "rosso", "blu"]], gelo: ["Gelo", [""]] };
+  const COL = { rosso: ["rosso", 352], blu: ["blu", 214], verde: ["verde", 132], viola: ["viola", 278], rosa: ["rosa", 325], bianco: ["bianco", -1], ambra: ["ambra", 34], notte: ["notte", 0] };
+  const EFF = { scintille: ["Scintille", ["", "rosso", "blu", "verde", "viola", "bianco"]], fiamme: ["Fiamme", ["", "blu", "verde", "viola", "rosa", "bianco"]], fulmini: ["Fulmini", ["", "rosso", "verde", "viola", "ambra", "bianco"]], cosmo: ["Cosmo", ["", "rosso", "verde", "blu", "ambra"]], bolle: ["Bolle", ["", "rosa", "verde", "viola", "ambra"]], petali: ["Petali", ["", "blu", "viola", "ambra", "bianco"]] };
   const FIRMA = { "firma-1": "Firma", "firma-2": "Firma viva", "firma-3": "Firma divina" };
-  // [tipo, cosa, potenziatori, monete]: in tutto 375 potenziatori e 6.500 monete per una carta
-  const PASSI = [["f", "cromo"], ["e", "scintille"], ["c", "firma-1"], ["f", "oro"], ["e", "fiamme"], ["c", "firma-2"], ["f", "neon"], ["e", "fulmini"], ["f", "prisma"], ["e", "cosmo", "firma-3"]].map(([t, k, anche], i) => ({ t, k, anche, pot: 15 + i * 5, mon: 200 + i * 100 }));
-  const nome = p => p.t === "f" ? `Finitura ${FIN[p.k][0]}` : p.t === "e" ? `Effetto ${EFF[p.k][0]}` : `Cornice ${FIRMA[p.k]}`;
-  const nomeTutto = p => nome(p) + (p.anche ? ` e cornice ${FIRMA[p.anche]}` : "");
-  const mio = id => (S.stile || {})[id] || { n: 0, f: "", e: "" };
-  const passo = id => S.admin ? PASSI.length : mio(id).n || 0;
+  const tutte = O => Object.entries(O).flatMap(([k, [, c]]) => c.map(x => x ? k + "." + x : k)), LF = tutte(FIN), LE = tutte(EFF), LC = Object.keys(FIRMA), QUANTE = LF.length + LE.length + LC.length;
+  const tipo = k => FIRMA[k] ? "c" : FIN[k.split(".")[0]] ? "f" : "e";
+  const nomeCorto = k => { if (FIRMA[k]) return FIRMA[k]; const [a, c] = k.split("."), n = (FIN[a] || EFF[a])[0]; return c ? `${n} ${COL[c][0]}` : n; };
+  const nome = k => ({ f: "Finitura ", e: "Effetto ", c: "Cornice " })[tipo(k)] + nomeCorto(k);
+  // quanto costa il prossimo passo: sale fino al decimo, poi si ferma
+  const costo = n => ({ pot: Math.min(60, 15 + n * 5), mon: n < 10 ? 200 + n * 100 : Math.min(2000, 1200 + (n - 10) * 100) });
+  // fino al 29 dic l'ordine era fisso: chi aveva già fatto dei passi si tiene quello che aveva
+  const VECCHI = [["cromo"], ["scintille"], ["firma-1"], ["oro"], ["fiamme"], ["firma-2"], ["neon"], ["fulmini"], ["prisma"], ["cosmo", "firma-3"]];
+  function mio(id) { const m = (S.stile || {})[id]; if (!m) return { n: 0, f: "", e: "", h: [] }; return m.h ? m : Object.assign({}, m, { h: VECCHI.slice(0, m.n || 0).flat() }); }
+  const passo = id => mio(id).n || 0, trovate = id => S.admin ? [...LF, ...LE, ...LC] : mio(id).h;
   const aperto = id => !!S.carte[id] && livello(id) >= LIVELLO_MAX && ["leggendaria", "jolly"].includes(rarCarta(id));
-  const cresce = id => !S.admin && aperto(id) && passo(id) < PASSI.length;   // finché è vero i suoi potenziatori restano a lei
-  const ha = (id, k) => PASSI.slice(0, passo(id)).some(p => p.k === k || p.anche === k);
+  const mancano = id => { const h = trovate(id); return { f: LF.filter(k => !h.includes(k)), e: LE.filter(k => !h.includes(k)), c: LC.filter(k => !h.includes(k)).slice(0, 1) }; };   // le Firme arrivano in ordine
+  const finita = id => trovate(id).length >= QUANTE;
+  const cresce = id => !S.admin && aperto(id) && !finita(id);   // finché è vero i suoi potenziatori restano a lei
+  const ha = (id, k) => trovate(id).includes(k);
   function aspetto(id) { if (!S.carte[id]) return {}; const m = mio(id); return { f: m.f && ha(id, m.f) ? m.f : "", e: m.e && ha(id, m.e) ? m.e : "", c: Cosmetici.corniceCarta(id) }; }
   // quello che arriva da un altro telefono: solo nomi che esistono
-  const pulisci = x => ({ f: FIN[x.f] ? x.f : "", e: EFF[x.e] ? x.e : "", c: typeof x.c === "string" && (FIRMA[x.c] || x.c === Cosmetici.MAESTRO || (Cosmetici.CAT[x.c] || {}).tipo === "carta") ? x.c : "" });
-  function conto(id) { const p = PASSI[passo(id)]; if (!p) return null; const pot = infoCarta(id).pot, jolly = Math.max(0, p.pot - pot), j = Math.max(0, Math.floor(S.jolly || 0)); return { p, pot, jolly, puoi: aperto(id) && jolly <= j && S.monete >= p.mon, mancaPot: Math.max(0, jolly - j), mancaMon: Math.max(0, p.mon - S.monete) }; }
-  function sali(id, el) {
-    const c = conto(id); if (!c || !c.puoi || S.admin) return; const m = mio(id), n = passo(id) + 1, suoi = c.p.pot - c.jolly;
+  const pulisci = x => ({ f: LF.includes(x.f) ? x.f : "", e: LE.includes(x.e) ? x.e : "", c: typeof x.c === "string" && (FIRMA[x.c] || x.c === Cosmetici.MAESTRO || (Cosmetici.CAT[x.c] || {}).tipo === "carta") ? x.c : "" });
+  function conto(id) { if (finita(id)) return null; const p = costo(passo(id)), pot = infoCarta(id).pot, jolly = Math.max(0, p.pot - pot), j = Math.max(0, Math.floor(S.jolly || 0)); return { p, pot, jolly, puoi: aperto(id) && jolly <= j && S.monete >= p.mon, mancaPot: Math.max(0, jolly - j), mancaMon: Math.max(0, p.mon - S.monete) }; }
+  // cosa esce: prima il tipo (effetti 46%, finiture 34%, cornice 20%), poi una a caso fra quelle che mancano; i colori base escono più spesso
+  function pesca(id, caso = Math.random) {
+    const m = mancano(id), T = [["e", 46], ["f", 34], ["c", 20]].filter(([t]) => m[t].length), pesa = (l, w) => { let r = caso() * l.reduce((a, x) => a + w(x), 0); for (const x of l) if ((r -= w(x)) < 0) return x; return l[l.length - 1]; };
+    return pesa(m[pesa(T, x => x[1])[0]], k => k.includes(".") ? 1 : 3);
+  }
+  function metti(id, k) { const t = tipo(k); if (t === "c") Cosmetici.mettiCarta(id, k); else S.stile = Object.assign({}, S.stile, { [id]: Object.assign({}, mio(id), { [t]: k }) }); }
+  function sali(id) {
+    const c = conto(id); if (!c || !c.puoi || S.admin) return; const m = mio(id), k = pesca(id), suoi = c.p.pot - c.jolly;
     S.pot = Object.assign({}, S.pot, { [id]: ((S.pot || {})[id] || 0) - suoi }); if (c.jolly) S.jolly = Math.floor(S.jolly) - c.jolly; S.monete -= c.p.mon;
-    S.stile = Object.assign({}, S.stile, { [id]: Object.assign({}, m, { n }, c.p.t === "c" ? {} : { [c.p.t]: c.p.k }) });   // la cosa nuova si mette da sola
-    const cc = c.p.anche || (c.p.t === "c" ? c.p.k : ""); if (cc) Cosmetici.mettiCarta(id, cc);
-    salva(); aggiornaTesta(); if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 70, forma: "stella", colori: ["#ffd76a", "#ff7ac8", "#7df0ff", "#ffffff"], velocita: 9, dimensione: 6, durata: 1300 }); }
-    disegna(); apriDettaglio(id); mostraAvviso(`${PER_ID[id].nome}, stile ${n}: ${nomeTutto(c.p)}!`);
+    S.stile = Object.assign({}, S.stile, { [id]: Object.assign({}, m, { n: (m.n || 0) + 1, h: m.h.concat(k) }) }); metti(id, k);   // la cosa nuova si mette da sola
+    salva(); aggiornaTesta(); disegnaQuieto(); rivela(id, k);
   }
-  function scegli(id, t, k) {
-    if (k && !ha(id, k)) return; S.stile = Object.assign({}, S.stile, { [id]: Object.assign({}, mio(id), { [t]: k }) }); salva(); disegnaQuieto(); apriDettaglio(id);
+  // la sorpresa: la carta cambia stile sempre più piano, come una ruota, e si ferma su quello uscito
+  const cartaCon = (id, st) => { const d = Zone.mieiDati(id); return Zone.htmlCartaZ(id, { grande: 1, subito: 1, d, liv: livello(id), pot: d.p + Zone.mioBonus(id), rar: rarCarta(id), ultra: haUltra(id), olo: haOlo(id), st }); };
+  function rivela(id, k) {
+    const c = conto(id), vecchio = document.querySelector(".st-sorpresa"); if (vecchio) vecchio.remove();
+    const d = document.createElement("div"), a = aspetto(id), t = tipo(k), base = Object.assign({}, a, { [t]: "" }); d.className = "st-sorpresa"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Stile nuovo");
+    d.innerHTML = `<i class="zu-raggi"></i><div class="zc st-carta">${cartaCon(id, base)}</div><div class="st-esito"><small>Stile ${passo(id)}</small><b>???</b><p></p><div class="st-az"></div></div>`; document.body.appendChild(d);
+    const ca = d.querySelector(".st-carta"), es = d.querySelector(".st-esito"), pool = (t === "c" ? LC : t === "f" ? LF : LE).slice(); let g = 0; const giri = ridotto ? 1 : 13;
+    const gira = () => {
+      if (!d.isConnected) return;
+      if (++g < giri) { ca.innerHTML = cartaCon(id, Object.assign({}, base, { [t]: pool[Math.floor(Math.random() * pool.length)] })); try { Suoni.tocco(); } catch (e) {} ca.animate([{ transform: "scale(.96)" }, { transform: "scale(1)" }], { duration: 90 }); setTimeout(gira, 70 + g * g * 1.9); return; }
+      ca.innerHTML = cartaCon(id, a); d.classList.add("fuori"); es.querySelector("b").textContent = nome(k); es.querySelector("p").textContent = `Solo per ${PER_ID[id].nome}. Trovate ${trovate(id).length} su ${QUANTE}.`;
+      if (!ridotto) ca.animate([{ transform: "scale(1.35) rotateY(180deg)", filter: "brightness(5)" }, { transform: "scale(1)", filter: "brightness(1)" }], { duration: 620, easing: "cubic-bezier(.2,.9,.3,1)" });
+      try { Suoni.effetto("potenzia"); } catch (e) {} for (const x of [.3, .7]) FX.esplosione(innerWidth * x, innerHeight * .4, { n: 45, forma: "stella", colori: ["#ffd76a", "#ff7ac8", "#7df0ff", "#ffffff"], velocita: 10, dimensione: 6, durata: 1300 });
+      es.querySelector(".st-az").innerHTML = `${c && c.puoi ? `<button class="btn oro" data-stile-sali="${id}">Ancora · ${c.p.pot} ▲ + ${c.p.mon} <i class="moneta-ico"></i></button>` : ""}<button class="btn" data-stile-via="${id}">Fatto</button>`; const b = es.querySelector("button"); if (b) b.focus({ preventScroll: true });
+    }; setTimeout(gira, 350);
   }
+  function scegli(id, t, k) { if (k && !ha(id, k)) return; S.stile = Object.assign({}, S.stile, { [id]: Object.assign({}, mio(id), { [t]: k }) }); salva(); disegnaQuieto(); apriDettaglio(id); }
   // la scheda «Stile» nel dettaglio di una carta
   function html(id) {
-    if (!S.carte[id]) return ""; const n = passo(id), ap = aperto(id), a = aspetto(id), c = conto(id), r = rarCarta(id);
-    const fila = (tit, t, voci) => { const l = Object.keys(voci).filter(k => ha(id, k)); return l.length ? `<div class="st-fila"><b>${tit}</b><div><button class="st-b" data-stile-usa="${id}:${t}:" aria-pressed="${!a[t]}">Nessuna</button>${l.map(k => `<button class="st-b" data-stile-usa="${id}:${t}:${k}" aria-pressed="${a[t] === k}">${voci[k][0]}</button>`).join("")}</div></div>` : ""; };
-    const apri_ = ap || S.admin ? "" : `<p class="st-chiuso">${livello(id) < LIVELLO_MAX ? `Si apre al <b>livello 30</b> (adesso è al ${livello(id)})${r === "leggendaria" || r === "jolly" ? "" : " e quando la carta è <b>leggendaria</b>"}.` : "È al 30: falla diventare <b>leggendaria</b> con l'Ascesa e si apre."}</p>`;
-    const sale = c && ap && !S.admin ? `<div class="st-sali"><span><b>Stile ${n + 1}</b>${nomeTutto(c.p)}</span><button class="btn oro" data-fx="stelle" data-stile-sali="${id}" ${c.puoi ? "" : "disabled"}>${c.p.pot} potenziatori · ${c.p.mon} monete</button>
-      <p class="nota piccola">Ne ha <b>${Math.min(c.pot, c.p.pot)}/${c.p.pot}</b>${c.jolly ? c.mancaPot ? `: te ne mancano ${c.mancaPot}. Li prende <b>vincendo</b>, oppure con i tuoi ✪ universali.` : `: gli altri ${c.jolly} li metti con i ✪ universali.` : "."}${c.mancaMon ? ` Mancano ${c.mancaMon} monete.` : ""}</p></div>` : n >= PASSI.length && ap ? `<p class="st-fatto">★ Stile al massimo: combina tutto come vuoi.</p>` : "";
-    return `<div class="st"><p class="nota">Da leggendaria una carta continua a salire e sblocca cose <b>solo sue</b>. Le vedono anche gli altri in battaglia. Non danno potenza.</p>${apri_}${sale}
-      ${fila("Finitura", "f", FIN)}${fila("Effetto", "e", EFF)}${Cosmetici.htmlSceltaCarta(id)}
-      <ol class="st-passi">${PASSI.map((p, i) => `<li class="${i < n ? "si" : i === n && ap ? "ora" : ""}"><i>${i + 1}</i><span>${nomeTutto(p)}</span></li>`).join("")}</ol></div>`;
+    if (!S.carte[id]) return ""; const ap = aperto(id), a = aspetto(id), c = conto(id), r = rarCarta(id), h = trovate(id);
+    const fila = (tit, t, L) => { const l = L.filter(k => h.includes(k)); return l.length ? `<div class="st-fila"><b>${tit} <small>${l.length}/${L.length}</small></b><div><button class="st-b" data-stile-usa="${id}:${t}:" aria-pressed="${!a[t]}">Senza</button>${l.map(k => `<button class="st-b" data-stile-usa="${id}:${t}:${k}" aria-pressed="${a[t] === k}">${nomeCorto(k)}</button>`).join("")}</div></div>` : ""; };
+    const chiusa = ap || S.admin ? "" : `<p class="st-chiuso">${livello(id) < LIVELLO_MAX ? `Si apre al <b>livello 30</b> (adesso è al ${livello(id)})${r === "leggendaria" || r === "jolly" ? "" : " e quando la carta è <b>leggendaria</b>"}.` : "È al 30: falla diventare <b>leggendaria</b> con l'Ascesa e si apre."}</p>`;
+    const sale = c && ap && !S.admin ? `<div class="st-sali"><i class="st-boh" aria-hidden="true">?</i><span><b>Stile ${passo(id) + 1}</b>A sorpresa: una finitura, un effetto o una cornice</span><button class="btn oro" data-fx="stelle" data-stile-sali="${id}" ${c.puoi ? "" : "disabled"}>${c.p.pot} potenziatori · ${c.p.mon} monete</button>
+      <p class="nota piccola">Ne ha <b>${Math.min(c.pot, c.p.pot)}/${c.p.pot}</b>${c.jolly ? c.mancaPot ? `: te ne mancano ${c.mancaPot}. Li prende <b>vincendo</b>, oppure con i ✪ universali.` : `: gli altri ${c.jolly} li metti con i ✪ universali.` : "."}${c.mancaMon ? ` Mancano ${c.mancaMon} monete.` : ""}</p>${c.mancaPot ? `<button class="btn piccolo" data-azione="negozio-potenziatori">Compra i ✪ con le monete</button>` : ""}</div>` : finita(id) && ap && !S.admin ? `<p class="st-fatto">★ Hai trovato tutto per questa carta: combina come vuoi.</p>` : "";
+    return `<div class="st"><p class="nota">Da leggendaria una carta continua a salire e trova cose <b>solo sue</b>, sempre a sorpresa. Le vedono anche gli altri in battaglia. Non danno potenza.${h.length ? ` Trovate <b>${h.length} su ${QUANTE}</b>.` : ""}</p>${chiusa}${sale}
+      ${fila("Finiture", "f", LF)}${fila("Effetti", "e", LE)}${Cosmetici.htmlSceltaCarta(id)}</div>`;
   }
-  addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-stile-usa],[data-stile-sali]"); if (!t || t.disabled) return; if (t.dataset.stileSali) return sali(t.dataset.stileSali, t); const [id, k, v] = t.dataset.stileUsa.split(":"); pagDettaglio = "cornice"; scegli(id, k, v); });
+  addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-stile-usa],[data-stile-sali],[data-stile-via]"); if (!t || t.disabled) return; if (t.dataset.stileSali) return sali(t.dataset.stileSali); pagDettaglio = "cornice"; if (t.dataset.stileVia) { const d = document.querySelector(".st-sorpresa"); if (d) d.remove(); return apriDettaglio(t.dataset.stileVia); } const [id, k, v] = t.dataset.stileUsa.split(":"); scegli(id, k, v); });
+
+  // ---------- potenziatori ✪ nel negozio ----------
+  const PACCHI = [[20, 600], [100, 2800], [400, 10000]];
+  const htmlPotenziatori = () => S.admin ? "" : `<div class="titolo-riga piccola" id="neg-pot"><h3>Potenziatori universali</h3><p class="nota">Valgono per qualsiasi carta: per farla salire di livello o per i suoi stili. Adesso ne hai <b>${Math.max(0, Math.floor(S.jolly || 0))} ✪</b>.</p></div>
+    <div class="pp-lista">${PACCHI.map(([n, p], i) => `<button class="pp-voce" data-fx="monete" data-pot-pacco="${i}" ${S.monete >= p ? "" : "disabled"}><i class="pp-ico p${i}">${"<b>✪</b>".repeat(i + 1)}</i><span><b>${n} ✪</b>${i ? `<small>−${Math.round((1 - p / n / (PACCHI[0][1] / PACCHI[0][0])) * 100)}%</small>` : ""}</span><em>${p.toLocaleString("it-IT")} <i class="moneta-ico"></i></em></button>`).join("")}</div>`;
+  addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-pot-pacco]"); if (!t || t.disabled || S.admin) return; const [n, p] = PACCHI[t.dataset.potPacco] || []; if (!n || S.monete < p) return; S.monete -= p; S.jolly = Math.max(0, Math.floor(S.jolly || 0)) + n; salva(); aggiornaTesta(); disegnaQuieto(); mostraAvviso(`+${n} potenziatori universali ✪`, "pot-comprati"); });
 
   // ---------- disegni ----------
   const url = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`, svg = (vb, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" preserveAspectRatio="none">${s}</svg>`, n1 = x => Math.round(x * 10) / 10;
@@ -60,6 +92,9 @@ const Stili = (() => {
     for (let i = 0; i < 12; i++) for (const v of [-1, 1]) punta(v < 0 ? 100 : 580, 806 - i * 54 - d() * 24, 26 + d() * 14, v * (26 + d() * 44) * k, (104 + d() * 76) * k);
     for (let i = 0; i < 9; i++) punta(108 + i * 58, 118, 26 + d() * 16, d() * 30 - 15, (66 + d() * 46) * k);
     return svg("0 0 680 880", `<defs><linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="820"><stop stop-color="${b}"/><stop offset=".5" stop-color="${a}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect x="82" y="84" width="516" height="720" rx="40" fill="${a}"/><g fill="url(#f)">${l.map(p => `<path d="${p}"/>`).join("")}</g>`); };
+  // bolle e petali che salgono e cadono intorno alla carta
+  const boll = s => { const d = dado(s); return svg("0 0 680 880", giro(26, () => { const [x, y] = bordo(d(), d() * 62 - 20), r = 7 + d() * 24; return `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="#3fc4ff" fill-opacity=".28" stroke="#c4f0ff" stroke-width="3.500"/><path d="M${n1(x - r * .55)} ${n1(y - r * .2)}a${n1(r * .6)} ${n1(r * .6)} 0 0 1 ${n1(r * .5)} ${n1(-r * .4)}" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>`; })); };
+  const peta = s => { const d = dado(s); return svg("0 0 680 880", giro(30, () => { const [x, y] = bordo(d(), d() * 66 - 22), r = 13 + d() * 15; return `<path transform="translate(${n1(x)} ${n1(y)}) rotate(${Math.round(d() * 360)}) scale(${n1(r / 10)})" d="M0-10C8-6 8 4 0 10-3 7-3 7 0 4-8 4-8-6 0-10z" fill="${d() > .5 ? "#ff8ac0" : "#ff5aa0"}" stroke="#ffd6ea" stroke-width=".8"/>`; })); };
   const cosm = (() => { const d = dado(77); return svg("0 0 880 880", `<defs><radialGradient id="g"><stop offset=".45" stop-color="#7a3cff" stop-opacity=".9"/><stop offset=".72" stop-color="#2a6bff" stop-opacity=".55"/><stop offset="1" stop-color="#2a6bff" stop-opacity="0"/></radialGradient></defs><circle cx="440" cy="440" r="440" fill="url(#g)"/><g fill="none" stroke-linecap="round">${giro(5, k => { let p = ""; for (let i = 0; i <= 22; i++) { const a = k * 1.2566 + i * .11, r = 250 + i * 8.2; p += (i ? "L" : "M") + n1(440 + r * Math.cos(a)) + " " + n1(440 + r * Math.sin(a)); } return `<path d="${p}" stroke="${["#ff7ad8", "#7df0ff", "#ffd76a", "#b48bff", "#6fffb8"][k]}" stroke-width="20" opacity=".55"/>`; })}</g>${giro(46, () => { const a = d() * 6.283, r = 270 + d() * 160; return st4(440 + r * Math.cos(a), 440 + r * Math.sin(a), 5 + d() * 17, d() > .5 ? "#fff" : "#cfe6ff"); })}`); })();
 
   // i retri: 500×700, un disegno ciascuno, con la N al centro
@@ -87,6 +122,24 @@ const Stili = (() => {
     "rt-album": ["#7dff9a", () => lin("a", ["#0a3a4a", "#08162e"]), () => giro(24, i => { const x = i % 4 * 124 + 16, y = Math.floor(i / 4) * 116 + 6; return `<rect x="${x}" y="${y}" width="96" height="108" rx="12" fill="${["#ff4a6a", "#35b6ff", "#ffc83a", "#7ddc6a", "#b46bff"][(i * 7) % 5]}" stroke="#fff" stroke-width="6" opacity=".8" transform="rotate(${(i * 37) % 17 - 8} ${x + 48} ${y + 54})"/>`; }) + N("#ffffff", "#7dff9a", "#08162e")],
     "rt-firma": ["#ffd76a", () => lin("a", ["#ff7ac8", "#b48bff", "#7df0ff", "#8dffb0", "#ffd86a"], "x2='1' y2='1'"), () => giro(22, i => `<path d="M${-300 + i * 50} 700 ${i * 50 + 20} 0h18L${-282 + i * 50} 700z" fill="#fff" opacity=".32"/>`) + `<path d="M20 90C160 20 340 20 480 90M20 610C160 680 340 680 480 610" fill="none" stroke="#fff" stroke-width="9"/>` + N("#fff6d0", "#ffd76a", "#1a1030")],
   };
+  // dorsi di lusso: il disegno di sfondo qui, gli strati che si muovono (::before e ::after) nel CSS
+  Object.assign(RETRI, {
+    "rt-lx-nero": ["#ffb04a", () => rad("a", ["#1a0a2a", "#0a0618", "#000000"]), () => { const d = dado(33); return giro(70, () => st4(d() * 500, d() * 700, 2 + d() * 8, "#cfd8ff")); }],
+    "rt-lx-ologramma": ["#ffffff", () => lin("a", ["#6a7ad8", "#c86ad0", "#5ad0d8"], "x2='1' y2='1'"), () => giro(20, i => `<path d="M0 ${i * 36}H500" stroke="#fff" stroke-width="2" opacity=".35"/>`)],
+    "rt-lx-abisso": ["#35e6e0", () => lin("a", ["#0a6a8a", "#04254a", "#020a1e"]), () => giro(9, i => `<path d="M${i * 62 + 8} 0 ${i * 62 + 60} 0 ${i * 50 + 60} 700 ${i * 50 + 24} 700z" fill="#7df0ff" opacity=".1"/>`)],
+    "rt-lx-ingranaggi": ["#ffd24a", () => rad("a", ["#5a3a14", "#2a1806", "#120a02"]), () => giro(6, i => `<circle cx="${[60, 440, 60, 440, 250, 250][i]}" cy="${[90, 90, 610, 610, 60, 640][i]}" r="${i > 3 ? 40 : 66}" fill="none" stroke="#8a5a1a" stroke-width="16" stroke-dasharray="14 9"/>`)],
+    "rt-lx-fenice": ["#ff8a14", () => lin("a", ["#3a0604", "#8a1404", "#ff5a0a"]), () => ""],
+    "rt-lx-supernova": ["#ff7ad8", () => rad("a", ["#ffd0f4", "#a03ae0", "#2a0a6a", "#05021a"]), () => { const d = dado(12); return giro(40, () => st4(d() * 500, d() * 700, 3 + d() * 10, "#fff")); }],
+  });
+  const stemma = N("#ffffff", "#ffe08a", "#0a0c1c"), RUOTA = (c1, c2, n, R, r, L) => `<path fill-rule="evenodd" fill="${c1}" stroke="${c2}" stroke-width="5" d="M${giro(n * 4, i => { const a = i / (n * 4) * 6.2832, q = i % 4 < 2 ? R : r; return `${i ? "L" : ""}${n1(L + q * Math.cos(a))} ${n1(L + q * Math.sin(a))}`; })}zM${n1(L + r * .62)} ${L}A${n1(r * .62)} ${n1(r * .62)} 0 1 0 ${n1(L - r * .62)} ${L}A${n1(r * .62)} ${n1(r * .62)} 0 1 0 ${n1(L + r * .62)} ${L}z"/>${giro(6, i => `<path d="M${L} ${L}L${n1(L + r * .7 * Math.cos(i * 1.0472))} ${n1(L + r * .7 * Math.sin(i * 1.0472))}" stroke="${c1}" stroke-width="17"/>`)}`;
+  const LUSSO = {
+    nero: svg("0 0 600 600", `<defs><radialGradient id="g"><stop offset=".3" stop-color="#000"/><stop offset=".33" stop-color="#fff2c0"/><stop offset=".46" stop-color="#ff9a2a"/><stop offset=".72" stop-color="#c2300a" stop-opacity=".7"/><stop offset="1" stop-color="#5a0a3a" stop-opacity="0"/></radialGradient></defs><circle cx="300" cy="300" r="300" fill="url(#g)"/>${giro(4, k => { let p = ""; for (let i = 0; i <= 26; i++) { const a = k * 1.5708 + i * .13, r = 112 + i * 7; p += (i ? "L" : "M") + n1(300 + r * Math.cos(a)) + " " + n1(300 + r * Math.sin(a)); } return `<path d="${p}" fill="none" stroke="#ffe9b0" stroke-width="13" opacity=".55" stroke-linecap="round"/>`; })}`),
+    onde: svg("0 0 1000 700", [["#0fa8b8", 150, .5], ["#0a7aa0", 290, .6], ["#075a88", 430, .75], ["#04345e", 570, .9]].map(([c, y, o], k) => `<path d="M0 ${y}${giro(4, () => `q62 ${-50 - k * 6} 125 0t125 0`)}V700H0z" fill="${c}" opacity="${o}"/><path d="M0 ${y}${giro(4, () => `q62 ${-50 - k * 6} 125 0t125 0`)}" fill="none" stroke="#b8fff6" stroke-width="5" opacity="${o}"/>`).join("")),
+    ruota: svg("0 0 600 600", `<g transform="translate(0 0)">${RUOTA("#e0a02a", "#5a3204", 18, 285, 240, 300)}</g>`),
+    fiamme: svg("0 0 500 1400", giro(2, h => giro(3, k => giro(8, i => { const d = dado(7 + k * 50 + i), x = i * 70 + d() * 30 - 10, w = 40 + d() * 34, y = 700 + h * 700 - k * 190, H = 260 + d() * 170; return `<path d="M${n1(x - w)} ${n1(y)}C${n1(x - w)} ${n1(y - H * .5)} ${n1(x - 8)} ${n1(y - H * .5)} ${n1(x + 12)} ${n1(y - H)}C${n1(x + 14)} ${n1(y - H * .55)} ${n1(x + w)} ${n1(y - H * .5)} ${n1(x + w)} ${n1(y)}z" fill="${["#ffd23a", "#ff8a14", "#e0320a"][k]}" opacity=".8"/>`; })))),
+    raggi: svg("0 0 800 800", giro(20, i => { const a = i * .31416, b = a + (i % 2 ? .08 : .17); return `<path d="M400 400L${n1(400 + 400 * Math.cos(a))} ${n1(400 + 400 * Math.sin(a))}L${n1(400 + 400 * Math.cos(b))} ${n1(400 + 400 * Math.sin(b))}z" fill="${["#fff", "#ffb0ee", "#8fd8ff"][i % 3]}" opacity=".6"/>`; }) + `<circle cx="400" cy="400" r="120" fill="#fff" opacity=".5"/>`),
+    stemma: svg("0 0 500 700", stemma),
+  };
   const disRetro = id => { const [c, defs, corpo] = RETRI[id] || RETRI["rt-noi"]; return svg("0 0 500 700", `<defs>${defs()}<clipPath id="k"><rect width="500" height="700" rx="46"/></clipPath></defs><g clip-path="url(#k)"><rect width="500" height="700" fill="url(#a)"/>${corpo()}</g><rect x="13" y="13" width="474" height="674" rx="36" fill="none" stroke="#0a0c1c" stroke-width="26"/><rect x="13" y="13" width="474" height="674" rx="36" fill="none" stroke="${c}" stroke-width="15"/><rect x="9" y="9" width="482" height="682" rx="40" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`); };
   const classeRetro = id => "rt " + (RETRI[id] ? id : "rt-noi"), htmlRetro = id => `<i class="${classeRetro(id)}" aria-hidden="true"></i>`;
   // uno per mazzo: S.zone.r = { numero del mazzo: dorso }
@@ -94,7 +147,21 @@ const Stili = (() => {
   // il computer ne usa uno sempre uguale per lo stesso avversario
   const retroDi = testo => { const l = Object.keys(RETRI); let h = 7; for (const c of String(testo || "")) h = (h * 31 + c.charCodeAt(0)) % 99991; return l[h % l.length]; };
   const st = document.createElement("style");
-  st.textContent = Object.keys(RETRI).map(k => `.${k}{background-image:${url(disRetro(k))}}`).join("\n") + `\n.eff-scintille::before{background-image:${url(scint(11))}}.eff-scintille::after{background-image:${url(scint(47))}}.eff-fulmini::before{background-image:${url(fulm(5))}}.eff-fulmini::after{background-image:${url(fulm(83))}}.eff-fiamme::before{background-image:${url(fiam(3, "#ff6a0a", "#d81e04", 1))}}.eff-fiamme::after{background-image:${url(fiam(58, "#ffd23a", "#ff9a14", .62))}}.eff-cosmo::before{background-image:${url(cosm)}}`;
+  st.textContent = Object.keys(RETRI).map(k => `.${k}{background-image:${url(disRetro(k))}}`).join("\n") + ``;
+  st.textContent += `\n.rt[class*=rt-lx]{position:relative;overflow:hidden;border-radius:9% / 6.500%}.rt[class*=rt-lx]::before{content:"";position:absolute;background:center / 100% 100% no-repeat}.rt[class*=rt-lx]::after{content:"";position:absolute;inset:0;background:${url(LUSSO.stemma)} center / 100% 100% no-repeat}
+.rt-lx-nero::before{left:-5%;width:110%;top:50%;aspect-ratio:1;margin-top:-55%;background-image:${url(LUSSO.nero)}!important;animation:lx-gira 9s linear infinite}.rt-lx-supernova::before{left:-55%;width:210%;top:50%;aspect-ratio:1;margin-top:-105%;background-image:${url(LUSSO.raggi)}!important;animation:lx-gira 16s linear infinite,lx-pulsa 1.600s ease-in-out infinite alternate}
+.rt-lx-ingranaggi::before{left:3%;width:94%;top:50%;aspect-ratio:1;margin-top:-47%;background-image:${url(LUSSO.ruota)}!important;animation:lx-gira 12s steps(72) infinite}.rt-lx-abisso::before{top:0;bottom:0;left:0;width:200%;background-image:${url(LUSSO.onde)}!important;animation:lx-onde 6s linear infinite}
+.rt-lx-fenice::before{left:0;right:0;top:0;height:200%;background-image:${url(LUSSO.fiamme)}!important;animation:lx-sale 3.500s linear infinite}.rt-lx-ologramma::before{inset:-30% -60%;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.75) 32%,rgba(120,255,240,.5) 40%,transparent 50%,rgba(255,120,230,.55) 62%,transparent 74%)!important;animation:lx-onde2 3.200s ease-in-out infinite alternate}.rt-lx-ologramma{animation:lx-tinta 5s linear infinite}`;
   document.head.appendChild(st);
-  return { FIN, EFF, FIRMA, PASSI, RETRI, passo, aperto, cresce, ha, aspetto, pulisci, conto, sali, scegli, html, classeRetro, htmlRetro, mioRetro, retroDi };
+  // ogni effetto è un disegno (due strati che si alternano); negli altri colori si ritingono i colori del disegno. La regola CSS si scrive la prima volta che serve
+  const hex2 = h => { const n = h.length === 4 ? [1, 2, 3].map(i => parseInt(h[i] + h[i], 16)) : [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), [r, g, b] = n.map(x => x / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, q = M - m; return [q ? q / (1 - Math.abs(2 * l - 1)) : 0, l]; };
+  const tinta = (t, h) => t.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, x => { const [s, l] = hex2(x); return s < .04 ? x : h < 0 ? `hsl(210,18%,${Math.round(Math.min(97, 55 + l * 45))}%)` : `hsl(${h},${Math.round(s * 100)}%,${Math.round(l * 100)}%)`; });
+  const STRATI = { scintille: () => [scint(11), scint(47)], fulmini: () => [fulm(5), fulm(83)], fiamme: () => [fiam(3, "#ff6a0a", "#d81e04", 1), fiam(58, "#ffd23a", "#ff9a14", .62)], cosmo: () => [cosm], bolle: () => [boll(9), boll(61)], petali: () => [peta(15), peta(72)] }, scritti = new Set();
+  function classeEff(k) {
+    const [a, c] = k.split("."), cl = "ef-" + k.replace(".", "-"); if (!STRATI[a]) return "";
+    if (!scritti.has(cl)) { scritti.add(cl); const v = STRATI[a]().map(x => c ? tinta(x, COL[c][1]) : x); st.appendChild(document.createTextNode(`\n.${cl}::before{background-image:${url(v[0])}}${v[1] ? `.${cl}::after{background-image:${url(v[1])}}` : ""}`)); }
+    return `eff-${a} ${cl}`;
+  }
+  const classeFin = k => { const [a, c] = k.split("."); return `fin-${a}${c ? " fc-" + c : ""}`; };
+  return { FIN, EFF, FIRMA, RETRI, QUANTE, nome, nomeCorto, passo, trovate, aperto, cresce, ha, aspetto, pulisci, conto, pesca, sali, scegli, html, htmlPotenziatori, classeEff, classeFin, classeRetro, htmlRetro, mioRetro, retroDi };
 })();

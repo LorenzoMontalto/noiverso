@@ -131,12 +131,6 @@ const Settimana = (() => {
   const testoFine = () => { const d = Math.max(0, Math.ceil((fineSettimana() - Date.now()) / 864e5)); return d <= 1 ? "finisce oggi" : `ancora ${d} giorni`; };
 
   // ---------- grafica ----------
-  function htmlStrada() {
-    const se = SERIE[serie()];
-    return `<div class="evidenza-strada" style="--c:${se.colore}"><span class="ev-stemma">${se.simbolo}</span>
-      <div><small>Serie della settimana · ${testoFine()}</small><b>${esc(se.nome)}</b><span class="nota">Bustina ${esc(se.nome)} −${Math.round(SCONTO * 100)}%, sfide e missioni speciali.</span></div>
-      <button class="btn piccolo" data-vista="modo-settimana">Vai alle sfide</button></div>`;
-  }
   function htmlSfida() {
     const s = serie(), se = SERIE[s], st = stato(), c = ZM.CAMPI_Z[campo()];
     return `<section class="settimana" style="--c:${se.colore}">
@@ -170,7 +164,7 @@ const Settimana = (() => {
     catch (e) { mostraAvviso("Non sono riuscito a salvare."); }
     disegna();
   }
-  return { serie, prezzo, inEvidenza, evento, riscuoti, daRiscuotere, avvia, htmlStrada, htmlSfida, carica, htmlAdmin, salvaAdmin, SCONTO };
+  return { serie, prezzo, inEvidenza, evento, riscuoti, daRiscuotere, avvia, testoFine, htmlSfida, carica, htmlAdmin, salvaAdmin, SCONTO };
 })();
 
 const BossGiorno = (() => {

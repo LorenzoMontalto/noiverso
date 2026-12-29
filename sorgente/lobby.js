@@ -27,7 +27,7 @@ const ICONE = {
   bossgiorno: '<path d="M5 11.500C5 7 8 4 12 4s7 3 7 7.500c0 2.500-1 4-2.500 5V19h-9v-2.500C6 15.500 5 14 5 11.500z"/><circle cx="9.200" cy="11.500" r="1.600"/><circle cx="14.800" cy="11.500" r="1.600"/><path d="M10.500 19v-2M13.500 19v-2"/>',
   enigma: '<path d="M4.500 8h4a2 2 0 1 1 3.600 0h4.400v4.200a2 2 0 1 1 0 3.600V20h-12z"/>',
   vivo: '<circle cx="12" cy="12" r="2"/><path d="M8 16a5.600 5.600 0 0 1 0-8M16 8a5.600 5.600 0 0 1 0 8M5.200 18.800a9.600 9.600 0 0 1 0-13.600M18.800 5.200a9.600 9.600 0 0 1 0 13.600"/>',
-  cambia: '<path d="M4 9h13l-3.500-3.500M20 15H7l3.500 3.500"/>', chiudi: '<path d="M6 6l12 12M18 6 6 18"/>', prec: '<path d="M15 5l-7 7 7 7"/>', succ: '<path d="M9 5l7 7-7 7"/>', admin: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>',
+  chiuso: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', cambia: '<path d="M4 9h13l-3.500-3.500M20 15H7l3.500 3.500"/>', chiudi: '<path d="M6 6l12 12M18 6 6 18"/>', prec: '<path d="M15 5l-7 7 7 7"/>', succ: '<path d="M9 5l7 7-7 7"/>', admin: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/>',
 };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONE[n] || ""}</svg>`;
 
@@ -40,7 +40,9 @@ const Ambienti = (() => {
   const pronte = {};
   // scarica un'immagine una volta sola e la tiene pronta
   const carica = n => pronte[n] || (pronte[n] = new Promise((ok, no) => { const u = url(n); if (!u) return no(new Error("manca " + n)); const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete pronte[n]; no(new Error("rete " + n)); }; i.src = u; }));
-  return { url, carica, ha: n => !!NOMI[n] };
+  // sugli schermi grandi e fitti la versione in 4K, se c'è
+  const meglio = n => NOMI[n + "-4k"] && innerWidth * (devicePixelRatio || 1) > 2000 ? n + "-4k" : n;
+  return { url, carica, meglio, ha: n => !!NOMI[n] };
 })();
 
 const Lobby = (() => {
@@ -63,7 +65,7 @@ const Lobby = (() => {
     const rar = rarCarta(id), inf = infoCarta(id), n = schiera().length;
     return `<section class="lb-eroe r-${haUltra(id) ? "ultra" : rar} ${verso ? (verso > 0 ? "da-destra" : "da-sinistra") : ""}" aria-label="La tua carta in vetrina">
       <div class="lb-raggio" aria-hidden="true"></div><div class="lb-scintille" aria-hidden="true">${Array.from({ length: 9 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div>
-      <div class="lb-carta" data-inclina>${htmlCarta(c, { click: true, piena: true })}</div>
+      <button class="lb-carta zc" data-carta="${id}" aria-label="${esc(c.nome)}: apri">${Zone.htmlCartaZ(id, { grande: 1, d: Zone.mieiDati(id), liv: livello(id), pot: Zone.mieiDati(id).p + Zone.mioBonus(id), rar, ultra: haUltra(id), olo: haOlo(id), st: Stili.aspetto(id) })}</button>
       <div class="lb-nome">${n > 1 ? `<button data-lobby="prec" aria-label="Carta precedente">${ico("prec")}</button>` : ""}<span><b>${esc(c.nome)}</b><small>${esc(SERIE[c.serie].nome)} · ${inf.lode ? "30 e lode" : "livello " + inf.liv}</small></span>${n > 1 ? `<button data-lobby="succ" aria-label="Carta successiva">${ico("succ")}</button>` : ""}</div>
     </section>`;
   }
@@ -107,15 +109,10 @@ const Lobby = (() => {
 
   // ---------- pannello di lato ----------
   const TITOLI = { fare: "Da fare", missioni: "Missioni", progressi: "Progressi", eventi: "Eventi", amici: "Amici online" };
-  function corpo(p) {
-    if (p === "fare") { const v = coseDaFare(); return `<div class="adesso-lista">${v.map(x => `<button type="button" class="adesso-voce" data-fx="spinta" data-azione="${x.az}"><span class="adesso-ico">${x.ico}</span><span>${esc(x.t)}</span><span class="adesso-freccia">›</span></button>`).join("") || `<p class="nota">Hai fatto tutto. Gioca una partita: vincendo arrivano monete e XP.</p>`}</div>`; }
-    if (p === "missioni") return Missioni.htmlStrada();
-    if (p === "progressi") return Progressi.htmlStrada() + `<div class="casa-piede"><button class="btn piccolo" data-fx="salto" data-azione="come-si-gioca">Come si gioca</button><button class="btn piccolo" data-fx="salto" data-azione="rifai-tutorial">Rifai il tutorial</button><button class="btn piccolo" data-azione="novita-rivedi">Le novità</button></div>`;
-    if (p === "eventi") return Torneo.htmlStrada() + Settimana.htmlStrada();
-    if (p === "amici") return Online.htmlStrada();
-    return "";
-  }
-  const htmlPannello = () => pannello ? `<div class="lb-velo" data-lobby="chiudi"></div><aside class="lb-pannello" role="dialog" aria-label="${TITOLI[pannello]}"><header><h2>${TITOLI[pannello]}</h2><button data-lobby="chiudi" aria-label="Chiudi">${ico("chiudi")}</button></header><div class="lb-corpo">${corpo(pannello)}</div></aside>` : "";
+  const SOTTO = { fare: "Quello che ti aspetta adesso", missioni: "Missioni e sfide del pass", progressi: "Quanto sei cresciuto", eventi: "Tornei e serie della settimana", amici: "Chi c'è e cosa sta giocando" };
+  const corpo = p => ({ fare: Pannelli.daFare, missioni: Pannelli.missioni, progressi: Pannelli.progressi, eventi: Pannelli.eventi, amici: Pannelli.amici })[p]();
+  function rifai() { const c = document.querySelector(".lb-corpo"); if (c && pannello) { c.innerHTML = corpo(pannello); c.scrollTop = 0; } }
+  const htmlPannello = () => pannello ? `<div class="lb-velo" data-lobby="chiudi"></div><aside class="lb-pannello" role="dialog" aria-label="${TITOLI[pannello]}"><header><h2>${TITOLI[pannello]}</h2><p>${SOTTO[pannello]}</p><button data-lobby="chiudi" aria-label="Chiudi">${ico("chiudi")}</button></header><div class="lb-corpo">${corpo(pannello)}</div></aside>` : "";
   function apri(p) { if (!TITOLI[p]) return; pannello = p; if (vista !== "strada") return vai("strada"); const el = document.querySelector("#lb-pannello"); if (el) { el.innerHTML = htmlPannello(); el.classList.add("entra"); setTimeout(() => el.classList.remove("entra"), 450); const b = el.querySelector("header button"); if (b) b.focus({ preventScroll: true }); } }
   function chiudi() { if (!pannello) return; pannello = ""; const el = document.querySelector("#lb-pannello"); if (el) el.innerHTML = ""; }
 
@@ -123,18 +120,25 @@ const Lobby = (() => {
 
   // ---------- lo sfondo: nitido nella home, sfocato e scuro nelle altre pagine ----------
   function sfondo() {
-    if (!fondale) { fondale = document.createElement("div"); fondale.id = "fondale"; fondale.setAttribute("aria-hidden", "true"); fondale.innerHTML = '<div class="fd-sfoc"></div><div class="fd-img"></div><div class="fd-luce"></div>'; document.body.prepend(fondale); if (Ambienti.ha("lobby-sfoc")) fondale.querySelector(".fd-sfoc").style.backgroundImage = `url(${Ambienti.url("lobby-sfoc")})`; }
+    if (!fondale) { fondale = document.createElement("div"); fondale.id = "fondale"; fondale.setAttribute("aria-hidden", "true"); fondale.innerHTML = '<div class="fd-sfoc"></div><div class="fd-img"></div><div class="fd-vivo"></div><div class="fd-luce"></div>'; document.body.prepend(fondale); if (Ambienti.ha("lobby-sfoc")) fondale.querySelector(".fd-sfoc").style.backgroundImage = `url(${Ambienti.url("lobby-sfoc")})`; }
     const qui = vista === "strada"; document.body.classList.toggle("in-lobby", qui); if (qui) allinea(); else pannello = "";
+  }
+  // le luci che corrono sull'immagine (sfondi.js): seguono la sua posizione, anche quando si sposta col mouse
+  let vivo = null; const dove = [0, 0, 1, 1];
+  function anima(im, P) {
+    const q = [P.asp > 1 ? .25 : .36, P.asp > 1 ? .625 : .595, P.x, P.y];
+    if (vivo) { vivo.o.q = q; vivo.metti(im); return; }
+    vivo = Sfondi.vivo(fondale.querySelector(".fd-vivo"), { modo: 0, img: im, q, mostra: () => vista === "strada" && document.body.classList.contains("in-lobby"), posto: () => { const mx = +fondale.style.getPropertyValue("--mx") || 0, my = +fondale.style.getPropertyValue("--my") || 0, [x, y, w, h] = dove; return [x - w * .01 - mx * 14, y - h * .01 - my * 8, w * 1.02, h * 1.02]; } });
   }
   function allinea() {
     if (!fondale || vista !== "strada") return; const W = innerWidth, H = innerHeight, f = W / H >= 1 ? "largo" : "alto", P = PEDANA[f];
-    if (f !== forma) { forma = f; Ambienti.carica("lobby-" + f).then(() => { if (forma === f) { fondale.querySelector(".fd-img").style.backgroundImage = `url(${Ambienti.url("lobby-" + f)})`; fondale.classList.add("pronto"); } }).catch(() => { forma = ""; }); }
+    if (f !== forma) { forma = f; const nm = Ambienti.meglio("lobby-" + f); Ambienti.carica(nm).then(im => { if (forma === f) { fondale.querySelector(".fd-img").style.backgroundImage = `url(${Ambienti.url(nm)})`; fondale.classList.add("pronto"); anima(im, P); } }).catch(() => { forma = ""; }); }
     // l'immagine copre lo schermo; la sposto in modo che la pedana cada dove c'è spazio per la carta
     const l = document.querySelector(".lobby"); if (!l) return; const q = l.getBoundingClientRect(), giu = l.querySelector(".lb-giu").getBoundingClientRect(), largo = getComputedStyle(l).getPropertyValue("--largo").trim() === "1";
     let iw = Math.max(W, H * P.asp), ih = iw / P.asp; const targa = l.querySelector(".lb-nome"), meta = Math.min(largo ? H * .8 : H, (largo ? H - 10 : giu.top - 8) - (targa ? targa.offsetHeight : 40) - 6); let y0 = meta - P.y * ih;
     if (y0 > 0) { const k = meta / (P.y * ih); iw *= k; ih *= k; y0 = meta - P.y * ih; } if (y0 + ih < H) { const k = (H - meta) / ((1 - P.y) * ih); iw *= k; ih *= k; y0 = meta - P.y * ih; }
-    const im = fondale.querySelector(".fd-img"); im.style.width = iw + "px"; im.style.height = ih + "px"; im.style.left = (W - iw) / 2 + "px"; im.style.top = y0 + "px";
-    const e = l.querySelector(".lb-eroe"); if (!e) return; const base = meta - q.top, r = P.r * iw, tetto = base - 6; let alt = Math.min(tetto - (largo ? 34 : 14), (largo ? .56 : .52) * H, (W - (largo ? 660 : 156)) * 1.4); alt = Math.max(150, alt);
+    const im = fondale.querySelector(".fd-img"); im.style.width = iw + "px"; im.style.height = ih + "px"; im.style.left = (W - iw) / 2 + "px"; im.style.top = y0 + "px"; Object.assign(dove, [(W - iw) / 2, y0, iw, ih]);
+    const e = l.querySelector(".lb-eroe"); if (!e) return; const base = meta - q.top, r = P.r * iw, tetto = base - 6; let alt = Math.min(tetto - (largo ? 34 : 14), (largo ? .56 : .52) * H, (W - (largo ? 660 : 184)) * 1.4); alt = Math.max(150, alt);
     e.style.setProperty("--y", base + "px"); e.style.setProperty("--h", alt + "px"); e.style.setProperty("--r", r + "px");
   }
   function dopo() { sfondo(); }
@@ -148,5 +152,5 @@ const Lobby = (() => {
   document.addEventListener("keydown", e => { if (!document.body.classList.contains("in-lobby") || !$("#modale").hidden) return; if (e.key === "Escape") chiudi(); else if (!pannello && e.key === "ArrowLeft") gira(-1); else if (!pannello && e.key === "ArrowRight") gira(1); });
   // trascinando la carta di lato si passa alla successiva
   let x0 = null; document.addEventListener("pointerdown", e => { x0 = e.target.closest(".lb-eroe") ? e.clientX : null; }); document.addEventListener("pointerup", e => { if (x0 === null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 45) gira(d < 0 ? 1 : -1); });
-  return { html, dopo, apri, chiudi, sfondo, allinea, ricorda, eroe, get pannello() { return pannello; } };
+  return { html, dopo, apri, chiudi, rifai, sfondo, allinea, ricorda, eroe, get pannello() { return pannello; } };
 })();

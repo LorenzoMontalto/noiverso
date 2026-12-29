@@ -170,40 +170,6 @@ const Missioni = (() => {
   }
   const nomeAccesso = p => p.serieCaso ? "Bustina di una serie" : testoPremio(p);
 
-  // ---------- grafica (nella Strada) ----------
-  function htmlRiga(m, i, sett) {
-    const pct = Math.round(m.prog / m.n * 100), finita = m.prog >= m.n;
-    return `<li class="missione ${finita ? "finita" : ""} ${m.riscossa ? "riscossa" : ""}">
-      <div class="missione-testo"><b>${esc(testo(m, sett))}</b><small>${esc(testoPremio(premio(m, sett)))} · +${sett ? XP_SETT : XP_GIORNO} XP</small></div>
-      <div class="missione-barra"><i style="--p:${pct}%"></i><span>${m.n >= 1000 ? `${m.prog.toLocaleString("it-IT")}/${m.n.toLocaleString("it-IT")}` : `${m.prog}/${m.n}`}</span></div>
-      ${m.riscossa ? `<span class="missione-fatta">✓</span>` : finita ? `<button class="btn oro piccolo" data-fx="coriandoli" data-missione="${sett ? "s" : "g"}:${i}">Riscuoti</button>` : `<span class="missione-vuota"></span>`}
-    </li>`;
-  }
-  function htmlStrada() {
-    if (S.admin) return "";
-    const M = aggiorna(), a = accesso();
-    const fineGiorno = (() => { const d = new Date(); d.setHours(24, 0, 0, 0); const h = Math.max(0, Math.round((d - new Date()) / 36e5)); return h <= 1 ? "meno di un'ora" : `${h} ore`; })();
-    return `
-    <section class="oggi">
-      <div class="titolo-riga"><h2>Oggi</h2><p class="nota">Le missioni cambiano tra ${fineGiorno}.</p></div>
-      <div class="accessi ${a.pronto ? "pronto" : ""}">
-        <div class="accessi-testa"><b>Premio di accesso</b><span class="nota">${a.pronto ? (a.persa ? "Hai saltato un giorno: si riparte dal primo." : `Giorno ${a.giorno} di 7`) : "Torna domani per il prossimo."}</span></div>
-        ${htmlCalendario(a)}
-        ${a.pronto ? `<button class="btn oro" data-fx="coriandoli" data-azione="riscuoti-accesso">Riscuoti il giorno ${a.giorno}</button>` : ""}
-      </div>
-      <div class="missioni-griglia">
-        <div class="missioni-box">
-          <h3>Missioni del giorno</h3>
-          <ol class="missioni">${M.lista.map((m, i) => htmlRiga(m, i, false)).join("")}</ol>
-          <div class="missione-bonus ${M.bonus ? "riscossa" : ""}"><span>Completa tutte e 3: <b>${esc(testoPremio(BONUS))}</b></span>${bonusPronto(M) ? `<button class="btn oro piccolo" data-fx="coriandoli" data-missione="bonus">Riscuoti</button>` : M.bonus ? `<span class="missione-fatta">✓</span>` : ""}</div>
-        </div>
-        <details class="missioni-box sett" ${M.sett.some(m => m.prog >= m.n && !m.riscossa) ? "open" : ""}>
-          <summary><h3>Missioni della settimana</h3><span class="nota">${M.sett.filter(m => m.prog >= m.n).length} di ${M.sett.length} fatte</span></summary>
-          <ol class="missioni">${M.sett.map((m, i) => htmlRiga(m, i, true)).join("")}</ol>
-        </details>
-      </div>
-    </section>`;
-  }
-
-  return { evento, riscuoti, riscuotiAccesso, finestraAccesso, htmlStrada, pronte, aggiorna, accesso, settimana };
+  // la grafica sta in pannelli.js
+  return { evento, riscuoti, riscuotiAccesso, finestraAccesso, testo, premio, BONUS, bonusPronto, ACCESSI, nomeAccesso, XP_SETT, XP_GIORNO, pronte, aggiorna, accesso, settimana };
 })();

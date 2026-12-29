@@ -87,6 +87,37 @@ const Cosmetici = (() => {
     "rt-drago":          { tipo: "retro", nome: "Dorso Drago", prezzo: 1400 },
     "rt-colosseo":       { tipo: "retro", nome: "Dorso Colosseo", prezzo: 1700 },
     "rt-oro":            { tipo: "retro", nome: "Dorso Oro puro", prezzo: 2500 },
+    // 30 dic 2026: pezzi di lusso (animati): si comprano solo nella settimana in cui sono in vetrina (arredi.js)
+    "rt-lx-nero":        { tipo: "retro", nome: "Dorso Buco nero", prezzo: 25000, lusso: true, desc: "La luce gli gira intorno e non esce più." },
+    "rt-lx-ologramma":   { tipo: "retro", nome: "Dorso Ologramma", prezzo: 30000, lusso: true, desc: "Cambia colore di continuo, come un ologramma vero." },
+    "rt-lx-abisso":      { tipo: "retro", nome: "Dorso Abisso", prezzo: 35000, lusso: true, desc: "Le onde si muovono una sopra l'altra." },
+    "rt-lx-ingranaggi":  { tipo: "retro", nome: "Dorso Ingranaggi d'oro", prezzo: 40000, lusso: true, desc: "Un orologio aperto, con le ruote che girano." },
+    "rt-lx-fenice":      { tipo: "retro", nome: "Dorso Fenice", prezzo: 45000, lusso: true, desc: "Le fiamme salgono e non si spengono." },
+    "rt-lx-supernova":   { tipo: "retro", nome: "Dorso Supernova", prezzo: 60000, lusso: true, desc: "Una stella che esplode senza finire mai." },
+    "cc-lx-plasma":      { tipo: "carta", nome: "Cornice carta Plasma", prezzo: 30000, lusso: true, desc: "Cornice: la luce viola e azzurra gira tutto intorno." },
+    "cc-lx-vuoto":       { tipo: "carta", nome: "Cornice carta del Vuoto", prezzo: 35000, lusso: true, desc: "Cornice: nera come lo spazio, con un filo bianco che corre." },
+    "cc-lx-fenice":      { tipo: "carta", nome: "Cornice carta Fenice", prezzo: 45000, lusso: true, desc: "Cornice: ali di fuoco ai lati e fiamme vive." },
+    "cc-lx-imperiale":   { tipo: "carta", nome: "Cornice carta Imperiale", prezzo: 60000, lusso: true, desc: "Cornice: oro pieno, corona, ali e diamanti." },
+    // tavoli di battaglia
+    "tv-smeraldo":       { tipo: "tavolo", nome: "Tavolo Smeraldo", prezzo: 5000, desc: "Neon verde gemma" },
+    "tv-sakura":         { tipo: "tavolo", nome: "Tavolo Sakura", prezzo: 6000, desc: "Neon rosa e petali che cadono" },
+    "tv-ghiaccio":       { tipo: "tavolo", nome: "Tavolo Ghiaccio", prezzo: 7000, desc: "Neon bianchi e neve" },
+    "tv-matrice":        { tipo: "tavolo", nome: "Tavolo Matrice", prezzo: 8000, desc: "Codice verde che piove" },
+    "tv-tempesta":       { tipo: "tavolo", nome: "Tavolo Tempesta", prezzo: 9000, desc: "Pioggia e fulmini" },
+    "tv-abisso":         { tipo: "tavolo", nome: "Tavolo Abisso", prezzo: 10000, desc: "In fondo al mare, con le bolle" },
+    "tv-lava":           { tipo: "tavolo", nome: "Tavolo Lava", prezzo: 12000, desc: "Crepe di lava e braci" },
+    "tv-cosmo":          { tipo: "tavolo", nome: "Tavolo Cosmo", prezzo: 13500, desc: "Nebulose e stelle" },
+    "tv-reale":          { tipo: "tavolo", nome: "Tavolo Reale", prezzo: 15000, desc: "Neon d'oro e polvere d'oro" },
+    // animazioni di vittoria
+    "vt-coriandoli":     { tipo: "vittoria", nome: "Vittoria Coriandoli", prezzo: 3000, desc: "Due cannoni dai lati" },
+    "vt-petali":         { tipo: "vittoria", nome: "Vittoria Petali", prezzo: 3500, desc: "Il vento dei ciliegi" },
+    "vt-oro":            { tipo: "vittoria", nome: "Vittoria Pioggia d'oro", prezzo: 4000, desc: "Monete dappertutto" },
+    "vt-fuochi":         { tipo: "vittoria", nome: "Vittoria Fuochi d'artificio", prezzo: 5000, desc: "Razzi e botti" },
+    "vt-disco":          { tipo: "vittoria", nome: "Vittoria Discoteca", prezzo: 5500, desc: "Palla a specchi e fari" },
+    "vt-tempesta":       { tipo: "vittoria", nome: "Vittoria Tempesta", prezzo: 6000, desc: "Fulmini sul campo" },
+    "vt-cosmo":          { tipo: "vittoria", nome: "Vittoria Supernova", prezzo: 7000, desc: "Un viaggio tra le stelle" },
+    "vt-fenice":         { tipo: "vittoria", nome: "Vittoria Fenice", prezzo: 7500, desc: "Vola e lascia il fuoco" },
+    "vt-trionfo":        { tipo: "vittoria", nome: "Vittoria Trionfo", prezzo: 8000, desc: "La tua carta più forte che esulta" },
     "rt-scintilla":      { tipo: "retro", nome: "Dorso Scintilla", da: "Livello giocatore 10" },
     "rt-vortice":        { tipo: "retro", nome: "Dorso Vortice", da: "Livello giocatore 25" },
     "rt-tempesta":       { tipo: "retro", nome: "Dorso Tempesta", da: "Livello giocatore 45" },
@@ -131,29 +162,29 @@ const Cosmetici = (() => {
     if (!S.carte[cartaId]) return "";
     const attuale = corniceCarta(cartaId), maestro = valida(cartaId, MAESTRO), firme = Object.keys(Stili.FIRMA).filter(k => valida(cartaId, k));
     const mie = Object.keys(CAT).filter(id => CAT[id].tipo === "carta" && valida(cartaId, id)), b = (k, n) => `<button class="st-b" data-cc-usa="${cartaId}:${k}" aria-pressed="${attuale === k}">${n}</button>`;
-    return `<div class="st-fila"><b>Cornice</b><div>${b("", "Nessuna")}${firme.map(k => b(k, Stili.FIRMA[k])).join("")}${maestro ? b(MAESTRO, "★ Maestro") : ""}${mie.map(id => b(id, esc(NOMI_CARTA[id]))).join("")}</div>
+    return `<div class="st-fila"><b>Cornice</b><div>${b("", "Senza")}${firme.map(k => b(k, Stili.FIRMA[k])).join("")}${maestro ? b(MAESTRO, "★ Maestro") : ""}${mie.map(id => b(id, esc(NOMI_CARTA[id]))).join("")}</div>
       ${mie.length ? "" : `<p class="nota piccola">Le altre cornici si comprano nel negozio (Stile) o si prendono salendo di livello, e vanno su qualsiasi carta. Quella del Maestro arriva con 5 stelle di maestria.</p>`}</div>`;
   }
   // ---- negozio: tutte le cornici delle carte (e gli altri cosmetici in vendita), sempre lì ----
   function compra(id, el) {
-    const x = CAT[id]; if (!attivoExtra() || !x || !x.prezzo || ha(id) || S.monete < x.prezzo) return;
+    const x = CAT[id]; if (!attivoExtra() || !x || !x.prezzo || ha(id) || S.monete < x.prezzo || (x.lusso && !Arredi.settimana().includes(id))) return;
     S.monete -= x.prezzo; sblocca(id, false); salva(); aggiornaTesta(); Archivio.pubblicaClassifica(); disegna();
     if (el) { const [px, py] = FX.centro(el); FX.esplosione(px, py, { n: 40, forma: "moneta", colori: ["#f2c14e", "#fff3c4"], velocita: 7, dimensione: 6 }); }
     if (x.tipo === "retro") Zone.mettiRetro(id);
-    mostraAvviso(x.tipo === "carta" ? `Comprata: ${x.nome}! La metti dal dettaglio di ogni carta.` : x.tipo === "retro" ? `Comprato: ${x.nome}! È già sul mazzo in uso.` : `Comprato: ${x.nome}! Lo metti dal tuo profilo.`);
+    mostraAvviso(x.tipo === "carta" ? `Comprata: ${x.nome}! La metti dal dettaglio di ogni carta.` : x.tipo === "retro" ? `Comprato: ${x.nome}! È già sul mazzo in uso.` : x.tipo === "tavolo" || x.tipo === "vittoria" ? `Comprato: ${x.nome}! È già in uso.` : `Comprato: ${x.nome}! Lo metti dal tuo profilo.`);
   }
   // tutti i retri: in uso, tuoi, in vendita, da sbloccare. Si usa nel negozio e nel foglio dei Mazzi
   function htmlRetri() {
     const uso = Stili.mioRetro(), CR = id => CAT[id] || { nome: "Dorso Noiverso" }, mio = id => id === "rt-noi" || ha(id) || S.admin, ord = id => mio(id) ? 0 : CR(id).prezzo ? 1 : 2;
-    return `<div class="rt-griglia-lista">${Object.keys(Stili.RETRI).sort((a, b) => ord(a) - ord(b) || (CR(a).prezzo || 0) - (CR(b).prezzo || 0)).map(id => `<div class="rt-voce${id === uso ? " usa" : ""}${mio(id) ? "" : " no"}">${Stili.htmlRetro(id)}<b>${esc(CR(id).nome.replace("Dorso ", ""))}</b>${id === uso ? `<em>In uso</em>` : mio(id) ? `<button class="btn piccolo" data-retro="${id}">Usa</button>` : CR(id).prezzo ? `<button class="btn piccolo oro" data-fx="monete" data-retro="${id}" ${S.monete >= CR(id).prezzo ? "" : "disabled"}>${CR(id).prezzo} <i class="moneta-ico"></i></button>` : `<small>🔒 ${esc(CR(id).da)}</small>`}</div>`).join("")}</div>`;
+    return `<div class="rt-griglia-lista">${Object.keys(Stili.RETRI).filter(id => !CR(id).lusso || mio(id)).sort((a, b) => ord(a) - ord(b) || (CR(a).prezzo || 0) - (CR(b).prezzo || 0)).map(id => `<div class="rt-voce${id === uso ? " usa" : ""}${mio(id) ? "" : " no"}">${Stili.htmlRetro(id)}<b>${esc(CR(id).nome.replace("Dorso ", ""))}</b>${id === uso ? `<em>In uso</em>` : mio(id) ? `<button class="btn piccolo" data-retro="${id}">Usa</button>` : CR(id).prezzo ? `<button class="btn piccolo oro" data-fx="monete" data-retro="${id}" ${S.monete >= CR(id).prezzo ? "" : "disabled"}>${CR(id).prezzo} <i class="moneta-ico"></i></button>` : `<small>🔒 ${esc(CR(id).da)}</small>`}</div>`).join("")}</div>`;
   }
   addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-retro]"); if (!t || t.disabled) return; const id = t.dataset.retro; if (id !== "rt-noi" && !ha(id) && !S.admin) compra(id, t); else Zone.mettiRetro(id); Zone.aggiornaRetri(); });
   function htmlNegozio() {
     if (!attivoExtra()) return "";
     const sq = squadraAttiva().carte.filter(Boolean), prova = PER_ID[sq[0]] || possedute()[0] || CARTE[0];
-    const carte = Object.keys(CAT).filter(id => CAT[id].tipo === "carta"), inVendita = carte.filter(id => CAT[id].prezzo).sort((a, b) => CAT[a].prezzo - CAT[b].prezzo), altre = carte.filter(id => !CAT[id].prezzo);
+    const carte = Object.keys(CAT).filter(id => CAT[id].tipo === "carta" && !CAT[id].lusso), inVendita = carte.filter(id => CAT[id].prezzo).sort((a, b) => CAT[a].prezzo - CAT[b].prezzo), altre = carte.filter(id => !CAT[id].prezzo);
     const bottone = id => ha(id) ? `<span class="cc-tua">✓ Già tua</span>` : `<button class="btn primario" data-fx="monete" data-cosm-compra="${id}" ${S.monete >= CAT[id].prezzo ? "" : "disabled"}>${CAT[id].prezzo} <i class="moneta-ico"></i></button>`;
-    const profilo = Object.keys(CAT).filter(id => CAT[id].prezzo && !["carta", "retro"].includes(CAT[id].tipo));
+    const profilo = Object.keys(CAT).filter(id => CAT[id].prezzo && TIPI[CAT[id].tipo]);
     const zc = (cc) => `<div class="zc cc-prova">${Zone.htmlCartaZ(prova.id, { subito: 1, st: { c: cc } })}</div>`;
     const anteprima = id => CAT[id].tipo === "cornice" ? avatar(S.profilo.avatar, id, "grande") : CAT[id].tipo === "nome" ? `<b class="cosm-prova-nome ${classeNome(id)}">${esc(S.profilo.nome || "Nome")}</b>` : `<i class="cosm-prova-sfondo ${classeSfondo(id)}"></i>`;
     return `<div class="titolo-riga piccola"><h3>Dorsi delle carte</h3><p class="nota">Il disegno dietro le carte coperte: lo vede anche l'avversario. «Usa» lo mette sul mazzo in uso; per gli altri apri il mazzo in Carte › Mazzi.</p></div>${htmlRetri()}
@@ -451,15 +482,7 @@ const Gradi = (() => {
     S.gradi = Object.assign({}, S.gradi, { premi: S.gradi.premi.slice() }); salva(); aggiornaTesta(); disegna();
     mostraAvviso(`Premio di fine stagione · ${parti.join(" · ")}`);
   }
-  function htmlClassifica() {
-    if (!attivoExtra()) return "";
-    const p = mieiPunti(), i = indice(p), G = GRADI[i], dopo = GRADI[i + 1], r = daRiscuotere();
-    return `<div class="gradi-box"><div class="gr-ico">${G.ico}</div><div><b>Il tuo grado: ${G.nome}</b>
-      <span class="nota">${p} punti in questa stagione${dopo ? ` · ${dopo.ico} ${dopo.nome} a ${dopo.da} punti` : " · grado massimo!"} · massimo raggiunto: ${GRADI[(S.gradi && S.gradi.max) || 0].nome}</span>
-      <span class="nota">Premio di fine stagione per il grado più alto: ${GRADI.filter(g => g.premio).map(g => `${g.ico} ${testoPremio(g.premio)}${g.cosm ? " + cornice" : ""}`).join(" · ")}</span></div>
-      ${r.length ? `<button class="btn oro" data-fx="coriandoli" data-azione="gradi-riscuoti">Riscuoti il premio della stagione</button>` : ""}</div>`;
-  }
-  return { GRADI, indice, nome, mieiPunti, controlla, riscuoti, daRiscuotere, htmlClassifica };
+  return { GRADI, indice, nome, mieiPunti, controlla, riscuoti, daRiscuotere };
 })();
 
 // ---------------- Arena ----------------
@@ -573,7 +596,7 @@ const Offerte = (() => {
     const salgono = possedute().filter(c => infoCarta(c.id).liv < LIVELLO_MAX);
     const pot = sorteggia(salgono.filter(c => squadreDi(c.id).length).length ? salgono.filter(c => squadreDi(c.id).length) : salgono, seme + ":pot");
     if (pot) out.push({ k: "pot", id: pot.id, prezzo: PREZZO_POT, titolo: `${POT} potenziatori per ${pot.nome}`, desc: "Per farla salire di livello prima." });
-    const cosm = sorteggia(Object.keys(Cosmetici.CAT).filter(id => Cosmetici.CAT[id].prezzo && !Cosmetici.ha(id)), seme + ":cosm");
+    const cosm = sorteggia(Object.keys(Cosmetici.CAT).filter(id => Cosmetici.CAT[id].prezzo && !Cosmetici.CAT[id].lusso && !["tavolo", "vittoria"].includes(Cosmetici.CAT[id].tipo) && !Cosmetici.ha(id)), seme + ":cosm");
     if (cosm) out.push({ k: "cosm", id: cosm, prezzo: Cosmetici.CAT[cosm].prezzo, titolo: Cosmetici.CAT[cosm].nome, desc: "Cosmetico: non cambia la forza." });
     return out;
   }
@@ -644,22 +667,18 @@ const Progressi = (() => {
   }
   // il pallino di Home conta anche le missioni (sono in home); l'Arena conta nel pallino di Gioca
   const totale = () => attivoExtra() ? voci().filter(v => !v.gioca).reduce((n, v) => n + (v.pronti || 0), 0) : 0;
-  function htmlStrada() {
-    if (!attivoExtra()) return "";
-    return `<section class="progressi-hub"><div class="titolo-riga piccola"><h2>I tuoi progressi</h2></div>
-      <div class="ph-griglia">${voci().filter(v => !v.fuori).map(v => `<button class="ph-voce ${v.pronti ? "pronta" : ""}" data-azione="${v.azione}">
-        ${v.pronti ? `<span class="ph-punto">${v.pronti}</span>` : ""}
-        <span class="ph-ico">${v.ico}</span><span class="ph-nome">${esc(v.nome)}</span><b>${esc(v.valore)}</b>
-        ${v.barra !== undefined ? `<span class="ph-barra"><i style="--p:${Math.max(0, Math.min(100, Math.round(v.barra)))}%"></i></span>` : ""}
-        <small>${esc(v.sotto)}</small></button>`).join("")}</div></section>`;
-  }
-  return { totale, htmlStrada };
+  return { totale, voci };
 })();
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-stile";
+  const VERSIONE = "2026-12-arredi";
   const NUOVE = [
+    { ico: "🎲", titolo: "Gli stili sono a sorpresa", testo: "Quando fai salire lo stile di una leggendaria non sai cosa esce: finiture, effetti e cornici, anche in colori diversi. Servono sempre i potenziatori." },
+    { ico: "✪", titolo: "Potenziatori con le monete", testo: "Nel Negozio, scheda Offerte, compri i potenziatori universali: valgono per qualsiasi carta." },
+    { ico: "🏟", titolo: "Tavoli e animazioni di vittoria", testo: "Nel Negozio, scheda Battaglia: scegli i neon della tua metà del campo e lo spettacolo quando vinci. Li vede anche il tuo avversario. I graffiti non ci sono più: chi ne aveva ha riavuto le monete." },
+    { ico: "💎", titolo: "Pezzi di lusso", testo: "Dorsi e cornici animati, tre diversi ogni settimana, nelle Offerte del Negozio." },
+    { ico: "🌆", titolo: "Tutto più bello", testo: "Sfondi in alta definizione che si muovono, pass e pannelli della home rifatti. Le sfide del pass adesso stanno in Missioni." },
     { ico: "💥", titolo: "Tornano le mosse finali", testo: "Ogni carta entra in campo con la sua vecchia mossa finale: il fulmine di Zeu Tiz, l'onda di Gokiele e tutte le altre. Se preferisci partite più rapide le spegni dal profilo, alla voce Mosse all'entrata." },
     { ico: "🌟", titolo: "Lo stile delle leggendarie", testo: "Una carta al livello 30 e leggendaria continua a salire, da stile 1 a 10. Sblocchi finiture, effetti e cornici che ha solo lei, e li combini come vuoi. Li trovi toccando la carta, scheda Stile." },
     { ico: "🂠", titolo: "Dorsi e icone dei mazzi", testo: "Ogni mazzo ha la sua icona e il suo dorso, quello che si vede quando le carte sono coperte. I dorsi si comprano nel negozio o si sbloccano con i livelli e i traguardi. Mai nelle bustine." },

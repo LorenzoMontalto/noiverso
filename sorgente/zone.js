@@ -53,7 +53,7 @@ const Zone = (() => {
   const gemma = (k, v, cl = "") => `<b class="zc-${k}${cl}"><i data-n="${v}"${String(v).length > 1 ? ' class="due"' : ""}>${v}</i></b>`, cifra = (i, v) => { i.textContent = i.dataset.n = v; i.className = String(v).length > 1 ? "due" : ""; };
   function htmlCartaZ(id, o = {}) {
     const c = PER_ID[id], d = o.d || dati()[id], rar = o.ultra ? "ultra" : o.rar || c.rarita, u = o.grande ? imgCarta(id) : imgMini(id), p = o.pot ?? d.p, st = o.st || {};
-    return `<i class="zc-bordo b-${rar}${gradi(o.liv || 0)}"></i>${st.e ? `<i class="zc-eff eff-${st.e}"></i>` : ""}<span class="zc-arte${st.f ? " fin-" + st.f : ""}"><img src="${u}" alt="" draggable="false"${o.grande || o.subito ? "" : ' loading="lazy"'}></span><i class="zc-lux${o.olo ? " olo" : ""}"></i>${st.c ? Cosmetici.htmlTelaio(st.c, id) : ""}${gemma("c", o.costo ?? d.c)}${gemma("p", p, p > d.p ? " piu" : p < d.p ? " men" : "")}${o.ultra ? `<span class="zc-lato ul" data-t="ULTRA">ULTRA</span>` : ""}${o.olo ? `<span class="zc-lato ol" data-t="OLOGRAFICA">OLOGRAFICA</span>` : ""}${d.v ? `<i class="zc-var" title="Variante ${VARIANTI[d.v].nome}">${VARIANTI[d.v].nome}</i>` : ""}`;
+    return `<i class="zc-bordo b-${rar}${gradi(o.liv || 0)}"></i>${st.e ? `<i class="zc-eff ${Stili.classeEff(st.e)}"></i>` : ""}<span class="zc-arte${st.f ? " " + Stili.classeFin(st.f) : ""}"><img src="${u}" alt="" draggable="false"${o.grande || o.subito ? "" : ' loading="lazy"'}></span><i class="zc-lux${o.olo ? " olo" : ""}"></i>${st.c ? Cosmetici.htmlTelaio(st.c, id) : ""}${gemma("c", o.costo ?? d.c)}${gemma("p", p, p > d.p ? " piu" : p < d.p ? " men" : "")}${o.ultra ? `<span class="zc-lato ul" data-t="ULTRA">ULTRA</span>` : ""}${o.olo ? `<span class="zc-lato ol" data-t="OLOGRAFICA">OLOGRAFICA</span>` : ""}${d.v ? `<i class="zc-var" title="Variante ${VARIANTI[d.v].nome}">${VARIANTI[d.v].nome}</i>` : ""}`;
   }
 
   // ---------- salvataggio ----------
@@ -244,7 +244,7 @@ const Zone = (() => {
   const PEDINA_NOME = "Pedina";
   // o = { L: la modalità (livelloAttuale), mio, ne: mazzi da 12, bonus: [mio, suo], ia, regole, campi, seme, ordine, sotto, volto, posta, caso, vivo }
   function parti(o) {
-    if (P) return; if (!o.retro) o.retro = [Stili.mioRetro(), Stili.retroDi(o.nome)]; const s0 = stato(), seme = o.seme ?? Math.floor(Math.random() * 2 ** 31), s = Z.crea({ dati: dati(), mazzi: [o.mio, o.ne], seme, bonus: o.bonus, campi: o.campi, regole: o.regole, ordine: o.ordine, varianti: o.varianti || null });
+    if (P) return; if (!o.retro) o.retro = [Stili.mioRetro(), Stili.retroDi(o.nome)]; if (!o.arredi) o.arredi = [Arredi.mio(), Arredi.pulisci()]; const s0 = stato(), seme = o.seme ?? Math.floor(Math.random() * 2 ** 31), s = Z.crea({ dati: dati(), mazzi: [o.mio, o.ne], seme, bonus: o.bonus, campi: o.campi, regole: o.regole, ordine: o.ordine, varianti: o.varianti || null });
     P = { s, o, L: o.L, ia: o.ia || 0, vivo: o.vivo || null, conPosta: !!o.posta, caso: o.caso || Math.random, nome: o.nome, sotto: o.sotto || NOMI_IA[o.ia || 0], volto: o.volto || o.ne.slice().sort((a, b) => dati()[b].c - dati()[a].c)[0], mioVolto: o.mio[0], messe: [], el: new Map(), chi: new Map(), sel: null, fase: "attesa", posta: 1, rilanciato: [false, false], fretta: false, chiusa: false, prima: !s0.v && !s0.s && !o.vivo, info: "", mazzo: [...s.lati[0].mazzo, ...s.lati[0].mano].sort((a, b) => a.c - b.c || a.p - b.p).map(c => c.u), morte: [], scartate: [], viste: [], trk: "", seme, storico: [], pid: o.spetta ? o.spetta.pid : Math.random().toString(36).slice(2, 10), spetta: o.spetta || null, arrivi: {}, sveglia: null };
     if (P.spetta) recupera(o.spetta.storico);
     indicizza(); monta(); Online.annuncia(); turno();
@@ -254,7 +254,7 @@ const Zone = (() => {
   const soloMosse = l => (Array.isArray(l) ? l : []).slice(0, 12).filter(m => m && Number.isInteger(m.u) && [0, 1, 2].includes(m.z)).map(m => m.sposta ? { u: m.u, z: m.z, sposta: true } : { u: m.u, z: m.z });
   function istantanea() {
     if (!P || P.spetta) return null; const o = P.o, R = o.regole && o.regole.map(x => ({ en: x.en, da: x.da, mano: x.mano }));
-    return { v: VERSIONE, pid: P.pid, mio: o.mio, ne: o.ne, seme: P.seme, bonus: o.bonus, campi: o.campi, regole: R, ordine: o.ordine, varianti: o.varianti || null, livelli: o.livelli || null, aspetto: o.aspetto || null, retro: o.retro || null, nomeNe: P.nome, sotto: P.sotto, volto: P.volto, avatarNe: P.vivo ? String(P.vivo.avatar || "") : "", sottoIo: sottoIo(), vivo: !!P.vivo, conPosta: P.conPosta, posta: P.posta, storico: P.storico, messe: P.vivo ? [] : P.messe, fine: P.esito || null };
+    return { v: VERSIONE, pid: P.pid, mio: o.mio, ne: o.ne, seme: P.seme, bonus: o.bonus, campi: o.campi, regole: R, ordine: o.ordine, varianti: o.varianti || null, livelli: o.livelli || null, aspetto: o.aspetto || null, retro: o.retro || null, arredi: o.arredi || null, nomeNe: P.nome, sotto: P.sotto, volto: P.volto, avatarNe: P.vivo ? String(P.vivo.avatar || "") : "", sottoIo: sottoIo(), vivo: !!P.vivo, conPosta: P.conPosta, posta: P.posta, storico: P.storico, messe: P.vivo ? [] : P.messe, fine: P.esito || null };
   }
   // i turni già giocati passano senza animazioni
   function recupera(st) { for (const m of st || []) { const s = P.s; Z.inizioTurno(s); const mo = m.map(soloMosse), E = Z.racconta(s, () => Z.risolvi(s, mo)); indicizza(); for (const e of E) if (e.e === "muore") { const c = P.chi.get(e.u); if (c && c.id && !c.ped) P.morte.push({ u: e.u, l: e.l }); } P.storico.push(mo); } }
@@ -289,7 +289,7 @@ const Zone = (() => {
   function iniziativa(primo) { $t(".zb-chi", P.d).forEach((e, i) => { const si = i === primo; if (si && !e.classList.contains("tocca-lui") && P.s.turno > 1) FX.riavvia(e, "acceso"); e.classList.toggle("tocca-lui", si); e.setAttribute("aria-label", `${i ? P.nome : io2("Tu")}: ${si ? "gira le carte per primo" : "gira le carte per secondo"}`); }); }
   function monta() {
     const d = document.createElement("div"); d.id = "zb"; d.className = "zb"; const s = P.s;
-    d.innerHTML = `<div class="zb-sfondo"><img alt="" draggable="false"><div class="zb-luci"></div><canvas class="zb-polvere"></canvas></div>
+    d.innerHTML = `<div class="zb-sfondo"><img alt="" draggable="false"><div class="zb-vivo"></div><div class="zb-luci"></div><canvas class="zb-polvere"></canvas></div>
       ${s.zone.map((z, i) => `<div class="zb-zona chiusa" data-z="${i}"><div class="zb-luce ne"></div><div class="zb-luce mio"></div><div class="zb-posti">${"<i></i>".repeat(4)}</div></div>`).join("")}
       ${s.zone.map((z, i) => `<div class="zb-placca chiusa" data-z="${i}"><i class="zb-pb"></i><div class="zb-pi"><div class="zb-foto"></div><span class="zb-nome">?</span><span class="zb-regola">Si apre al turno ${i + 1}</span></div><b class="zb-tot ne"><i>0</i></b><b class="zb-tot mio"><i>0</i></b></div>`).join("")}
       <div class="zb-carte"></div>
@@ -306,7 +306,7 @@ const Zone = (() => {
     if (innerWidth >= 1100 && innerHeight >= 500) P.trk = stato().trk || ""; addEventListener("resize", misura); misura(); polvere(); preparaFinali(P);
     try { Suoni.entra(); } catch (e) {}
   }
-  function smonta(zitto) { if (!P) return; if (!P.spetta && !P.esito) Online.dice({ pid: P.pid, fine: { v: 1, come: "via" } }); Vista.chiudi(true); { const q = $q("#zq"); if (q) q.remove(); } P.chiusa = true; removeEventListener("resize", misura); if (P.palco) P.palco.distruggi(); P.d.remove(); document.body.classList.remove("in-battaglia", "in-zone"); P = null; Online.annuncia(); if (!zitto) disegna(); }
+  function smonta(zitto) { if (!P) return; if (!P.spetta && !P.esito) Online.dice({ pid: P.pid, fine: { v: 1, come: "via" } }); Vista.chiudi(true); { const q = $q("#zq"); if (q) q.remove(); } P.chiusa = true; removeEventListener("resize", misura); if (P.palco) P.palco.distruggi(); if (P.vivoS) P.vivoS.ferma(); Arredi.basta(); P.d.remove(); document.body.classList.remove("in-battaglia", "in-zone"); P = null; Online.annuncia(); if (!zitto) disegna(); }
 
   // ---------- misure: tutto il tavolo si calcola dallo spazio che c'è, così sta su ogni schermo senza scorrere ----------
   function misura() {
@@ -373,9 +373,13 @@ const Zone = (() => {
   const quadro = id => Ambienti.ha("zona-" + id) ? Ambienti.url("zona-" + id) : Ambienti.url(Z.CAMPI_Z[id].img + "-largo");
   // lo sfondo è un disegno con tre corsie: lo ingrandisco e lo sposto finché le corsie stanno sotto le tre zone
   function sfondo() {
-    const M = P.M, alto = M.W / P.d.clientHeight < .8, F = alto ? { n: "nexus-alto", a: .45, sx: .3155, y: .4225 } : { n: "nexus-largo", a: 1.78, sx: .2656, y: .397 }, im = $q(".zb-sfondo img", P.d), H = P.d.clientHeight; if (!Ambienti.ha(F.n)) return;
-    if (P.fondo !== F.n) { P.fondo = F.n; im.classList.remove("su"); im.onload = () => im.classList.add("su"); im.src = Ambienti.url(F.n); }
-    const w = Math.max((M.cw + M.sp) / F.sx, Math.max(M.cx, M.W - M.cx) * 2.04, M.yc / F.y * F.a, (H - M.yc) / (1 - F.y) * F.a), h = w / F.a; Object.assign(im.style, { width: w + "px", height: h + "px", left: M.cx - w / 2 + "px", top: M.yc - F.y * h + "px" });
+    const M = P.M, alto = M.W / P.d.clientHeight < .8, F = alto ? { n: "nexus-alto", a: .45, sx: .3155, y: .4225 } : { n: Ambienti.meglio("nexus-largo"), a: 1.78, sx: .2656, y: .397 }, im = $q(".zb-sfondo img", P.d), H = P.d.clientHeight; if (!Ambienti.ha(F.n)) return;
+    if (P.fondo !== F.n) {
+      P.fondo = F.n; im.classList.remove("su"); const io = P, A = Arredi.lato(io.o.arredi, 0), B = Arredi.lato(io.o.arredi, 1);
+      im.onload = () => { if (P !== io) return; im.classList.add("su"); const q = [alto ? .06 : .13, 0, 0, 0]; if (io.vivoS) { Object.assign(io.vivoS.o, { q, k: F.y }); io.vivoS.metti(im); } else io.vivoS = Sfondi.vivo($q(".zb-vivo", io.d), { modo: 1, img: im, q, k: F.y, a: A.c, b: B.c, fa: A.m, fb: B.m, posto: () => io.postoS }); };
+      Arredi.immagine(F.n, io.o.arredi, F.y).then(u => { if (P === io && io.fondo === F.n) im.src = u; });
+    }
+    const w = Math.max((M.cw + M.sp) / F.sx, Math.max(M.cx, M.W - M.cx) * 2.04, M.yc / F.y * F.a, (H - M.yc) / (1 - F.y) * F.a), h = w / F.a; P.postoS = [M.cx - w / 2, M.yc - F.y * h, w, h]; Object.assign(im.style, { width: w + "px", height: h + "px", left: P.postoS[0] + "px", top: P.postoS[1] + "px" });
   }
   // polvere di luce che sale: rossa dalla parte del nemico, azzurra dalla tua
   function polvere() {
@@ -563,7 +567,7 @@ const Zone = (() => {
   // ---------- fine ----------
   const htmlEsito = t => `<div class="zb-esito">${t.map((x, i) => `<span class="${x[0] > x[1] ? "si" : x[1] > x[0] ? "no" : ""}"><small>${esc(P.s.zone[i].aperta ? Z.CAMPI_Z[P.s.zone[i].id].nome : "Chiusa")}</small><b>${x[0]}</b><i>${x[1]}</i></span>`).join("")}</div>`;
   function fineSpetta(v, come) {
-    const a = P.spetta.nome, e = $q(".zb-scritta", P.d), chi = v === 0 ? a : P.nome, altro = v === 0 ? P.nome : a, via = come === "via"; e.hidden = false; e.className = "zb-scritta ferma " + (via || v < 0 ? "pari" : v === 0 ? "vinta" : "persa");
+    const a = P.spetta.nome, e = $q(".zb-scritta", P.d), chi = v === 0 ? a : P.nome, altro = v === 0 ? P.nome : a, via = come === "via"; if (!via) festa(v); e.hidden = false; e.className = "zb-scritta ferma " + (via || v < 0 ? "pari" : v === 0 ? "vinta" : "persa");
     e.innerHTML = `<div class="zb-fin"><b class="zb-tit lungo">${via ? "Partita interrotta" : v < 0 ? "Pareggio" : `Vince ${esc(chi)}`}</b>${htmlEsito(Z.totali(P.s))}<p class="zb-perche">${via ? `${esc(a)} è uscito dalla partita.` : come === "ritiro" || come === "ritiro-ne" ? `${esc(altro)} si è ritirato.` : come === "abbandono" ? `${esc(altro)} non è tornato in tempo.` : `Zone vinte: ${esc(a)} ${Z.totali(P.s).filter(x => x[0] > x[1]).length}, ${esc(P.nome)} ${Z.totali(P.s).filter(x => x[1] > x[0]).length}.`}</p><p class="nota">Se ${esc(a)} comincia un'altra partita, la vedi partire qui.</p><div class="azioni centro"><button class="btn primario" data-zona="menu">Smetti di guardare</button><button class="btn" data-zona="tavolo">Guarda il tavolo</button></div></div>`; info("");
   }
   // v = 0 hai vinto, 1 ha vinto l'altro, -1 pari. I premi li dà la modalità (chiudiSfida), qui si mostra com'è andata.
@@ -573,11 +577,16 @@ const Zone = (() => {
     const giocate = l => new Set(s.lati[l].giocate.map(x => x.u)), g0 = giocate(0), uccise = new Set(P.morte.filter(x => x.l === 1).map(x => x.u)), ris = { v, come: come || "", turno: s.turno, posta: P.conPosta ? n : 0, zone: t.map(x => Math.sign(x[0] - x[1])), potenza: [0, 1].map(l => t.reduce((q, x) => q + x[l], 0)), giocate: P.mazzo.filter(u => g0.has(u)).map(u => P.chi.get(u).id), grosse: P.mazzo.filter(u => g0.has(u) && P.chi.get(u).c >= 5).length, distrutte: uccise.size, carte: {} };
     s.zone.forEach((z, i) => z.c[0].forEach(c => { if (c.id && !c.ped) { const q = ris.carte[c.id] = ris.carte[c.id] || { p: 0, z: 0 }; q.p += Math.max(0, Z.pot(c)); if (ris.zone[i] > 0) q.z = 1; } }));   // per la maestria
     const perche = come === "ritiro-ne" ? `${esc(P.nome)} si ritira.` : come === "ritiro" ? "Ti sei ritirato." : come === "abbandono" ? `${esc(P.nome)} non è tornato in tempo.` : s.fine && s.fine.spareggio && v >= 0 ? `Zone pari: decide la potenza totale, ${s.fine.potenza[0]} a ${s.fine.potenza[1]}.` : `Zone vinte: ${ris.zone.filter(x => x > 0).length} tu, ${ris.zone.filter(x => x < 0).length} ${esc(P.nome)}.`;
-    try { Suoni.fine(v === 0); } catch (e) {} if (v === 0) for (let i = 0; i < 4; i++) setTimeout(() => FX.esplosione(innerWidth * (.2 + Math.random() * .6), innerHeight * (.2 + Math.random() * .3), { n: 34, forma: "coriandolo", colori: ["#ffd24a", "#3fd8ff", "#ff5a78", "#fff"], velocita: 8, durata: 1400 }), i * 220);
+    try { Suoni.fine(v === 0); } catch (e) {} festa(v);
     const e = $q(".zb-scritta", P.d); e.hidden = false; e.className = "zb-scritta ferma " + (v === 0 ? "vinta" : v === 1 ? "persa" : "pari");
     e.innerHTML = `<div class="zb-fin"><b class="zb-tit">${v === 0 ? "Vittoria" : v === 1 ? "Sconfitta" : "Pareggio"}</b><div class="zb-esito">${t.map((x, i) => `<span class="${x[0] > x[1] ? "si" : x[1] > x[0] ? "no" : ""}"><small>${esc(s.zone[i].aperta ? Z.CAMPI_Z[s.zone[i].id].nome : "Chiusa")}</small><b>${x[0]}</b><i>${x[1]}</i></span>`).join("")}</div>
-      ${v === 0 ? Graffiti.firmaVittoria() : ""}<p class="zb-perche">${v < 0 ? "Pari in tutto: " : ""}${v < 0 ? "non ha vinto nessuno." : perche}</p><div id="zb-premi"></div><button class="btn piccolo link" data-zona="tavolo">Guarda il tavolo</button></div>`;
+      <p class="zb-perche">${v < 0 ? "Pari in tutto: " : ""}${v < 0 ? "non ha vinto nessuno." : perche}</p><div id="zb-premi"></div><button class="btn piccolo link" data-zona="tavolo">Guarda il tavolo</button></div>`;
     info(""); finePartita(ris);
+  }
+  // lo spettacolo di chi ha vinto: il mio se ho vinto io, il suo se dal vivo ha vinto l'altro (o se sto guardando)
+  function festa(v) {
+    if (v < 0) return; const ar = Arredi.pulisci((P.o.arredi || [])[v]), mie = P.s.zone.flatMap(z => z.c[v]).filter(c => c.id && !c.ped).sort((a, b) => Z.pot(b) - Z.pot(a))[0];
+    if (ar.v) return Arredi.spettacolo(P.d, ar.v, mie && mie.id); if (v === 0) for (let i = 0; i < 4; i++) setTimeout(() => FX.esplosione(innerWidth * (.2 + Math.random() * .6), innerHeight * (.2 + Math.random() * .3), { n: 34, forma: "coriandolo", colori: ["#ffd24a", "#3fd8ff", "#ff5a78", "#fff"], velocita: 8, durata: 1400 }), i * 220);
   }
   // la modalità ha qualcosa da mostrare (premi, stelle, tasti): va sotto il risultato
   function mostraFine(html) { const e = P && $q("#zb-premi", P.d); if (e) { const c = $q(".zb-fin", P.d), y = c.scrollTop; e.innerHTML = html; const b = $q(".fine > b", e); if (b && b.textContent.replace(/[!.]/g, "").trim() === $q(".zb-tit", c).textContent) b.remove(); c.scrollTop = y; } }   // il titolo grande c'è già: non lo ripeto

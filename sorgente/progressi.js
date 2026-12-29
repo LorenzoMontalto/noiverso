@@ -135,18 +135,6 @@ const Livello = (() => {
   // lo stemma cambia colore salendo: 50, 100, 200, 300, 500
   const fascia = l => l >= 500 ? "f5" : l >= 300 ? "f4" : l >= 200 ? "f3" : l >= 100 ? "f2" : l >= 50 ? "f1" : "";
   const badge = (l, cls = "") => `<span class="lv-badge ${cls} ${fascia(l)}" title="Livello giocatore ${l}">${l}</span>`;
-  function htmlStrada() {
-    if (!attivo() || !S.lv) return "";
-    const i = info(), r = daRiscuotere(), prossimo = i.liv + 1;
-    return `<section class="livello-giocatore">
-      <div class="lg-stemma">${badge(i.liv, "grande")}</div>
-      <div class="lg-info"><p class="serie-nome">Livello giocatore</p>
-        <div class="xp"><div class="xp-barra lg-barra"><i style="--p:${i.dentro / i.serve * 100}%"></i></div>
-          <small>${i.dentro} / ${i.serve} ✦ al livello ${prossimo} · premio: ${esc(testoPremioLv(prossimo))}</small></div></div>
-      <div class="lg-azioni">${r.length ? `<button class="btn oro" data-fx="coriandoli" data-azione="livello-riscuoti">Riscuoti ${r.length === 1 ? "il premio" : `${r.length} premi`}</button>` : ""}
-        <button class="btn piccolo" data-azione="livello-pagina">La strada dei premi</button></div>
-    </section>`;
-  }
   // ---------- la strada dei premi (28 dic 2026) ----------
   // Un percorso a serpentina che non finisce: si disegnano solo i livelli vicini al tuo e gli altri quando ci arrivi scorrendo,
   // così è leggera anche al livello 5.000.
@@ -190,7 +178,7 @@ const Livello = (() => {
       <ul class="lg-premi">${prossimi.map(L => `<li class="${L <= i.liv ? (L <= S.lv.fino ? "preso" : "pronto") : ""}">${badge(L)} ${esc(testoPremioLv(L))}${L <= i.liv && L > S.lv.fino ? " · <b>da riscuotere</b>" : L <= i.liv ? " ✓" : ""}</li>`).join("")}</ul>
       <div class="azioni centro"><button class="btn" data-azione="livello-pagina">La strada dei premi</button><button class="btn" data-azione="chiudi">Chiudi</button></div></div>`);
   }
-  return { premiExtra, sistema, livelloDa, apriLivelli, TITOLI, PUNTI, info, controlla, guadagna, riscuoti, daRiscuotere, fineBattaglia, carteNuove, htmlStrada, apriInfo, badge, totaleA };
+  return { testoPremioLv, premiExtra, sistema, livelloDa, apriLivelli, TITOLI, PUNTI, info, controlla, guadagna, riscuoti, daRiscuotere, fineBattaglia, carteNuove, apriInfo, badge, totaleA };
 })();
 
 // ---------------- Sfide del pass ----------------
@@ -258,20 +246,9 @@ const SfidePass = (() => {
     for (const id of ids) if (PER_ID[id]) perSerie[PER_ID[id].serie] = (perSerie[PER_ID[id].serie] || 0) + 1;
     evento({ t: "battaglia", vinto, tipo, grosse: B.grosse, zone: B.zone.filter(z => z > 0).length, davanti: B.potenza[0] > B.potenza[1], serieMax: Math.max(0, ...Object.values(perSerie)) });
   }
-  function htmlPass() {
-    if (!attivo()) return `<p class="nota">Le sfide del pass si vedono con il profilo normale.</p>`;
-    const s = stato();
-    const riga = (pool, prog, fatte) => id => { const c = pool.find(x => x.id === id); if (!c) return ""; const v = Math.min(c.n, s[prog][id] || 0), ok = s[fatte].includes(id);
-      return `<li class="${ok ? "fatta" : ""}"><span class="sp-testo">${esc(c.testo)}</span><span class="sp-xp">+${c.xp} XP</span>
-        <div class="sp-barra"><i style="--p:${v / c.n * 100}%"></i></div><small>${ok ? "Completata ✓" : `${v} / ${c.n}`}</small></li>`; };
-    return `<section class="sfide-pass">
-      <div class="titolo-riga piccola"><h3>Sfide del pass</h3><p class="nota">Le battaglie danno pochi XP: il pass sale soprattutto con queste sfide. Gli XP arrivano da soli appena le completi.</p></div>
-      <div class="sp-colonne">
-        <div><p class="sp-tit">Di oggi <small>· nuove a mezzanotte</small></p><ul class="sp-lista">${s.gIds.map(riga(GIORNO, "g", "gFatte")).join("")}</ul></div>
-        <div><p class="sp-tit">Della settimana <small>· nuove ogni lunedì</small></p><ul class="sp-lista">${s.sIds.map(riga(SETTIMANA, "s", "sFatte")).join("")}</ul></div>
-      </div></section>`;
-  }
-  return { evento, fineBattaglia, htmlPass, stato, GIORNO, SETTIMANA };
+  // le sfide di oggi e della settimana con il punto a cui sei (la grafica sta in pannelli.js)
+  function elenco() { const s = stato(), f = (pool, ids, prog, fatte) => ids.map(id => pool.find(x => x.id === id)).filter(Boolean).map(c => ({ testo: c.testo, xp: c.xp, n: c.n, v: s[fatte].includes(c.id) ? c.n : Math.min(c.n, s[prog][c.id] || 0), ok: s[fatte].includes(c.id) })); return { oggi: f(GIORNO, s.gIds, "g", "gFatte"), settimana: f(SETTIMANA, s.sIds, "s", "sFatte") }; }
+  return { evento, fineBattaglia, elenco, stato, GIORNO, SETTIMANA };
 })();
 
 // Agganci agli eventi delle missioni (bustine aperte, potenziamenti, stelle della storia, premi riscossi)
