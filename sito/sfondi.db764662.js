@@ -61,6 +61,7 @@ const Sfondi = (() => {
   function vivo(box, o) {
     if (!puo()) return null; const cv = document.createElement("canvas"); cv.className = "vivo"; cv.setAttribute("aria-hidden", "true"); let gl, P;
     try { gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return null; P = programma(gl, FS); } catch (e) { console.warn("sfondo fermo", e); return null; }
+    const info = gl.getExtension("WEBGL_debug_renderer_info"), senzaScheda = !!info && /swiftshader|llvmpipe|basic render|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || "");   // senza scheda grafica: due fotogrammi al secondo
     let vivoAdesso = true, ult = 0, lento = 0, k = 1, tr = null, img = null; const t0 = performance.now(); box.appendChild(cv);
     const api = {
       o, metti(im) { if (im === img || !vivoAdesso) return; img = im; if (tr) gl.deleteTexture(tr); tr = trama(gl, im, 2048); },
@@ -68,7 +69,7 @@ const Sfondi = (() => {
     };
     if (o.img) api.metti(o.img);
     const giro = ora => {
-      if (!vivoAdesso) return; requestAnimationFrame(giro); if (ora - ult < 30 || document.hidden || !tr || (o.mostra && !o.mostra())) return; const dt = ora - ult; ult = ora;
+      if (!vivoAdesso) return; requestAnimationFrame(giro); if (ora - ult < (senzaScheda ? 500 : 30) || document.hidden || !tr || (o.mostra && !o.mostra())) return; const dt = ora - ult; ult = ora;
       if (dt > 60 && dt < 400) { if (++lento > 25 && k > .45) { k *= .75; lento = 0; } } else if (lento > 0) lento -= .5;   // se il dispositivo fatica si abbassa la risoluzione
       const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const s = Math.min(1.25, Math.sqrt(1.3e6 / (w * h))) * k, W = Math.max(2, Math.round(w * s)), H = Math.max(2, Math.round(h * s)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       const r = o.posto(); if (!r) return; const q = W / w, U = P.u; gl.viewport(0, 0, W, H); gl.uniform4f(U("R"), r[0] * q, r[1] * q, r[2] * q, r[3] * q); gl.uniform2f(U("S"), W, H); gl.uniform1f(U("t"), (ora - t0) / 1000 % 3600); gl.uniform1i(U("M"), o.modo); gl.uniform4fv(U("Q"), o.q); gl.uniform1f(U("K"), o.k ?? 1); gl.uniform3fv(U("A"), o.a || [.2, .75, 1]); gl.uniform3fv(U("B"), o.b || [1, .2, .35]); gl.uniform1i(U("FA"), o.fa || 0); gl.uniform1i(U("FB"), o.fb || 0); gl.drawArrays(gl.TRIANGLES, 0, 3);

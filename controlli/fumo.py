@@ -43,6 +43,11 @@ async def giro(b, nome, w, h, mobile):
     await pg.fill("#chat-testo", "Ciao dal controllo " + nome); await J("document.querySelector('[data-chat-manda]').click()"); await pg.wait_for_timeout(900)
     controlla(f"[{nome}] chat: il messaggio scritto compare", await J("[...document.querySelectorAll('#chat-pannello .chat-msg.mio p')].some(p => p.textContent.includes('Ciao dal controllo'))"))
     await J("Chat.chiudi()")
+    # il premio di accesso può comparire in ritardo sui computer lenti: lo aspetto e lo chiudo, se no copre i tasti
+    for _ in range(30):
+        if await J("!!document.querySelector('.accesso-pop') || !Missioni.accesso().pronto || !!window._accessoVisto"): break
+        await pg.wait_for_timeout(300)
+    await J("chiudiModale()"); await pg.wait_for_timeout(400)
     # bustina: apertura, Skippa, riepilogo
     await J("S.inventario.normale = (S.inventario.normale || 0) + 2; salva(); vai('bustine')"); await pg.wait_for_timeout(800)
     await pg.click('[data-apri="normale"]'); await pg.wait_for_timeout(3500)

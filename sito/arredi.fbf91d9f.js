@@ -59,7 +59,7 @@ const Arredi = (() => {
     };
     const f = FASI[id.slice(3)];
     (function giro(ora) {
-      if (!io.vivo) return; const t = (ora - t0) / 1000, dt = Math.min(.05, Math.max(0, (ora - ult) / 1000)); ult = ora; const tot = dur / 1000; g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.save(); if (t < tot - 1.4) f(t, dt); else if (["disco", "cosmo", "fenice"].includes(id.slice(3))) f(t, dt); g.restore();
+      if (!io.vivo) return; const t = Math.max(0, (ora - t0) / 1000), dt = Math.min(.05, Math.max(0, (ora - ult) / 1000)); ult = ora; const tot = dur / 1000; g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.save(); if (t < tot - 1.4) f(t, dt); else if (["disco", "cosmo", "fenice"].includes(id.slice(3))) f(t, dt); g.restore();
       for (let i = p.length; i--;) { const q = p[i]; q.v += dt; if (q.v >= q.m || q.y > H + 60) { p.splice(i, 1); continue; } const k60 = dt * 60, at = Math.pow(q.a, k60); q.vx *= at; q.vy = q.vy * at + q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt; g.save(); DIS[q.f](q, 1 - q.v / q.m); g.restore(); }
       d.style.opacity = Math.max(0, Math.min(1, (tot - t) / .9)); if (t < tot) { conto++; requestAnimationFrame(giro); } else if (corso === io) basta();
     })(t0);
