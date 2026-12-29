@@ -18,6 +18,7 @@ const Online = (() => {
   let invitoFuori = null, invitoDentro = null;
   const risposte = {};   // inviti a cui ho già risposto: se l'invito arriva di nuovo, rimando la stessa risposta
   let P = null;   // la partita in corso
+  let W = null, ultimaMeta = "", ultimoGiro = 0;   // W = la partita che sto guardando
   const sb = () => window.NoiversoAccesso && window.NoiversoAccesso.sb;
   const io = () => Archivio.uid;
   const mioNome = () => (S.profilo.nome || "Giocatore").slice(0, 22);
@@ -34,7 +35,9 @@ const Online = (() => {
       .on("broadcast", { event: "invito" }, ({ payload }) => { if (payload && payload.a === io()) riceviInvito(payload); })
       .on("broadcast", { event: "risposta" }, ({ payload }) => { if (payload && payload.a === io()) rispostaInvito(payload); })
       .on("broadcast", { event: "annulla" }, ({ payload }) => { if (payload && payload.a === io() && invitoDentro && invitoDentro.id === payload.id) { invitoDentro = null; chiudiModale(); mostraAvviso(`${payload.nome} ha annullato la sfida.`); } })
-      .subscribe(stato => { if (stato === "SUBSCRIBED") annuncia(); });
+      .on("broadcast", { event: "guarda" }, ({ payload }) => { if (payload && payload.a === io() && payload.gioco === "noiverso") diretta.richiesta(payload); })
+      .on("broadcast", { event: "guarda-no" }, ({ payload }) => { if (payload && payload.a === io() && W) W.d.no(payload); })
+      .subscribe(stato => { if (stato === "SUBSCRIBED") annuncia(true); });
     addEventListener("beforeunload", () => { try { canale && canale.untrack(); } catch (e) {} });
   }
   function riavvia() {
@@ -53,21 +56,29 @@ const Online = (() => {
     if (!attivo || !canale) return;
     clearTimeout(timerNascosto);
     if (document.visibilityState === "visible") {
-      if (canale.state && !["joined", "joining"].includes(canale.state)) riavvia(); else annuncia();
+      if (canale.state && !["joined", "joining"].includes(canale.state)) riavvia(); else annuncia(true);
       if (P && P.ch && !["joined", "joining"].includes(P.ch.state)) { P.perso = P.perso || Date.now() - 3000; ricollega(); }
     } else if (!P) {
       // app in sottofondo da più di 2 minuti: non risulto più online (torno appena riapri)
       timerNascosto = setTimeout(() => { try { canale && canale.untrack(); } catch (e) {} }, 120000);
     }
   });
-  function annuncia() {
+  // cosa sto facendo, per chi mi vede nell'elenco. seg = 1: non si può guardare (l'enigma è uguale per tutti: sarebbe barare)
+  function cosaFaccio() {
+    if (W) return `Guarda ${W.nome}`; if (P) return `Dal vivo contro ${P.avv.nome}`; const Q = Zone._p(), L = Q && livelloAttuale; if (!Q || !L) return "";
+    return L.storia ? `${L.storia.leg ? "Leggenda" : "Storia"}: ${Q.nome}` : L.id === "enigma" ? "Enigma del giorno" : L.arena ? "In Arena" : L.bossGruppo ? "Contro il boss della settimana" : L.bossGiorno ? "Contro il boss del giorno" : L.amico ? `Contro il mazzo di ${Q.nome}` : `Contro ${Q.nome}`;
+  }
+  // 29 dic 2026: ci si annuncia solo se è cambiato qualcosa (e ogni 2 minuti, per sicurezza), non più ogni 20 secondi: meno messaggi per Supabase
+  function annuncia(forza) {
     if (!canale) return;
-    try { canale.track({ nome: mioNome(), avatar: S.profilo.avatar || "", stato: P || Zone.attiva ? "in-battaglia" : "libero",
-      contro: P ? P.avv.nome : null, t: Date.now() }); } catch (e) {}
+    const L = Zone.attiva && !W ? livelloAttuale : null, m = { gioco: "noiverso", nome: mioNome(), avatar: S.profilo.avatar || "", stato: W ? "guarda" : P || Zone.attiva ? "in-battaglia" : "libero", contro: P ? P.avv.nome : null, cosa: cosaFaccio(), seg: L && L.id === "enigma" ? 1 : 0, no: imp().guarda === false ? 1 : 0 }, k = JSON.stringify(m);
+    if (!forza && k === ultimaMeta && Date.now() - ultimoGiro < 120000) return; ultimaMeta = k; ultimoGiro = Date.now();
+    try { canale.track(Object.assign(m, { t: Date.now() })); } catch (e) {}
   }
   function leggiPresenti() {
     const st = canale ? canale.presenceState() : {}, nuovi = {};
-    for (const [k, lista] of Object.entries(st || {})) { const x = (lista || [])[lista.length - 1]; if (x && k !== io()) nuovi[k] = { nome: x.nome, avatar: x.avatar, stato: x.stato, contro: x.contro }; }
+    // chi ha aperto tutti e due i giochi conta come su Noiverso
+    for (const [k, lista] of Object.entries(st || {})) { const l = lista || [], x = l.filter(q => q.gioco !== "noidoku").pop() || l[l.length - 1]; if (x && k !== io()) nuovi[k] = { nome: x.nome, avatar: x.gioco === "noidoku" ? "" : x.avatar, stato: x.gioco === "noidoku" ? "noidoku" : x.stato, contro: x.contro, cosa: String(x.cosa || "").slice(0, 60), seg: x.seg, no: x.no }; }
     presenti = nuovi;
     if (!B) {
       if (vista === "classifica") disegna();
@@ -75,41 +86,76 @@ const Online = (() => {
       const st = $("#amici-strada"); if (st) st.outerHTML = htmlStrada();
     }
   }
+  const ordinati = () => { const v = x => ({ "in-battaglia": 0, libero: 1, guarda: 2 })[x.stato] ?? 3; return Object.entries(presenti).sort((a, b) => v(a[1]) - v(b[1])); };
+  const cheFa = x => esc(x.stato === "noidoku" ? `Su Noidoku${x.cosa ? ": " + x.cosa : ""}` : x.stato === "libero" ? "Online" : x.cosa || (x.contro ? `Contro ${x.contro}` : "Sta giocando"));
+  const siGuarda = x => x.stato === "in-battaglia" && !x.seg && !x.no;
+  const tastoGuarda = (id, x) => siGuarda(x) ? `<button class="btn piccolo guarda-vivo" data-guarda-vivo="${esc(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Guarda</button>` : "";
   // Riquadro "Amici online" nella Strada (a destra sui computer, in alto sul telefono)
   function htmlStrada() {
     if (!socialeAttivo() || S.admin) return "";
-    const lista = Object.entries(presenti).sort((a, b) => (a[1].stato === "libero" ? 0 : 1) - (b[1].stato === "libero" ? 0 : 1));
+    const lista = ordinati();
     return `<aside class="amici-strada" id="amici-strada" aria-label="Amici online">
       <div class="online-testa"><b><span class="pallino-online"></span> Amici online</b><span class="badge-online">${lista.length}</span></div>
       ${!attivo ? `<p class="nota">Mi collego…</p>` : lista.length ? `<ul>${lista.map(([id, x]) => `<li>
         ${htmlAvatar(String(x.avatar || ""), "mini")}
-        <span class="amico-info"><b>${esc(String(x.nome || "Giocatore"))}</b><small>${x.stato === "libero" ? "Online" : x.contro ? `Contro ${esc(String(x.contro))}` : "Sta giocando"}</small></span>
-        ${x.stato === "libero" ? `<button class="btn primario piccolo" data-sfida-vivo="${esc(id)}">Sfida</button>` : ""}</li>`).join("")}</ul>`
+        <span class="amico-info"><b>${esc(String(x.nome || "Giocatore"))}</b><small>${cheFa(x)}</small></span>
+        ${tastoGuarda(id, x)}${x.stato === "libero" ? `<button class="btn primario piccolo" data-sfida-vivo="${esc(id)}">Sfida</button>` : ""}</li>`).join("")}</ul>`
         : `<p class="nota">Nessuno online adesso. Quando un amico apre il gioco compare qui.</p>`}
     </aside>`;
   }
-  const eOnline = id => !!presenti[id];
+  const eOnline = id => !!presenti[id] && presenti[id].stato !== "noidoku";   // su Noidoku si vede in elenco, ma non può ricevere sfide di qui
   // sta giocando adesso? (per la scritta in classifica)
-  const partitaDi = id => { const x = presenti[id]; return x && x.stato === "in-battaglia" ? { contro: String(x.contro || "") } : null; };
+  const partitaDi = id => { const x = presenti[id]; return x && x.stato === "in-battaglia" ? { contro: String(x.contro || ""), cosa: x.cosa, guarda: siGuarda(x) } : null; };
   const quantiOnline = () => Object.keys(presenti).length;
 
   function htmlAmici() {
     if (!socialeAttivo() || S.admin) return "";
-    const lista = Object.entries(presenti).sort((a, b) => (a[1].stato === "libero" ? 0 : 1) - (b[1].stato === "libero" ? 0 : 1));
+    const lista = ordinati();
     return `<div class="amici-online" id="amici-online">
       <div class="online-testa"><b><span class="pallino-online"></span> Amici online</b><span class="nota">${lista.length ? `${lista.length} ${lista.length === 1 ? "connesso" : "connessi"} adesso` : "Nessuno connesso in questo momento"}</span></div>
       ${lista.length ? `<ul class="amici-lista">${lista.map(([id, x]) => `<li>
         ${htmlAvatar(String(x.avatar || ""), "mini")}
-        <div class="amico-info"><b>${esc(String(x.nome || "Giocatore"))}</b><small>${x.stato === "libero" ? "Online" : x.contro ? `Sta giocando contro ${esc(String(x.contro))}` : "Sta giocando"}</small></div>
-        <button class="btn primario piccolo" data-fx="spinta" data-sfida-vivo="${esc(id)}" ${x.stato === "libero" ? "" : "disabled"}>Sfida dal vivo</button></li>`).join("")}</ul>`
-        : `<p class="nota">Quando un amico apre il gioco compare qui: potrete sfidarvi dal vivo.</p>`}
+        <div class="amico-info"><b>${esc(String(x.nome || "Giocatore"))}</b><small>${cheFa(x)}</small></div>
+        ${tastoGuarda(id, x)}${x.stato === "libero" ? `<button class="btn primario piccolo" data-fx="spinta" data-sfida-vivo="${esc(id)}">Sfida dal vivo</button>` : ""}</li>`).join("")}</ul>`
+        : `<p class="nota">Quando un amico apre il gioco compare qui: potrete sfidarvi dal vivo o guardare le sue partite.</p>`}
     </div>`;
+  }
+
+  // ---------------- guardare le partite (29 dic 2026, vedi diretta.js) ----------------
+  // Chi guarda riceve mazzi, seme e mosse e rifà la stessa identica partita. Nelle sfide dal vivo le carte in mano restano coperte.
+  const diretta = Diretta.trasmetti({ gioco: "noiverso", sb, comune: () => canale, io,
+    foto: () => imp().guarda === false ? "In questo momento non vuole essere guardato." : livelloAttuale && livelloAttuale.id === "enigma" && Zone.attiva ? "L'enigma è uguale per tutti: non si può guardare." : Zone.istantanea() || "Adesso non sta giocando.",
+    spettatori: n => { if (n.length > (diretta.nomi || []).length && Zone.attiva) mostraAvviso(`${n[n.length - 1]} ti sta guardando`); diretta.nomi = n; Zone.occhi(n); } });
+  let dette = 0;
+  // i cambiamenti della partita: partono solo se c'è qualcuno che guarda. Le carte appoggiate e riprese si raggruppano (3 al secondo)
+  function dice(d) { if (!diretta.guardato) return; if (imp().guarda === false) return diretta.chiudi(); if (!d.messe) return diretta.manda("cambio", d); clearTimeout(dette); dette = setTimeout(() => diretta.manda("cambio", d), 300); }
+  function guarda(id) {
+    const x = presenti[id]; if (!x || !siGuarda(x)) { mostraAvviso(x && x.no ? "Non vuole essere guardato." : "Adesso non sta giocando."); return; } if (B || P || Zone.attiva || W) return;
+    W = { id, nome: String(x.nome || "Amico").slice(0, 22), avatar: x.avatar, da: vista }; apriModale(`<div class="invito-vivo">${htmlAvatar(String(x.avatar || ""), "grande")}<h2>Mi collego a ${esc(W.nome)}…</h2><p class="nota">Arriva la sua partita, dal punto in cui è.</p><div class="azioni centro"><button class="btn" data-azione="smetti-guardare">Annulla</button></div></div>`, { bloccata: true });
+    W.d = Diretta.guarda({ gioco: "noiverso", sb, comune: () => canale, io, nome: mioNome, chi: id, foto: mostraFoto, cambio: d => { if (W && !Zone.arriva(d) && !W.chiesta) ridammi(); }, fine: () => {},
+      collegato: si => { if (W && Zone.attiva && si === !!W.perso) { W.perso = !si; Zone.avviso(si ? `<b>${esc(W.nome)} è tornato.</b>` : `<b>${esc(W.nome)} si è scollegato.</b> <span class="zt">Aspetto che torni…</span>`); } }, niente: m => { mostraAvviso(m); smetti(); } });
+    annuncia();
+  }
+  function ridammi() { if (!W || !W.d || W.chiesta) return; W.chiesta = true; setTimeout(() => { if (W) W.chiesta = false; }, 3000); W.d.ancora(); }
+  function mostraFoto(f) {
+    if (!W || !f || !Array.isArray(f.mio) || !Array.isArray(f.ne)) return; W.chiesta = false; const Q = Zone._p();
+    if (f.v !== VERSIONE) { mostraAvviso("Avete due versioni diverse del gioco: ricaricate la pagina tutti e due."); return smetti(); }
+    if (Q && Q.pid === f.pid) { f.storico.forEach((m, i) => Zone.arriva({ pid: f.pid, t: i + 1, mosse: m })); if (f.fine) Zone.arriva({ pid: f.pid, fine: f.fine }); return; }   // già la sto vedendo: prendo solo i turni che mancano
+    if (f.fine && !Q) { mostraAvviso(`${W.nome} ha appena finito. Riprova quando ricomincia.`); return smetti(); } if (f.fine) return;
+    if (![...f.mio, ...f.ne].every(x => PER_ID[x])) return smetti();
+    chiudiModale(); Zone.chiudi(); schermoIntero(true); $("#app").classList.add("in-battaglia");
+    Zone.parti({ mio: f.mio, ne: f.ne, seme: f.seme, bonus: f.bonus, campi: f.campi || undefined, regole: f.regole || null, ordine: f.ordine || undefined, nome: f.nomeNe, sotto: f.sotto, volto: f.volto, posta: f.conPosta, spetta: { pid: f.pid, nome: W.nome, avatar: W.avatar, avatar2: f.avatarNe, sottoIo: f.sottoIo, vivo: f.vivo, storico: f.storico, messe: f.messe } });
+    if (f.posta > 1) Zone.arriva({ pid: f.pid, posta: f.posta });
+  }
+  function smetti() {
+    const w = W; if (!w) return; W = null; try { w.d && w.d.chiudi(); } catch (e) {} chiudiModale(); if (Zone.attiva) Zone.chiudi();
+    document.body.classList.remove("in-battaglia"); $("#app").classList.remove("in-battaglia"); schermoIntero(false); vai(w.da || "strada"); annuncia(); if (versioneNuova) setTimeout(applicaAggiornamento, 600);
   }
 
   // ---------------- inviti ----------------
   function sfida(id) {
     if (!attivo || !presenti[id]) { mostraAvviso("Questo amico non è più online."); return; }
-    if (B || P) return;
+    if (B || P || W) return;
     const inv = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()), da: io(), a: id, nome: mioNome(), avatar: S.profilo.avatar || "", seme: Math.floor(Math.random() * 2 ** 31), scade: Date.now() + TEMPO_INVITO * 1000 };
     invitoFuori = { ...inv, nomeAvv: presenti[id].nome };
     canale.send({ type: "broadcast", event: "invito", payload: inv });
@@ -370,6 +416,6 @@ const Online = (() => {
     annuncia();
   }
 
-  return { htmlStrada, partitaDi, mandaReazione, avvia, htmlAmici, eOnline, quantiOnline, sfida, annullaInvito, rispondi, rifiutaSeInvito, nuovoTurno, scambia, firmaTurno, resa, chiudi, htmlFine, esci,
-    get inPartita() { return !!P; } };
+  return { guarda, smetti, ridammi, dice, annuncia, htmlStrada, partitaDi, mandaReazione, avvia, htmlAmici, eOnline, quantiOnline, sfida, annullaInvito, rispondi, rifiutaSeInvito, nuovoTurno, scambia, firmaTurno, resa, chiudi, htmlFine, esci,
+    get inPartita() { return !!P; }, get guardo() { return W; } };
 })();

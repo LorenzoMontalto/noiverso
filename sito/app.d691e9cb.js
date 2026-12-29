@@ -104,7 +104,7 @@ const attesa = ms => new Promise(r => setTimeout(r, ms));
 const ridotto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------- Stato del giocatore ----------------
-const IMPOSTAZIONI_BASE = { velocita: "normale", effetti: true, consigli: true, grafica: "alta" };
+const IMPOSTAZIONI_BASE = { velocita: "normale", effetti: true, consigli: true, grafica: "alta", guarda: true };
 function statoNuovo() {
   return {
     v: 2, monete: MONETE_INIZIALI, carte: {},
@@ -2341,7 +2341,7 @@ function vistaClassifica() {
     <table class="classifica">
       <thead><tr><th>#</th><th>Giocatore</th><th>Punti</th><th>Vinte / giocate</th><th>Carte</th><th>Livello</th>${socialeAttivo() ? "<th></th>" : ""}</tr></thead>
       <tbody>${classificaDati.map((r, i) => `
-        <tr class="${r.id === Archivio.uid ? "io" : ""}" style="--i:${i}"><td>${i + 1}</td><td class="chi" data-profilo-amico="${esc(r.id)}" role="button" tabindex="0" title="Vedi il profilo"><div class="chi-riga">${Cosmetici.avatar(String(r.avatar || ""), r.cornice, "mini")}${r.id !== Archivio.uid && Online.eOnline(r.id) ? `<span class="pallino-online" title="Online adesso"></span>` : ""}<div class="chi-testo"><span class="chi-nome ${Cosmetici.classeNome(r.stileNome)}">${esc(String(r.nome || "") || nomiCache[r.id] || (r.id === Archivio.uid ? "Tu" : "Giocatore"))}</span>${r.titolo ? `<small class="titolo-giocatore">${esc(String(r.titolo).slice(0, 30))}</small>` : ""}${r.id !== Archivio.uid && Online.partitaDi(r.id) ? `<small class="sta-giocando">🎮 Sta giocando${Online.partitaDi(r.id).contro ? ` contro ${esc(Online.partitaDi(r.id).contro.slice(0, 24))}` : ""}</small>` : ""}</div></div></td>
+        <tr class="${r.id === Archivio.uid ? "io" : ""}" style="--i:${i}"><td>${i + 1}</td><td class="chi" data-profilo-amico="${esc(r.id)}" role="button" tabindex="0" title="Vedi il profilo"><div class="chi-riga">${Cosmetici.avatar(String(r.avatar || ""), r.cornice, "mini")}${r.id !== Archivio.uid && Online.eOnline(r.id) ? `<span class="pallino-online" title="Online adesso"></span>` : ""}<div class="chi-testo"><span class="chi-nome ${Cosmetici.classeNome(r.stileNome)}">${esc(String(r.nome || "") || nomiCache[r.id] || (r.id === Archivio.uid ? "Tu" : "Giocatore"))}</span>${r.titolo ? `<small class="titolo-giocatore">${esc(String(r.titolo).slice(0, 30))}</small>` : ""}${r.id !== Archivio.uid && Online.partitaDi(r.id) ? (g => g.guarda ? `<button class="sta-giocando" data-guarda-vivo="${esc(r.id)}">${esc(g.cosa || "Sta giocando")} · <u>Guarda</u></button>` : `<small class="sta-giocando">${esc(g.cosa || "Sta giocando")}</small>`)(Online.partitaDi(r.id)) : ""}</div></div></td>
         <td>${Number(r.punti) || 0}<small class="grado-mini" title="Grado della stagione">${Gradi.nome(Number(r.punti) || 0)}</small></td><td>${Number(r.vinte_vivo) || 0}/${Number(r.giocate_vivo) || 0}</td><td>${Number(r.carte) || 0}/${CARTE.length}</td><td>${Number(r.livello) > 0 ? Livello.badge(Number(r.livello), "mini") : "–"}</td>${socialeAttivo() ? `<td>${r.id !== Archivio.uid ? `<span class="sfida-celle"><button class="btn piccolo" data-chat-con="${esc(r.id)}" title="Scrivi in privato" aria-label="Scrivi in privato a ${esc(r.nome || "Giocatore")}">💬</button><button class="btn piccolo" data-fx="spinta" data-sfida-amico="${esc(r.id)}">Sfida</button>${Online.eOnline(r.id) && !Online.partitaDi(r.id) ? `<button class="btn piccolo primario" data-fx="spinta" data-sfida-vivo="${esc(r.id)}">Dal vivo</button>` : ""}</span>` : ""}</td>` : ""}</tr>`).join("")}</tbody>
     </table>
   </section>`;
@@ -2548,6 +2548,7 @@ function apriProfilo() {
       ${segmento("grafica", "Grafica", [["alta", "3D alta"], ["bassa", "3D leggera"], ["2d", "2D"]], "Se il telefono scalda o va a scatti, prova la leggera o il 2D.")}
       ${segmento("musica", "Musica", [["0", "No"], ["30", "Bassa"], ["60", "Media"], ["100", "Alta"]], "Tre brani originali nei menu; in battaglia si spegne e restano i suoni. Vale per questo dispositivo.")}
       ${segmento("suoni", "Suoni", [["0", "No"], ["40", "Bassi"], ["80", "Medi"], ["100", "Alti"]], "Bottoni, carte e bustine. Vale per questo dispositivo.")}
+      ${segmento("guarda", "Fatti guardare", [["true", "Sì"], ["false", "No"]], "Gli amici possono vedere le tue partite mentre giochi. Nelle sfide dal vivo le carte in mano restano coperte.")}
       <h3>Account</h3>
       <div class="azioni">
         ${S.admin ? `<button class="btn oro" data-fx="salto" data-azione="vai-admin">⚙ Pannello admin</button>` : ""}
@@ -3544,7 +3545,7 @@ document.addEventListener("change", e => { if (e.target.dataset && e.target.data
 document.addEventListener("click", e => {
   if (e.target.closest && e.target.closest('#mondo[data-trascinato]')) return;
   if (e.target.id === "avviso") { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
-  const t = e.target.closest("[data-album-amico],[data-regalo],[data-negozio-scheda],[data-titolo-profilo],[data-rb-carta],[data-cosm-compra],[data-cc-usa],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-sfida-vivo],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-foto],[data-squadra],[data-sposta],[data-togli],.gira,.carta[role=button],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
+  const t = e.target.closest("[data-guarda-vivo],[data-album-amico],[data-regalo],[data-negozio-scheda],[data-titolo-profilo],[data-rb-carta],[data-cosm-compra],[data-cc-usa],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-sfida-vivo],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-foto],[data-squadra],[data-sposta],[data-togli],.gira,.carta[role=button],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
   if (!t) {
     if (e.target.id === "modale" && !$("#modale").dataset.bloccata) chiudiModale();
     return;
@@ -3569,7 +3570,7 @@ document.addEventListener("click", e => {
   if (t.dataset.imp) {
     const v = t.dataset.val === "true" ? true : t.dataset.val === "false" ? false : t.dataset.val;
     S.impostazioni = Object.assign(imp(), { [t.dataset.imp]: v });
-    applicaImpostazioni(); salva();
+    applicaImpostazioni(); salva(); if (t.dataset.imp === "guarda") Online.annuncia();
     t.parentElement.querySelectorAll(".seg").forEach(b => { const si = b === t; b.classList.toggle("sel", si); b.setAttribute("aria-checked", si); });
     if (vista === "sfida" && !B) setTimeout(disegna, 150);
     return;
@@ -3632,6 +3633,7 @@ document.addEventListener("click", e => {
   if (t.dataset.passScelta) { const [l, j] = t.dataset.passScelta.split(":").map(Number); scegliPremioPass(l, j, t); return; }
   if (t.dataset.potCarta) { datiPotenziatori(t.dataset.potCarta, t); return; }
   if (t.dataset.sfida) { schermoIntero(true); setTimeout(() => avviaSfida(t.dataset.sfida), ridotto ? 0 : 220); return; }
+  if (t.dataset.guardaVivo !== undefined) { Online.guarda(t.dataset.guardaVivo); return; }
   if (t.dataset.sfidaVivo !== undefined) { const id = t.dataset.sfidaVivo; if (B) esciBattaglia(); Online.sfida(id); return; }
   if (t.classList.contains("gira")) { if (t.classList.contains("girata")) apriSchedaCarta(esitiAperti[+t.dataset.i]); else { t.classList.add("girata"); SerieCompleta.scoperta(+t.dataset.i); const e = esitiAperti[+t.dataset.i]; Suoni.gira(e.ultra ? "ultra" : PER_ID[e.id].rarita); } return; }
   if (confrontoAlbum && vista === "album" && (t.matches(".carta[role=button]") || t.dataset.dettaglio)) {
@@ -3705,6 +3707,7 @@ document.addEventListener("click", e => {
     case "riscuoti-tutto": riscuoti(Array.from({ length: livelloPass() }, (_, i) => i + 1), t); break;
     case "esci-vivo": chiudiModale(); Online.esci(); if (B) esciBattaglia(); break;
     case "annulla-invito": Online.annullaInvito(); break;
+    case "smetti-guardare": Online.smetti(); break;
     case "accetta-invito": Online.rispondi(true); break;
     case "rifiuta-invito": Online.rispondi(false); break;
     case "rivincita": { const L = livelloAttuale; Zone.chiudi(); B = null; if (L.storia) avviaStoria(L.storia.k, L.storia.i, !!L.storia.leg); else if (L.rifai) L.rifai(); break; }

@@ -142,6 +142,126 @@ begin
   insert into public.noidoku_giocatori (user_id, volto) values (auth.uid(), v) on conflict (user_id) do update set volto = excluded.volto;
 end $$;
 
+-- ---------------- Sfide tra amici (29 dic 2026) ----------------
+-- Tutti e due giocano LO STESSO schema: lo prepara chi sfida e resta scritto nella riga. Vince chi fa più punti.
+-- Si parte da 1000. Ogni secondo toglie qualcosa (6×6: 5, 7×7: 3, 8×8: 2, 9×9: 1), ogni errore ne toglie 150; chi finisce ne ha almeno 200.
+-- Chi perde le tre vite prende 20 punti per ogni personaggio piazzato (al massimo 160: finire vale sempre di più).
+-- Esempio 7×7: finito in 90 secondi con un errore → 1000 − 270 − 150 = 580.
+-- Il tempo lo controlla il server: parte quando apri lo schema e non si ferma, così non si può guardarlo e tornare dopo.
+create table if not exists public.noidoku_sfide (
+  id uuid primary key default gen_random_uuid(),
+  da uuid not null references auth.users (id) on delete cascade,
+  a  uuid not null references auth.users (id) on delete cascade,
+  lato integer not null check (lato between 6 and 9),
+  testo text not null check (length(testo) between 20 and 400),
+  creata timestamptz not null default now(),
+  da_inizio timestamptz, a_inizio timestamptz,
+  da_esito jsonb, a_esito jsonb,               -- { punti, secondi, errori, piazzati }
+  da_vista boolean not null default false, a_vista boolean not null default false,
+  check (da <> a)
+);
+create index if not exists noidoku_sfide_da on public.noidoku_sfide (da, creata desc);
+create index if not exists noidoku_sfide_a  on public.noidoku_sfide (a, creata desc);
+alter table public.noidoku_sfide enable row level security;
+revoke all on public.noidoku_sfide from anon, authenticated;
+
+create or replace function public.noidoku_sfida_punti(lato integer, secondi integer, errori integer, piazzati integer) returns integer language sql immutable set search_path = public as $$
+  select case when piazzati >= lato then greatest(200, 1000 - secondi * (array[5, 3, 2, 1])[lato - 5] - errori * 150) else greatest(0, piazzati) * 20 end $$;
+
+-- Una sfida come la vede chi chiede: «io» e «lui». Dopo due giorni si chiude: chi non ha giocato perde.
+create or replace function public.noidoku_sfida_vedi(s public.noidoku_sfide, me uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', s.id, 'lato', s.lato, 'creata', s.creata, 'mia', s.da = me, 'iniziata', io_i is not null, 'io', io_e, 'lui', lui_e, 'lui_gioca', lui_i is not null and lui_e is null, 'vista', vista,
+    'chi', jsonb_build_object('id', altro, 'nome', public.noidoku_nome(altro), 'volto', coalesce((select volto from public.noidoku_giocatori g where g.user_id = altro), 'rojo')),
+    'scade', s.creata + interval '2 days', 'finita', finita,
+    'esito', case when not finita then null when io_e is null and lui_e is null then 'niente' when lui_e is null then 'vinta' when io_e is null then 'persa'
+      when (io_e->>'punti')::int > (lui_e->>'punti')::int then 'vinta' when (io_e->>'punti')::int < (lui_e->>'punti')::int then 'persa' else 'pari' end)
+  from (select case when s.da = me then s.a else s.da end altro, case when s.da = me then s.da_esito else s.a_esito end io_e, case when s.da = me then s.a_esito else s.da_esito end lui_e,
+      case when s.da = me then s.da_inizio else s.a_inizio end io_i, case when s.da = me then s.a_inizio else s.da_inizio end lui_i, case when s.da = me then s.da_vista else s.a_vista end vista,
+      (s.da_esito is not null and s.a_esito is not null) or s.creata < now() - interval '2 days' finita) x $$;
+
+create or replace function public.noidoku_sfida_nuova(amico uuid, grande integer, schema_ text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s public.noidoku_sfide;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if amico is null or amico = me or not exists (select 1 from auth.users where id = amico) then raise exception 'Giocatore non trovato'; end if;
+  if grande not between 6 and 9 or schema_ is null or length(schema_) not between 20 and 400 then raise exception 'Schema non valido'; end if;
+  perform pg_advisory_xact_lock(hashtext('noidoku-sfida:' || me::text));
+  if (select count(*) from public.noidoku_sfide where da = me and noidoku_sfide.a = amico and a_esito is null and creata > now() - interval '2 days') >= 3 then raise exception 'Ha già 3 sfide tue da giocare: aspetta che risponda'; end if;
+  if (select count(*) from public.noidoku_sfide where da = me and creata > now() - interval '1 day') >= 30 then raise exception 'Per oggi hai lanciato abbastanza sfide'; end if;
+  delete from public.noidoku_sfide where creata < now() - interval '60 days';
+  insert into public.noidoku_sfide (da, a, lato, testo) values (me, amico, grande, schema_) returning * into s;
+  return public.noidoku_sfida_vedi(s, me);
+end $$;
+
+-- Apre lo schema: da qui il tempo corre. Se la pagina si chiude si può riprendere, ma il tempo intanto è andato avanti.
+create or replace function public.noidoku_sfida_apri(sfida uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s public.noidoku_sfide;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  select * into s from public.noidoku_sfide where id = sfida and me in (da, a) for update;
+  if s.id is null then raise exception 'Sfida non trovata'; end if;
+  if s.creata < now() - interval '2 days' then raise exception 'Questa sfida è scaduta'; end if;
+  if (case when s.da = me then s.da_esito else s.a_esito end) is not null then raise exception 'L''hai già giocata'; end if;
+  if s.da = me then update public.noidoku_sfide set da_inizio = coalesce(da_inizio, now()) where id = sfida returning * into s;
+  else update public.noidoku_sfide set a_inizio = coalesce(a_inizio, now()) where id = sfida returning * into s; end if;
+  return public.noidoku_sfida_vedi(s, me) || jsonb_build_object('testo', s.testo, 'passati', floor(extract(epoch from now() - (case when s.da = me then s.da_inizio else s.a_inizio end)))::int);
+end $$;
+
+create or replace function public.noidoku_sfida_chiudi(sfida uuid, secondi integer, errori integer, piazzati integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s public.noidoku_sfide; veri int; e jsonb;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  select * into s from public.noidoku_sfide where id = sfida and me in (da, a) for update;
+  if s.id is null then raise exception 'Sfida non trovata'; end if;
+  if (case when s.da = me then s.da_esito else s.a_esito end) is not null then return public.noidoku_sfida_vedi(s, me); end if;   -- già mandata: la risposta si era persa
+  if (case when s.da = me then s.da_inizio else s.a_inizio end) is null or secondi is null or secondi < 0 or errori not between 0 and 3 or piazzati not between 0 and s.lato then raise exception 'Risultato non valido'; end if;
+  -- fino a 10 secondi di differenza sono rete lenta; oltre, vale il tempo del server (un'ora al massimo)
+  veri := floor(extract(epoch from now() - (case when s.da = me then s.da_inizio else s.a_inizio end)))::int;
+  veri := least(3600, greatest(least(secondi, veri), veri - 10));
+  e := jsonb_build_object('punti', public.noidoku_sfida_punti(s.lato, veri, errori, piazzati), 'secondi', veri, 'errori', errori, 'piazzati', piazzati);
+  if s.da = me then update public.noidoku_sfide set da_esito = e where id = sfida returning * into s;
+  else update public.noidoku_sfide set a_esito = e where id = sfida returning * into s; end if;
+  return public.noidoku_sfida_vedi(s, me);
+end $$;
+
+-- Risultato visto: torna i lingotti da mettere in cassaforte, una volta sola (3 se hai vinto, 1 se pari; al massimo 5 premi al giorno)
+create or replace function public.noidoku_sfida_vista(sfida uuid) returns integer
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s public.noidoku_sfide; v jsonb; oggi int;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  select * into s from public.noidoku_sfide where id = sfida and me in (da, a) for update;
+  if s.id is null then return 0; end if;
+  v := public.noidoku_sfida_vedi(s, me);
+  if not (v->>'finita')::boolean or (v->>'vista')::boolean then return 0; end if;
+  if s.da = me then update public.noidoku_sfide set da_vista = true where id = sfida; else update public.noidoku_sfide set a_vista = true where id = sfida; end if;
+  if v->'io' = 'null'::jsonb or v->>'esito' not in ('vinta', 'pari') then return 0; end if;
+  select count(*) into oggi from public.noidoku_sfide x where me in (x.da, x.a) and x.id <> sfida and (case when x.da = me then x.da_vista else x.a_vista end)
+    and (case when x.da = me then x.da_inizio else x.a_inizio end) >= date_trunc('day', now() at time zone 'Europe/Rome') at time zone 'Europe/Rome' and public.noidoku_sfida_vedi(x, me)->>'esito' in ('vinta', 'pari');
+  return case when oggi >= 5 then 0 when v->>'esito' = 'vinta' then 3 else 1 end;
+end $$;
+
+-- La pagina Amici: chi posso sfidare e le mie sfide (quelle aperte e le ultime finite)
+create or replace function public.noidoku_amici() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  return jsonb_build_object('io', me,
+    'sfide', coalesce((select jsonb_agg(public.noidoku_sfida_vedi(s, me) order by s.creata desc) from (select * from public.noidoku_sfide where me in (da, a) and creata > now() - interval '7 days' order by creata desc limit 30) s), '[]'::jsonb),
+    'vinte', (select count(*) from public.noidoku_sfide s where me in (da, a) and public.noidoku_sfida_vedi(s, me)->>'esito' = 'vinta'),
+    'perse', (select count(*) from public.noidoku_sfide s where me in (da, a) and public.noidoku_sfida_vedi(s, me)->>'esito' = 'persa'),
+    'amici', coalesce((select jsonb_agg(jsonb_build_object('id', g.user_id, 'nome', public.noidoku_nome(g.user_id), 'volto', g.volto, 'livello', g.livello) order by g.aggiornato desc nulls last)
+      from (select * from public.noidoku_giocatori where user_id <> me order by aggiornato desc nulls last limit 60) g), '[]'::jsonb));
+end $$;
+
+revoke all on function public.noidoku_sfida_punti(integer, integer, integer, integer), public.noidoku_sfida_vedi(public.noidoku_sfide, uuid), public.noidoku_sfida_nuova(uuid, integer, text), public.noidoku_sfida_apri(uuid),
+  public.noidoku_sfida_chiudi(uuid, integer, integer, integer), public.noidoku_sfida_vista(uuid), public.noidoku_amici() from public, anon, authenticated;
+grant execute on function public.noidoku_sfida_nuova(uuid, integer, text), public.noidoku_sfida_apri(uuid), public.noidoku_sfida_chiudi(uuid, integer, integer, integer), public.noidoku_sfida_vista(uuid), public.noidoku_amici() to authenticated;
+
 revoke all on function public.noidoku_stato(), public.noidoku_vinto(integer, integer, integer, integer), public.noidoku_borsa(jsonb), public.noidoku_classifica(text), public.noidoku_volto(text),
   public.noidoku_nome(uuid), public.noidoku_oggi(), public.noidoku_lato(integer), public.noidoku_punti(integer, integer, integer, integer) from public, anon, authenticated;
 grant execute on function public.noidoku_stato(), public.noidoku_vinto(integer, integer, integer, integer), public.noidoku_borsa(jsonb), public.noidoku_classifica(text), public.noidoku_volto(text) to authenticated;

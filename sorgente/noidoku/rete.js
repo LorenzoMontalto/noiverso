@@ -16,6 +16,9 @@
       if (data.user) await sb.from("nickname").insert({ nick: n, user_id: data.user.id }).then(() => {}, () => {});
     },
     stato: async () => { const s = await rpc("noidoku_stato"); if (s.versione !== 4) throw err("manca", "Database da aggiornare"); return s; }, classifica: quale => rpc("noidoku_classifica", { quale }), volto: v => rpc("noidoku_volto", { v }),
+    sb, async io() { try { const u = (await sb.auth.getSession()).data.session.user; return { id: u.id, nome: String((u.user_metadata || {}).nickname || "") }; } catch (e) { return null; } },
+    amici: () => rpc("noidoku_amici"), sfidaNuova: (amico, grande, schema_) => rpc("noidoku_sfida_nuova", { amico, grande, schema_ }), sfidaApri: sfida => rpc("noidoku_sfida_apri", { sfida }),
+    sfidaChiudi: x => rpc("noidoku_sfida_chiudi", { sfida: x.id, secondi: x.t, errori: x.err, piazzati: x.n }), sfidaVista: sfida => rpc("noidoku_sfida_vista", { sfida }),
     segna: r => rpc("noidoku_vinto", { l: r.L, errori: r.err, tentativo: r.tent, secondi: Math.round(r.t) }), borsa: b => rpc("noidoku_borsa", { b })
   };
 }

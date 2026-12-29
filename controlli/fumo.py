@@ -109,6 +109,13 @@ async def giro(b, nome, w, h, mobile):
     controlla(f"[{nome}] apertura: bentornato con le mie carte", await J("!!document.querySelector('.sg-gioca') && document.querySelectorAll('.sg-c:not(.coperta)').length > 0"))
     await J("document.querySelector('.sg-gioca').click()"); await pg.wait_for_timeout(2500)
     controlla(f"[{nome}] apertura: GIOCA porta nella home", await J("vista === 'strada' && document.querySelector('#soglia').hidden && document.querySelector('#accesso').hidden"))
+    # Noidoku: si apre con lo stesso account, si vede chi è su Noiverso e la pagina Amici funziona
+    nd = await ctx.new_page(); nd.on("pageerror", lambda e: errori.append("noidoku: " + str(e)))
+    await nd.goto(URL.replace("index.html", "noidoku/index.html")); await nd.wait_for_timeout(2500)
+    await nd.click("#b-amici"); await nd.wait_for_timeout(1200)
+    controlla(f"[{nome}] noidoku: la pagina Amici si apre", await nd.evaluate("document.querySelector('#amici').classList.contains('on') && document.querySelector('#am-l').innerText.length > 20"))
+    await nd.evaluate("NOIDOKU.stato().S.visto = true; NOIDOKU.vista('casa'); document.querySelector('#b-gioca').click()"); await nd.wait_for_timeout(1500)
+    controlla(f"[{nome}] noidoku: un livello parte", await nd.evaluate("NOIDOKU.inGioco()")); await nd.close()
     controlla(f"[{nome}] nessun errore nella pagina", not errori)
     for e in errori[:8]: print("     errore:", e[:300])
     await ctx.close()
