@@ -76,7 +76,7 @@
           const salv = id => T.salvataggi.find(r => r.user_id === id && r.slot === "partita");
           if (nome === "squadra_amico") { const d = (salv(args.amico) || {}).dati; if (!d) return { data: null, error: { message: "Questo giocatore non ha ancora un salvataggio" } };
             const sq = (d.squadre || [])[d.attiva || 0] || { carte: [] };
-            return { data: { nome: (d.profilo || {}).nome || "Giocatore", avatar: (d.profilo || {}).avatar || "", squadra: sq.carte.map(id => ({ id, liv: Math.min(30, (d.liv || {})[id] || 1), lode: false, olo: !!(d.olo || {})[id], ultra: !!(d.ultra || {})[id] })),
+            return { data: { nome: (d.profilo || {}).nome || "Giocatore", avatar: (d.profilo || {}).avatar || "", mazzo: (((d.zone || {}).m || [])[(d.zone || {}).a || 0] || []).filter(id => (d.carte || {})[id] > 0).map(id => ({ id, liv: Math.min(30, (d.liv || {})[id] || 1), lode: false })), squadra: sq.carte.map(id => ({ id, liv: Math.min(30, (d.liv || {})[id] || 1), lode: false, olo: !!(d.olo || {})[id], ultra: !!(d.ultra || {})[id] })),
               graffito: (() => { const g = sq.graffito || d.graffito; return g && (d.graffiti || {})[g] > 0 ? { id: g, liv: Math.min(5, d.graffiti[g]) } : null; })() }, error: null }; }
           if (nome === "registra_sfida") { const oggi = T.sfide_amici.filter(r => r.sfidante === me && r.sfidato === args.amico).length;
             if (oggi >= 3) return { data: null, error: { message: "Oggi hai già sfidato questo amico 3 volte: riprova domani" } };

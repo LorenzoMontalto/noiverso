@@ -130,11 +130,13 @@ const ZM = (() => {
   function mescola(s, l) { for (let i = l.length; i-- > 1;) { const j = Math.floor(caso(s) * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }
   // dati[id] = { c: costo, p: potenza, a: "abilità", t: tipo }
   function nuovaCarta(s, dati, id, lato, bonus = 0) { const d = dati[id] || { c: 1, p: 1, a: "", t: "FOR" }; return { u: ++s.uid, id, l: lato, c: d.c, sc: 0, p: d.p + bonus, m: 0, a: d.a, t: d.t, z: -1, vis: false, turno: 0, mosso: 0, rientri: 0, k: 0, ab: true, spost: 0, usata: false }; }
-  function crea({ dati, mazzi, seme = 1, campi, bonus = [[], []] }) {
-    const s = { rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, primo: 0, fine: null, dati, ev: null, ord: 0 };
-    for (const l of [0, 1]) s.lati.push({ mazzo: mescola(s, mazzi[l].map((id, i) => nuovaCarta(s, dati, id, l, bonus[l][i] || 0))), mano: [], uccise: 0, scartate: 0, mosse: 0, rientrate: 0, giocate: [], alzata: false });
+  // ordine = [0, 1] di solito. Dal vivo chi ha accettato usa [1, 0]: per lui il lato 0 è il suo, ma i conti si fanno nello stesso
+  // ordine sui due telefoni e quindi la partita è identica. regole[lato] = { en: energia in più, da: dal turno, mano: carte in più all'inizio }
+  function crea({ dati, mazzi, seme = 1, campi, bonus = [[], []], ordine = [0, 1], regole = null }) {
+    const s = { o: ordine, reg: regole, rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, primo: 0, fine: null, dati, ev: null, ord: 0 };
+    for (const l of s.o) s.lati[l] = ({ mazzo: mescola(s, mazzi[l].map((id, i) => nuovaCarta(s, dati, id, l, bonus[l][i] || 0))), mano: [], uccise: 0, scartate: 0, mosse: 0, rientrate: 0, giocate: [], alzata: false });
     const ids = campi || mescola(s, Object.keys(CAMPI_Z)).slice(0, 3); s.zone = ids.map(id => ({ id, aperta: false, c: [[], []], primi: [false, false] }));
-    for (const l of [0, 1]) for (let i = 0; i < 3; i++) pesca(s, l);
+    for (const l of s.o) for (let i = 0; i < 3 + (regole && regole[l] && regole[l].mano || 0); i++) pesca(s, l);
     return s;
   }
   function copia(s) {
@@ -271,8 +273,8 @@ const ZM = (() => {
 
   // ---------- turno ----------
   function inizioTurno(s) {
-    s.turno++; s.prof = 0; if (s.turno <= 3) { const z = s.zone[s.turno - 1]; z.aperta = true; evento(s, { e: "zona", z: s.turno - 1 }); if (CAMPI_Z[z.id].pedine) for (const l of [0, 1]) pedina(s, s.turno - 1, l, CAMPI_Z[z.id].pedine); }
-    for (const l of [0, 1]) { s.en[l] = Math.max(0, s.turno + s.enP[l]); s.enP[l] = 0; pesca(s, l); } ricalcola(s); const d = davanti(s); if (s.turno === 1) s.primo = Math.floor(caso(s) * 2); else if (d) s.primo = d > 0 ? 0 : 1; evento(s, { e: "turno", n: s.turno, primo: s.primo });
+    s.turno++; s.prof = 0; if (s.turno <= 3) { const z = s.zone[s.turno - 1]; z.aperta = true; evento(s, { e: "zona", z: s.turno - 1 }); if (CAMPI_Z[z.id].pedine) for (const l of s.o) pedina(s, s.turno - 1, l, CAMPI_Z[z.id].pedine); }
+    for (const l of s.o) { const q = s.reg && s.reg[l]; s.en[l] = Math.max(0, s.turno + s.enP[l] + (q && q.en && s.turno >= (q.da || 1) ? q.en : 0)); s.enP[l] = 0; pesca(s, l); } ricalcola(s); const d = davanti(s); if (s.turno === 1) s.primo = s.o[Math.floor(caso(s) * 2)]; else if (d) s.primo = d > 0 ? 0 : 1; evento(s, { e: "turno", n: s.turno, primo: s.primo });
   }
   const costoQui = (s, c, zi) => costo(c) + tutte(s, 1 - c.l).filter(x => x.z === zi && continui(s, x).some(a => a.op === "caro")).length;
   // si può giocare la carta c nella zona zi? (occupate = carte già messe lì in questo turno e non ancora nello stato)
@@ -284,7 +286,7 @@ const ZM = (() => {
   // mosse[l] = [{ u, z }] carte da giocare, nell'ordine; { u, z, sposta: true } carte già in campo da spostare
   function risolvi(s, mosse) {
     s.prof = 0; const nuove = [], primo = s.primo;
-    for (const l of [0, 1]) for (const m of mosse[l] || []) if (!m.sposta) { const L = s.lati[l], c = L.mano.find(x => x.u === m.u); if (!c || lecita(s, c, m.z)) continue; const k = costoQui(s, c, m.z); if (k > s.en[l]) continue; const z = s.zone[m.z]; if (campo(z).una && z.c[l].some(x => x.turno === s.turno && !x.ped && !x.vis)) continue; s.en[l] -= k; L.mano.splice(L.mano.indexOf(c), 1); c.z = m.z; c.vis = false; c.turno = s.turno; c.ord = ++s.ord; c.mosso = 0; c.spost = 0; z.c[l].push(c); nuove.push(c); }
+    for (const l of s.o) for (const m of mosse[l] || []) if (!m.sposta) { const L = s.lati[l], c = L.mano.find(x => x.u === m.u); if (!c || lecita(s, c, m.z)) continue; const k = costoQui(s, c, m.z); if (k > s.en[l]) continue; const z = s.zone[m.z]; if (campo(z).una && z.c[l].some(x => x.turno === s.turno && !x.ped && !x.vis)) continue; s.en[l] -= k; L.mano.splice(L.mano.indexOf(c), 1); c.z = m.z; c.vis = false; c.turno = s.turno; c.ord = ++s.ord; c.mosso = 0; c.spost = 0; z.c[l].push(c); nuove.push(c); }
     evento(s, { e: "coperte" });
     for (const l of [primo, 1 - primo]) for (const m of mosse[l] || []) if (m.sposta) { const c = tutte(s, l).find(x => x.u === m.u); if (c && mobile(s, c) && posto(s, m.z, l)) { c.spost++; c.spostT = s.turno; sposta(s, c, m.z); } }
     nuove.sort((a, b) => a.l === b.l ? a.ord - b.ord : a.l === primo ? -1 : 1);
@@ -300,9 +302,9 @@ const ZM = (() => {
     for (const x of tutte(s, c.l)) if (x !== c) for (const a of ab(x)) if ((a.q === "Go" || (a.q === "G" && x.z === c.z)) && (!a.se || cond(s, x, a))) fai(s, x, a);
   }
   function fineDelTurno(s) {
-    for (const l of [0, 1]) for (const c of tutte(s, l)) for (const a of ab(c)) if (a.q === "F" && c.z >= 0 && c.vis && (!a.se || cond(s, c, a))) fai(s, c, a);
-    s.zone.forEach((z, i) => { const C = campo(z); if (C.brucia) for (const l of [0, 1]) { const b = estremo(s, z.c[l].filter(x => x.vis), 1)[0]; if (b) { ricalcola(s); cambia(s, b, -C.brucia); } } if (C.rimonta) { ricalcola(s); const d = totale(s, i, 0) - totale(s, i, 1); if (d) s.enP[d < 0 ? 0 : 1]++; } });
-    for (const l of [0, 1]) for (const c of s.lati[l].mano) for (const a of leggi(c.a)) if (a.q === "A") { if (a.op === "sc") { if (costo(c) > 1) c.sc += a.n; } else c.m += a.n; }
+    for (const l of s.o) for (const c of tutte(s, l)) for (const a of ab(c)) if (a.q === "F" && c.z >= 0 && c.vis && (!a.se || cond(s, c, a))) fai(s, c, a);
+    s.zone.forEach((z, i) => { const C = campo(z); if (C.brucia) for (const l of s.o) { const b = estremo(s, z.c[l].filter(x => x.vis), 1)[0]; if (b) { ricalcola(s); cambia(s, b, -C.brucia); } } if (C.rimonta) { ricalcola(s); const d = totale(s, i, 0) - totale(s, i, 1); if (d) s.enP[d < 0 ? 0 : 1]++; } });
+    for (const l of s.o) for (const c of s.lati[l].mano) for (const a of leggi(c.a)) if (a.q === "A") { if (a.op === "sc") { if (costo(c) > 1) c.sc += a.n; } else c.m += a.n; }
     ricalcola(s); evento(s, { e: "fineTurno" }); if (s.turno >= TURNI) s.fine = esito(s);
   }
   function esito(s) { const t = totali(s); let a = 0, b = 0, pa = 0, pb = 0; for (const [x, y] of t) { if (x > y) a++; else if (y > x) b++; pa += x; pb += y; } const v = a !== b ? (a > b ? 0 : 1) : pa !== pb ? (pa > pb ? 0 : 1) : -1; return { vincitore: v, zone: [a, b], potenza: [pa, pb], spareggio: a === b }; }

@@ -21,6 +21,8 @@ function hashTesto(t) { let h = 2166136261; for (const ch of String(t)) { h ^= c
 // Il boss del giorno si sceglie tra le serie uscite prima di quel giorno, con un sorteggio che non dipende da quante sono.
 const INIZIO_GIRI = new Date(2026, 10, 9);   // lunedì 9 novembre 2026: così la settimana del 23 novembre è quella degli Dei
 // Serie nuove: giorno di uscita ("AAAA-MM-GG"). Entrano nel giro successivo e tra i boss dal giorno dopo. Le altre ci sono da sempre.
+// le zone che possono fare da «prima zona» in un evento o in un capitolo
+const ORDINE_CAMPI = ["pioggia", "notte", "stadio", "lava", "tempio"];
 const USCITA_SERIE = { giappone: "2026-11-24", circo: "2026-11-24", inutili: "2026-11-25", colori: "2026-11-25", arte: "2026-11-25", ospiti: "2026-11-25", pirati: "2026-11-28", folklore: "2026-11-28", sogni: "2026-11-28", norrena: "2026-11-29", arcade: "2026-11-29", commedia: "2026-11-29", alieni: "2026-11-29", natale: "2026-11-29", rickmorty: "2026-11-30", spongebob: "2026-11-30", winx: "2026-12-01", ninjago: "2026-12-01", minecraft: "2026-12-01", cars: "2026-12-08", brand: "2026-12-21" };   // quando esce una serie nuova: AAAA-MM-GG
 const uscitaPrima = (s, d) => { const u = USCITA_SERIE[s]; if (!u) return true; const [a, m, g] = u.split("-").map(Number); return new Date(a, m - 1, g) < d; };
 // le serie Jolly (Jolly) non fanno da serie della settimana né da boss del giorno: hanno poche carte e nessuna leggendaria
@@ -68,7 +70,7 @@ const Settimana = (() => {
     { nome: "Difficile", liv: [26, 30], rarita: ["epica", "leggendaria"],            abilita: .95, premio: { monete: piuMonete(900), bustine: { leggendaria: 1 } } },
   ];
   const MISSIONI = [
-    { id: "vinci", n: 5, testo: s => `Vinci 5 battaglie con almeno 3 carte ${s} in squadra`, premio: { monete: piuMonete(300) } },
+    { id: "vinci", n: 5, testo: s => `Vinci 5 battaglie con almeno 3 carte ${s} nel mazzo`, premio: { monete: piuMonete(300) } },
     { id: "bustine", n: 3, testo: s => `Apri 3 bustine ${s}`, premio: { monete: piuMonete(350) } },
     { id: "potenzia", n: 5, testo: s => `Potenzia 5 volte carte ${s}`, premio: { bustine: { epica: 1 } } },
   ];
@@ -79,10 +81,8 @@ const Settimana = (() => {
       return;
     }
     const st = stato(), s = st.serie, piu = id => { st.prog[id] = (st.prog[id] || 0) + 1; };
-    // nov 2026: conta anche la squadra intera (in modalità rapida scendono solo le prime 3 carte: con i Dei al 4° e 5° posto non contava)
-    const quante = ids => (ids || []).filter(id => PER_ID[id] && PER_ID[id].serie === s).length;
-    let intera = []; try { intera = squadraAttiva().carte; } catch (e) { /* niente */ }
-    if (tipo === "vittoria" && Math.max(quante(d.squadra), quante(intera)) >= 3) {
+    const quante = (d.squadra || []).filter(id => PER_ID[id] && PER_ID[id].serie === s).length;
+    if (tipo === "vittoria" && quante >= 3) {
       piu("vinci");
       const m = MISSIONI.find(x => x.id === "vinci"), n = st.prog.vinci;
       if (n <= m.n) setTimeout(() => mostraAvviso(n >= m.n ? `Missione della settimana completata: ${m.n} vittorie con 3 carte ${SERIE[s].nome}! Riscuoti il premio nella Strada.` : `Missione della settimana: ${n}/${m.n} vittorie con 3 carte ${SERIE[s].nome}.`), 1800);
@@ -116,7 +116,7 @@ const Settimana = (() => {
   function avvia(i) {
     const sf = SFIDE[i]; if (!sf) return;
     const se = SERIE[serie()];
-    const L = { id: "settimana", nome: `${se.nome} · ${sf.nome}`, abilita: sf.abilita, liv: sf.liv, premio: 60 + i * 40, punti: 0, xp: 90 + i * 40, xpCarte: 1.5 + i,
+    const L = { id: "settimana", nome: se.nome, sotto: `Sfida ${sf.nome.toLowerCase()}`, serieNemico: serie(), abilita: sf.abilita, liv: sf.liv, premio: 60 + i * 40, punti: 0, xp: 90 + i * 40, xpCarte: 1.5 + i,
       campo: campo(), settimana: { i }, rifai: () => avvia(i) };
     L.dopoVittoria = () => {
       const st = stato();
@@ -126,7 +126,7 @@ const Settimana = (() => {
       return `Prima vittoria della settimana: ${testoPremio(p)}!`;
     };
     schermoIntero(true);
-    setTimeout(() => avviaSfida(L, null, nemici(i)), ridotto ? 0 : 200);
+    setTimeout(() => avviaSfida(L, nemici(i)), ridotto ? 0 : 200);
   }
   const testoFine = () => { const d = Math.max(0, Math.ceil((fineSettimana() - Date.now()) / 864e5)); return d <= 1 ? "finisce oggi" : `ancora ${d} giorni`; };
 
@@ -138,9 +138,9 @@ const Settimana = (() => {
       <button class="btn piccolo" data-vista="modo-settimana">Vai alle sfide</button></div>`;
   }
   function htmlSfida() {
-    const s = serie(), se = SERIE[s], st = stato(), c = CAMPI[campo()];
+    const s = serie(), se = SERIE[s], st = stato(), c = ZM.CAMPI_Z[campo()];
     return `<section class="settimana" style="--c:${se.colore}">
-      <div class="titolo-riga piccola"><h3><span class="ev-stemma piccolo">${se.simbolo}</span> Sfide della settimana: ${esc(se.nome)}</h3><p class="nota">${testoFine()} · campo ${c.icona} ${c.nome} · squadre tutte ${esc(se.nome)}</p></div>
+      <div class="titolo-riga piccola"><h3><span class="ev-stemma piccolo">${se.simbolo}</span> Sfide della settimana: ${esc(se.nome)}</h3><p class="nota">${testoFine()} · prima zona: ${c.nome} · mazzi tutti ${esc(se.nome)}</p></div>
       <div class="sett-sfide">${SFIDE.map((sf, i) => `<button class="sett-sfida ${st.vinte[i] ? "fatta" : ""}" data-fx="spinta" data-sfida-settimana="${i}">
         <b>${sf.nome}</b><span>Lv ${sf.liv[0]}–${sf.liv[1]}</span>
         <small>${st.vinte[i] ? "✓ Premio preso questa settimana" : `Prima vittoria: ${testoPremio(sf.premio)}`}</small></button>`).join("")}</div>
@@ -176,20 +176,21 @@ const Settimana = (() => {
 const BossGiorno = (() => {
   // il boss di ogni serie: una sua leggendaria, ingigantita
   const BOSS = { eroi: "ironlus", db: "gokiele", dei: "zeutiz", nueve: "reina", maghi: "simoldemort", demoni: "lollifer", mestieri: "ludhacker", simpson: "lollart", barbapapa: "ritamma", starwars: "giueia", elementi: "auraria", creature: "vikyeletro", cyborg: "alessiai", carte: "maurire", paesi: "simonusa", farwest: "seneloon", apocalisse: "dieghunter", giappone: "samuruele", circo: "simoonauta", inutili: "lollimpo", colori: "aurormo", arte: "monnarita", pirati: "capbarbaludo", folklore: "pipsmammone", sogni: "tizincubo", norrena: "odiego", arcade: "giuliboss", commedia: "colombalice", alieni: "cervellone", natale: "babbolollo", rickmorty: "rickollo", spongebob: "sponalice", winx: "giutecna", ninjago: "ludorro", minecraft: "giulipper", cars: "ritruck", brand: "samiesel" };
+  // 29 dic 2026: corazza = cosa ha in più il suo mazzo, punto debole = cosa hanno in più le tue carte (regole come in leggenda.js)
   const CORAZZE = {
-    corazza:  { nome: "Corazza", desc: t => `Subisce il 40% di danni in meno dalle carte che non battono il suo tipo (${STILI[t].nome}).` },
-    rigenera: { nome: "Rigenerazione", desc: () => "Ogni turno recupera il 6% dei PV, a meno che non stia bruciando." },
-    furia:    { nome: "Furia", desc: () => "Sotto metà PV i suoi colpi fanno il 35% di danni in più." },
-    scudo:    { nome: "Scudo magico", desc: () => "Stordimento e indebolimento non hanno effetto su di lui." },
+    corazza:  { nome: "Corazza", desc: () => "Tutte le sue carte partono con +1.", regola: { bonus: () => 1 } },
+    rigenera: { nome: "Motore acceso", desc: () => "Dal turno 3 ha 1 energia in più.", regola: { en: 1, da: 3 } },
+    furia:    { nome: "Furia", desc: () => "Le sue carte che costano 5 o 6 hanno +4.", regola: { bonus: id => Zone.dati()[id].c >= 5 ? 4 : 0 } },
+    scudo:    { nome: "Asso nella manica", desc: () => "Inizia con 2 carte in più in mano.", regola: { mano: 2 } },
   };
   const DEBOLEZZE = {
-    serie:      { nome: "Teme una serie", desc: x => `Le carte ${SERIE[x].nome} gli fanno il 50% di danni in più.` },
-    sinergia:   { nome: "Teme le sinergie", desc: () => "Se la tua squadra ha una sinergia di serie (2 carte o più), parte con il 30% di PV in meno." },
-    multiverso: { nome: "Teme il Multiverso", desc: () => "Le tue carte con il Multiverso attivo gli fanno il 45% di danni in più." },
-    fuoco:      { nome: "Teme il fuoco", desc: () => "Le bruciature gli fanno il triplo dei danni." },
-    tipo:       { nome: "Teme un tipo", desc: t => `Le carte ${STILI[t].nome} gli fanno il 40% di danni in più (oltre al vantaggio di tipo).` },
+    serie:      { nome: "Teme una serie", desc: x => `Le tue carte ${SERIE[x].nome} hanno +3.`, regola: g => ({ bonus: id => PER_ID[id].serie === g.serieDebole ? 3 : 0 }) },
+    sinergia:   { nome: "Teme i gruppi", desc: () => "Se hai 4 o più carte della stessa serie, quelle carte hanno altri +2.", regola: (g, m) => { const n = Zone.gruppi(m); return { bonus: id => n[PER_ID[id].serie] >= 4 ? 2 : 0 }; } },
+    multiverso: { nome: "Teme il Multiverso", desc: () => "Se hai nel mazzo due versioni dello stesso amico, quelle carte hanno +3.", regola: (g, m) => ({ bonus: id => PER_ID[id].persona && m.filter(x => PER_ID[x].persona === PER_ID[id].persona).length >= 2 ? 3 : 0 }) },
+    fuoco:      { nome: "Teme i piccoli", desc: () => "Le tue carte che costano 1 o 2 hanno +2.", regola: () => ({ bonus: id => Zone.dati()[id].c <= 2 ? 2 : 0 }) },
+    tipo:       { nome: "Teme un tipo", desc: t => `Le tue carte ${STILI[t].nome} hanno +2.`, regola: g => ({ bonus: id => PER_ID[id].stile === g.tipoForte ? 2 : 0 }) },
   };
-  const PV_X = 2.2, GUARDIE = 3, LIV_GUARDIE = 25;   // PV del boss rispetto a una leggendaria al 30, guardie e loro livello (provati con le simulazioni)
+  const GUARDIE = 4;   // le carte che il boss ha di sicuro; il resto del mazzo è della sua serie
   function oggi(data = new Date()) {
     const k = chiaveGiorno(data), h = n => hashTesto(k + ":" + n);
     // fino al 24 novembre 2026 il boss resta quello calcolato col sistema vecchio (con le 17 serie di allora); dal 25 il sorteggio stabile
@@ -214,29 +215,13 @@ const BossGiorno = (() => {
     const pool = CARTE.filter(c => c.serie === g.serie && c.id !== g.id && c.rarita !== "comune");
     const out = [];
     while (out.length < GUARDIE && pool.length) { h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; out.push(pool.splice(h % pool.length, 1)[0].id); }
-    return [{ id: g.id, liv: 30, lode: true }, ...out.map((id, k) => ({ id, liv: LIV_GUARDIE + (k % 3), lode: false }))];
-  }
-  // trasforma il primo nemico nel boss del giorno (lo usano anche gli amici che guardano)
-  function prepara(Bt, g) {
-    const x = Bt.lati[1].squadra[0], mio = Bt.lati[0];
-    x.pvCura = Math.round(x.pvMax * 1.5);
-    x.pvMax = x.pv = Math.round(x.pvMax * PV_X);
-    x.att *= 1.2; x.vel += 3; x.bossGiorno = true;
-    if (g.corazza === "corazza") { const forte = g.tipoForte; x.dannoDa = a => a.c.stile === forte ? 1 : .6; }
-    if (g.corazza === "rigenera") x.rigenera = 6;
-    if (g.corazza === "furia") x.furia = 35;
-    if (g.corazza === "scudo") x.immuneEffetti = true;
-    const prima = x.dannoDa || (() => 1);
-    if (g.debolezza === "serie") x.dannoDa = a => prima(a) * (a.c.serie === g.serieDebole ? 1.5 : 1);
-    if (g.debolezza === "tipo") x.dannoDa = a => prima(a) * (a.c.stile === g.tipoForte ? 1.4 : 1);
-    if (g.debolezza === "multiverso") { const mv = new Set(((mio.sinergie || {}).multiverso || []).flatMap(m => m.ids)); x.dannoDa = a => prima(a) * (mv.has(a.id) ? 1.45 : 1); }
-    if (g.debolezza === "fuoco") x.bruciaX = 3;
-    if (g.debolezza === "sinergia" && ((mio.sinergie || {}).serie || []).some(s => s.liv >= 1)) x.pv = Math.round(x.pvMax * .7);
+    return [{ id: g.id, liv: 30, lode: true }, ...out.map(id => ({ id, liv: 30, lode: false }))];
   }
   function avvia() {
     if (!sbloccato()) return;
-    const g = oggi(), c = PER_ID[g.id];
-    const L = { id: "boss-giorno", nome: `${c.nome}, boss del giorno`, abilita: 1, liv: [28, 30], premio: 150, punti: 0, xp: 220, xpCarte: battutoOggi() ? 2 : 5,
+    const g = oggi(), c = PER_ID[g.id], mio = Zone.daGioco(), cor = CORAZZE[g.corazza].regola;
+    const L = { id: "boss-giorno", nome: c.nome, sotto: "Boss del giorno", volto: c.id, abilita: 1, seme: Zone.semeDi(g.chiave), serieNemico: g.serie, mazzoGia: mio,
+      regole: { mio: DEBOLEZZE[g.debolezza].regola(g, mio), ne: Object.assign({}, cor, { bonus: id => (cor.bonus ? cor.bonus(id) : 0) + (id === g.id ? 3 : 0) }) }, premio: 150, punti: 0, xp: 220, xpCarte: battutoOggi() ? 2 : 5,
       campo: g.campo, bossGiorno: g, rifai: () => avvia() };
     L.dopoVittoria = () => {
       if (battutoOggi()) return "Oggi l'avevi già battuto: il premio grosso torna domani con un boss nuovo.";
@@ -245,23 +230,23 @@ const BossGiorno = (() => {
       return `Boss del giorno sconfitto! ${testoPremio(p)}.`;
     };
     schermoIntero(true);
-    setTimeout(() => avviaSfida(L, null, squadra(g)), ridotto ? 0 : 200);
+    setTimeout(() => avviaSfida(L, squadra(g)), ridotto ? 0 : 200);
   }
   function htmlSfida() {
-    const g = oggi(), c = PER_ID[g.id], se = SERIE[g.serie], campo = CAMPI[g.campo];
+    const g = oggi(), c = PER_ID[g.id], se = SERIE[g.serie], campo = ZM.CAMPI_Z[g.campo];
     if (!sbloccato()) return `<section class="boss-giorno chiuso"><div class="bg-testa"><span class="bg-ico">☠</span><div><b>Boss del giorno</b><span class="nota">Finisci la storia (batti il boss dell'ultimo capitolo) per sbloccarlo: ogni giorno un boss diverso, molto forte, con un punto debole da scoprire.</span></div></div></section>`;
     return `<section class="boss-giorno" style="--c:${se.colore}">
       <div class="bg-testa">${htmlCarta(c, { piccola: true, liv: 30, lode: true })}
-        <div><small>Boss del giorno · cambia a mezzanotte</small><b>${esc(c.nome)}</b><span class="nota">${se.simbolo} ${esc(se.nome)} · ${STILI[c.stile].icona} ${STILI[c.stile].nome} · con ${GUARDIE} guardie al Lv ${LIV_GUARDIE}-${LIV_GUARDIE + 2} · campo ${campo.icona} ${campo.nome}</span></div></div>
+        <div><small>Boss del giorno · cambia a mezzanotte</small><b>${esc(c.nome)}</b><span class="nota">${se.simbolo} ${esc(se.nome)} · ${STILI[c.stile].icona} ${STILI[c.stile].nome} · mazzo ${esc(se.nome)} al livello 30, lui con +3 · prima zona: ${campo.nome}</span></div></div>
       <div class="bg-regole">
         <p class="bg-cor"><b>🛡 ${CORAZZE[g.corazza].nome}</b> ${descCorazza(g)}</p>
         <p class="bg-deb"><b>🎯 Punto debole: ${DEBOLEZZE[g.debolezza].nome}</b> ${descDebolezza(g)}</p>
       </div>
       <div class="azioni"><button class="btn primario" data-fx="spinta" data-azione="boss-giorno">${battutoOggi() ? "Rigioca (premio già preso)" : "Combatti"}</button>
-        <span class="nota">${battutoOggi() ? "✓ Battuto oggi. Domani arriva un boss nuovo." : `Prima vittoria del giorno: ${piuMonete(600)} monete + 1 Bustina Leggendaria + 5 potenziatori a ogni carta che scende in campo.`}</span></div>
+        <span class="nota">${battutoOggi() ? "✓ Battuto oggi. Domani arriva un boss nuovo." : `Prima vittoria del giorno: ${piuMonete(600)} monete + 1 Bustina Leggendaria e più potenziatori alle carte che giochi.`}</span></div>
     </section>`;
   }
-  return { oggi, prepara, avvia, htmlSfida, sbloccato, battutoOggi, squadra, descCorazza, descDebolezza, CORAZZE, DEBOLEZZE, PV_X };
+  return { oggi, avvia, htmlSfida, sbloccato, battutoOggi, squadra, descCorazza, descDebolezza, CORAZZE, DEBOLEZZE };
 })();
 
 // eventi delle missioni: li ascolta anche la settimana

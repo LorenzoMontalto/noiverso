@@ -6,7 +6,8 @@
 //  Si trovano nelle bombolette (negozio, bustine, boss). Ogni copia in più alza il livello, fino al 5.
 // ============================================================
 const Graffiti = (() => {
-  const LIV_MAX = 5, PREZZO = 250, MONETE_EXTRA = 60, PROB_IN_BUSTINA = .08;
+  const LIV_MAX = 1,   // 29 dic 2026: i graffiti sono solo belli da vedere (si spruzzano sul tavolo quando vinci): averne uno basta, i doppioni diventano monete
+     PREZZO = 250, MONETE_EXTRA = 60, PROB_IN_BUSTINA = .08;
   const PREZZI = { comune: 300, rara: 600, epica: 1200 };   // per comprare un graffito preciso nel negozio
   const BASE = {
     fiamma:   { rarita: "comune", nome: "Fuoco",            scritta: "BRUCIA TUTTO", colore: "#ff5a2e", simbolo: "🔥" },
@@ -37,42 +38,7 @@ const Graffiti = (() => {
   function impostaSuSquadra(i, id) { S.squadre = S.squadre.map((q, k) => k === i ? Object.assign({}, q, { graffito: id || null }) : q); }
   let perSquadra = null;   // squadra per cui si sta scegliendo nella finestra
 
-  function descrivi(id, l = 1) {
-    const v = valoreGraffito(id, l), n = x => String(Math.round(x * 10) / 10).replace(".", ",");
-    return {
-      fiamma: `+${n(v)}% ai danni di tutta la tua squadra.`,
-      muro: `−${n(v)}% ai danni che subisce la tua squadra.`,
-      cuore: `A fine turno la tua carta in campo recupera il ${n(v)}% dei PV.`,
-      fulmine: `Parti con ${v} energia in più e ne ricevi 1 in più a inizio turno 4.`,
-      spina: `Chi colpisce la tua carta perde il ${n(v)}% del danno che fa.`,
-      fortuna: `+${n(v)}% di probabilità di colpo critico.`,
-      blackout: `Il nemico parte con ${v} energia in meno e ne riceve 1 in meno a inizio turno 4.`,
-      specchio: `I critici del nemico diventano colpi normali e ti danno +${v} energia.`,
-      motorino: `La tua carta in campo schiva il ${n(v)}% dei colpi (sgomma via in motorino).`,
-      mirino: `Le schivate e le parate del nemico riescono il ${n(v)}% delle volte in meno, e i tuoi colpi fanno il ${n(v / 20)}% di danni in più.`,
-      vampiro: `Quando la tua carta colpisce recupera il ${n(v)}% dei danni che fa.`,
-      aglio: `Le cure del nemico (mosse, graffiti, sinergie, oggetti) valgono il ${n(v)}% in meno.`,
-    }[id];
-  }
-  const nomeOpposto = id => info(GRAFFITI_COPPIE[id]).nome;
-  // la stessa descrizione, ma vista da chi subisce il graffito del nemico
-  function descriviNemico(id, l = 1) {
-    const v = valoreGraffito(id, l), n = x => String(Math.round(x * 10) / 10).replace(".", ",");
-    return {
-      fiamma: `la sua squadra fa il ${n(v)}% di danni in più.`,
-      muro: `la sua squadra subisce il ${n(v)}% di danni in meno.`,
-      cuore: `a fine turno la sua carta in campo recupera il ${n(v)}% dei PV.`,
-      fulmine: `parte con ${v} energia in più e ne riceve 1 in più a inizio turno 4.`,
-      spina: `se colpisci la sua carta perdi il ${n(v)}% del danno che fai.`,
-      fortuna: `ha il ${n(v)}% di probabilità in più di fare un critico.`,
-      blackout: `parti con ${v} energia in meno e ne ricevi 1 in meno a inizio turno 4.`,
-      specchio: `i tuoi critici diventano colpi normali e gli danno +${v} energia.`,
-      motorino: `la sua carta in campo schiva il ${n(v)}% dei tuoi colpi.`,
-      mirino: `le tue schivate e parate riescono il ${n(v)}% delle volte in meno, e i suoi colpi fanno il ${n(v / 20)}% di danni in più.`,
-      vampiro: `quando la sua carta colpisce recupera il ${n(v)}% dei danni che fa.`,
-      aglio: `le tue cure valgono il ${n(v)}% in meno.`,
-    }[id];
-  }
+  const descrivi = () => "Si spruzza sul tavolo quando vinci.";
 
   // ---------------- disegno a bomboletta ----------------
   const cache = {};
@@ -201,7 +167,7 @@ const Graffiti = (() => {
         return `<div class="graffito-uscito r-${g.rarita}" style="--c:${g.colore};--i:${i}">
           <img src="${url(e.id)}" alt="${esc(g.nome)}">
           <b>${esc(g.nome)}</b>
-          <small>${e.nuovo ? "Nuovo!" : e.extra ? `Già al massimo: +${e.extra} monete` : `Sale al livello ${e.liv}!`}</small>
+          <small>${e.nuovo ? "Nuovo!" : e.extra ? `Ce l'avevi già: +${e.extra} monete` : "Tuo!"}</small>
         </div>`; }).join("")}</div>
       <div class="azioni centro"><button class="btn primario" data-azione="chiudi">Grande!</button><button class="btn" data-azione="graffiti-collezione">Vedi i tuoi graffiti</button></div>
     </div>`);
@@ -224,73 +190,20 @@ const Graffiti = (() => {
   function regaloIniziale() {
     if (S.admin || S.graffitiRegalo) return;
     S.graffitiRegalo = true;
-    if (!posseduti().length) { dai("fiamma"); salva(); setTimeout(() => mostraAvviso(`Novità: i graffiti! Te ne regalo uno, «${info("fiamma").nome}»: è già nella tua squadra, lo cambi dalla pagina Squadre.`), 2200); }
+    if (!posseduti().length) { dai("fiamma"); salva(); setTimeout(() => mostraAvviso(`Novità: i graffiti! Te ne regalo uno, «${info("fiamma").nome}»: si spruzza sul tavolo quando vinci. Lo cambi dal Negozio.`), 2200); }
   }
 
-  // ---------------- in battaglia ----------------
-  function mio() { const id = scelto(); return id ? { id, liv: liv(id) } : null; }
-  function aCaso(l) { const id = ORDINE[Math.floor(Math.random() * ORDINE.length)]; return { id, liv: Math.max(1, Math.min(LIV_MAX, l)) }; }
-  // graffito del nemico per i livelli contro il computer
-  function nemico(L) {
-    if (L.graffitoNemico !== undefined) return L.graffitoNemico;
-    const i = LIVELLI_SFIDA.findIndex(x => x.id === L.id);
-    return i >= 1 ? aCaso(i + 1) : null;
-  }
-  function htmlChip(g, lato) {
-    if (!g) return "";
-    const x = info(g.id);
-    return `<span class="graffito-chip ${lato ? "nemico" : ""}" style="--c:${x.colore}" title="${esc(lato ? "Nemico: " + descriviNemico(g.id, g.liv) : descrivi(g.id, g.liv))}">${esc(x.simbolo)} ${esc(x.nome)} <small>Lv ${g.liv}</small></span>`;
-  }
-  // in battaglia: chi usa quale graffito e cosa fa, scritto in piccolo (per chi non se lo ricorda)
-  function htmlBattaglia(Bt) {
-    const righe = [];
-    if (Bt.graffitiAnnullati) {
-      const [x, y] = Bt.graffitiAnnullati;
-      righe.push(`<div class="graffito-riga-b annullati" title="Si annullano: nessuno dei due ha effetto.">${htmlChip(x, 0)}${htmlChip(y, 1)}<small>Si annullano: nessuno dei due ha effetto.</small></div>`);
-    } else {
-      const [a, b] = [Bt.lati[0].graffito, Bt.lati[1].graffito];
-      if (a) righe.push(`<div class="graffito-riga-b" title="${esc(descrivi(a.id, a.liv))}">${htmlChip(a, 0)}<small>${esc(descrivi(a.id, a.liv))}</small></div>`);
-      if (b) righe.push(`<div class="graffito-riga-b" title="Nemico: ${esc(descriviNemico(b.id, b.liv))}">${htmlChip(b, 1)}<small>Nemico: ${esc(descriviNemico(b.id, b.liv))}</small></div>`);
-    }
-    return righe.length ? `<div class="graffiti-riga">${righe.join("")}</div>` : "";
-  }
-  function annunciaInBattaglia(Bt) {
-    const [a, b] = [Bt.lati[0].graffito, Bt.lati[1].graffito];
-    if (Bt.graffitiAnnullati) {
-      const [x, y] = Bt.graffitiAnnullati;
-      aggiungiRegistro({ testo: `I graffiti «${info(x.id).nome}» e «${info(y.id).nome}» si annullano: nessuno dei due ha effetto.`, avviso: true });
-    } else {
-      if (a) aggiungiRegistro({ testo: `Hai spruzzato «${info(a.id).nome}» (Lv ${a.liv}): ${descrivi(a.id, a.liv)}`, avviso: true });
-      if (b) aggiungiRegistro({ testo: `${Bt.lati[1].nome} ha spruzzato «${info(b.id).nome}» (Lv ${b.liv}): ${descriviNemico(b.id, b.liv)}`, avviso: true });
-    }
-    if (arena && arena.mettiGraffito) {
-      const g = Bt.graffitiAnnullati || [a, b], ar = arena;
-      g.forEach((x, l) => { if (x) telaPer(x.id).then(t => { if (arena === ar && ar.mettiGraffito) ar.mettiGraffito(l, t, !!Bt.graffitiAnnullati); }); });
-    }
-  }
+  // ---------------- in battaglia: la firma di chi vince (la disegna zone.js) ----------------
+  const firmaVittoria = () => { const id = scelto(); return id ? `<img class="zb-graffito" src="${url(id)}" alt="${esc(info(id).nome)}">` : ""; };
 
-  // ---------------- pagina Sfida: il tuo graffito ----------------
-  function htmlPannello() {
-    if (S.admin && !posseduti().length) S.graffiti = Object.fromEntries(ORDINE.map(id => [id, LIV_MAX]));
-    const id = scelto();
-    if (!id) return `<div class="graffito-pannello vuoto"><div><b>Nessun graffito in ${esc(squadraAttiva().nome)}</b><span class="nota">Un graffito si spruzza sul campo e vale per tutta la partita. Sceglilo tu, o compralo nel negozio.</span></div>
-      <button class="btn oro" data-fx="salto" data-azione="graffiti-collezione">${posseduti().length ? "Scegli" : "Vai al negozio"}</button></div>`;
-    const g = info(id), l = liv(id);
-    return `<div class="graffito-pannello" style="--c:${g.colore}">
-      <img src="${url(id)}" alt="">
-      <div class="graffito-info"><small>Graffito di ${esc(squadraAttiva().nome)}</small><b>${esc(g.nome)} <span class="graffito-liv">Lv ${l}</span></b><span class="nota">${esc(descrivi(id, l))}</span>
-        <span class="nota piccola">Si annulla contro «${esc(nomeOpposto(id))}».</span></div>
-      <div class="graffito-azioni"><button class="btn" data-fx="salto" data-azione="graffiti-collezione">Cambia</button><button class="btn piccolo" data-fx="salto" data-azione="vai-negozio" data-scheda="battaglia">Negozio</button></div>
-    </div>`;
-  }
   function htmlCollezione() {
-    const i = perSquadra ?? S.attiva, q = S.squadre[i], sel = graffitoDi(i);
-    return `<div class="graffiti-modale"><h2>Graffito per ${esc(q.nome)}</h2>
-      <p class="nota">Lo spruzzi sul campo ogni volta che giochi con questa squadra. Ogni copia in più alza il livello (massimo ${LIV_MAX}). I graffiti della stessa coppia si annullano a vicenda. Quelli che non hai li trovi nel negozio.</p>
-      <div class="graffiti-griglia">${ORDINE.map(id => { const g = info(id), c = copie(id), l = liv(id), usato = sel === id;
+    if (S.admin && !posseduti().length) S.graffiti = Object.fromEntries(ORDINE.map(id => [id, 1]));
+    const sel = scelto();
+    return `<div class="graffiti-modale"><h2>La tua firma</h2>
+      <p class="nota">Il graffito che scegli si spruzza sul tavolo ogni volta che vinci. Non cambia la battaglia: è solo per farlo sapere a tutti. Quelli che non hai li trovi nel negozio o nelle bustine.</p>
+      <div class="graffiti-griglia">${ORDINE.map(id => { const g = info(id), c = copie(id), usato = sel === id;
         return c ? `<button type="button" class="graffito-carta r-${g.rarita} ${usato ? "sel" : ""}" style="--c:${g.colore}" data-scegli-graffito="${id}">
-            <img src="${url(id)}" alt=""><b>${esc(g.nome)}</b><span class="graffito-liv">Lv ${l}${l < LIV_MAX ? ` · ${c}/${LIV_MAX}` : " · max"}</span>
-            <small>${esc(descrivi(id, l))}</small>${usato ? `<span class="graffito-inuso">✓ In questa squadra</span>` : ""}</button>`
+            <img src="${url(id)}" alt=""><b>${esc(g.nome)}</b>${usato ? `<span class="graffito-inuso">✓ In uso</span>` : ""}</button>`
           : `<div class="graffito-carta bloccato r-${g.rarita}"><div class="graffito-ombra">?</div><b>???</b><span class="graffito-liv">${RARITA[g.rarita] ? RARITA[g.rarita].nome : g.rarita}</span><small>Ancora da trovare</small></div>`; }).join("")}</div>
       <div class="azioni centro"><button class="btn" data-scegli-graffito="">Nessun graffito</button><button class="btn oro" data-fx="salto" data-azione="vai-negozio" data-scheda="battaglia">Compra graffiti</button></div>
     </div>`;
@@ -300,43 +213,33 @@ const Graffiti = (() => {
     const i = perSquadra ?? S.attiva;
     impostaSuSquadra(i, id || null); salva();
     if (!$("#modale").hidden) chiudiModale();
-    mostraAvviso(id ? `«${info(id).nome}» assegnato a ${S.squadre[i].nome}.` : `${S.squadre[i].nome} gioca senza graffito.`);
+    mostraAvviso(id ? `Quando vinci spruzzi «${info(id).nome}».` : "Nessun graffito quando vinci.");
     if (vista === "sfida" || vista === "squadra") disegna();
-  }
-  // riquadro nella pagina Squadre
-  function htmlSquadra() {
-    const id = scelto();
-    if (!id) return `<div class="graffito-squadra vuoto"><span><b>Graffito</b> <span class="nota">nessuno: ${posseduti().length ? "sceglilo per questa squadra" : "compralo nel negozio"}</span></span>
-      <button class="btn piccolo" data-fx="salto" data-azione="${posseduti().length ? "graffiti-collezione" : "vai-negozio"}">${posseduti().length ? "Scegli" : "Negozio"}</button></div>`;
-    const g = info(id), l = liv(id);
-    return `<div class="graffito-squadra" style="--c:${g.colore}"><img src="${url(id)}" alt="">
-      <span><b>${esc(g.nome)}</b> <span class="graffito-liv">Lv ${l}</span><br><span class="nota">${esc(descrivi(id, l))}</span></span>
-      <button class="btn piccolo" data-fx="salto" data-azione="graffiti-collezione">Cambia</button></div>`;
   }
   // negozio: ogni graffito si compra singolarmente; ogni copia in più alza il livello
   function compraUno(id, el) {
     const g = info(id), p = PREZZI[g.rarita];
     if (!p) return;
-    if (copie(id) >= LIV_MAX && !S.admin) { mostraAvviso("Questo graffito è già al livello massimo."); return; }
+    if (copie(id) >= LIV_MAX && !S.admin) { mostraAvviso("Questo graffito è già tuo."); return; }
     if (!S.admin && S.monete < p) { mostraAvviso("Non hai abbastanza monete."); return; }
     if (!S.admin) S.monete -= p;
     const e = dai(id); salva(); aggiornaTesta();
     if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 40, forma: "coriandolo", colori: [g.colore, "#ffffff"], velocita: 7, dimensione: 5 }); }
-    mostraAvviso(e.nuovo ? `Hai comprato «${g.nome}»! Assegnalo a una squadra nella pagina Squadre.` : `«${g.nome}» sale al livello ${e.liv}.`);
+    mostraAvviso(e.nuovo ? `Hai comprato «${g.nome}»! Sceglilo con «La mia firma» qui sopra.` : `Avevi già «${g.nome}».`);
     disegna();
   }
 
   // ---------------- negozio ----------------
   function htmlNegozio() {
     const tutti = ORDINE.slice(0, 3);
-    return `<div class="titolo-riga piccola"><h3>Graffiti</h3><p class="nota">Si spruzzano sul campo e valgono per tutta la battaglia. Ogni copia in più alza il livello (massimo ${LIV_MAX}). Poi li assegni alle tue squadre.</p></div>
+    return `<div class="titolo-riga piccola"><h3>Graffiti</h3><p class="nota">Si spruzzano sul tavolo quando vinci. Non cambiano la battaglia.</p><button class="btn piccolo" data-azione="graffiti-collezione">La mia firma</button></div>
       <div class="vetrina graffiti-vetrina">${ORDINE.map(id => { const g = info(id), c = copie(id), l = liv(id), p = PREZZI[g.rarita], max = c >= LIV_MAX;
         return `<div class="prodotto prodotto-graffito r-${g.rarita}" style="--c:${g.colore}">
           <img src="${url(id)}" alt="" class="graffito-vetrina-img">
           <b>${esc(g.nome)}</b>
           <span class="nota">${esc(descrivi(id, Math.min(LIV_MAX, l + (max ? 0 : 1))))}</span>
-          <span class="ne-hai">${c ? `Lv ${l}` : RARITA[g.rarita] ? RARITA[g.rarita].nome : g.rarita}</span>
-          <div class="prodotto-prezzi">${max && !S.admin ? `<span class="nota">Al massimo</span>` : `<button class="btn primario" data-fx="monete" data-compra-graffito="${id}" ${S.admin || S.monete >= p ? "" : "disabled"}>${c ? "Lv " + (l + 1) : "Compra"} · ${p} <i class="moneta-ico"></i></button>`}</div>
+          <span class="ne-hai">${c ? "Tuo ✓" : RARITA[g.rarita] ? RARITA[g.rarita].nome : g.rarita}</span>
+          <div class="prodotto-prezzi">${max && !S.admin ? `<span class="nota">Già tuo</span>` : `<button class="btn primario" data-fx="monete" data-compra-graffito="${id}" ${S.admin || S.monete >= p ? "" : "disabled"}>Compra · ${p} <i class="moneta-ico"></i></button>`}</div>
         </div>`; }).join("")}
       <div class="prodotto" style="--c:#ff5a2e">
         <div class="bomboletta-ico">${tutti.map(id => `<img src="${url(id)}" alt="">`).join("")}</div>
@@ -369,7 +272,7 @@ const Graffiti = (() => {
     const modifiche = ORDINE.filter(diverso).length;
     firma(ORDINE.map(id => inBozza(id).immagine)).then(() => { for (const id of ORDINE) { const im = document.querySelector(`.graffito-admin[data-id="${id}"] .graffito-anteprima`); if (im) im.src = url(id, inBozza(id)); } });
     return `<h3>Graffiti</h3>
-      <p class="nota">Qui decidi nome, scritta, colore e simbolo di ogni graffito, oppure un'immagine al posto del disegno: mettici le vostre battute! L'effetto in battaglia resta quello scritto sotto, così il gioco rimane bilanciato.</p>
+      <p class="nota">Qui decidi nome, scritta, colore e simbolo di ogni graffito, oppure un'immagine al posto del disegno: mettici le vostre battute! Compaiono sul tavolo quando chi li usa vince.</p>
       <p class="stato-bozza ${modifiche ? "attiva" : ""}" id="stato-bozza">${modifiche ? `<b>Bozza:</b> ${modifiche} ${modifiche === 1 ? "graffito modificato" : "graffiti modificati"}. La vedi solo tu finché non pubblichi.` : "Nessuna modifica in sospeso: tutti vedono quello che vedi qui."}</p>
       <form id="form-graffiti" class="form-graffiti" autocomplete="off">${ORDINE.map(id => { const g = inBozza(id);
         return `<fieldset class="graffito-admin ${diverso(id) ? "modificato" : ""}" data-id="${id}">
@@ -492,7 +395,7 @@ const Graffiti = (() => {
   // la bomboletta trovata in una bustina, da girare come una carta
   function htmlInBustina(e) {
     const g = info(e.id);
-    return `<div class="bomboletta-faccia" style="--c:${g.colore}"><img src="${url(e.id)}" alt=""><b>${esc(g.nome)}</b><small>${e.nuovo ? "Graffito nuovo!" : e.extra ? `Già al massimo: +${e.extra} monete` : `Graffito · sale al livello ${e.liv}`}</small><span class="nota">${esc(descrivi(e.id, e.liv))}</span></div>`;
+    return `<div class="bomboletta-faccia" style="--c:${g.colore}"><img src="${url(e.id)}" alt=""><b>${esc(g.nome)}</b><small>${e.nuovo ? "Graffito nuovo!" : e.extra ? `Ce l'avevi già: +${e.extra} monete` : "Graffito"}</small><span class="nota">${esc(descrivi(e.id, e.liv))}</span></div>`;
   }
-  return { htmlInBustina, pesca, info, liv, copie, posseduti, scelto, descrivi, url, tela, mio, nemico, aCaso, htmlChip, htmlBattaglia, annunciaInBattaglia, htmlPannello, apriCollezione, scegli, compra, apriBombolette, forseInBustina, regaloIniziale, htmlNegozio, htmlSquadra, compraUno, carica, htmlAdmin, anteprimaAdmin, pubblica, azioneAdmin, immagineScelta, apriEmoji, dai, ORDINE };
+  return { htmlInBustina, pesca, info, copie, posseduti, scelto, descrivi, url, tela, firmaVittoria, apriCollezione, scegli, compra, apriBombolette, forseInBustina, regaloIniziale, htmlNegozio, compraUno, carica, htmlAdmin, anteprimaAdmin, pubblica, azioneAdmin, immagineScelta, apriEmoji, dai, ORDINE };
 })();

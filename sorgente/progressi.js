@@ -113,8 +113,7 @@ const Livello = (() => {
   // fine di ogni battaglia (chiamata da premiaCarte): L = livelloAttuale, risultati = carte con lodeNuova ecc.
   function fineBattaglia(vinto, risultati) {
     const L = typeof livelloAttuale !== "undefined" ? livelloAttuale : null;
-    if (!L || L.spettatore || !attivo()) return;
-    const rapida = typeof carteBattaglia === "function" && carteBattaglia() === 3 ? .6 : 1;
+    if (!L || !attivo()) return;
     let p = 0;
     if (L.bossGruppo) p = PUNTI.bossGruppo;
     else if (L.vivo) p = vinto ? PUNTI.vivo : PUNTI.vivoPersa;
@@ -122,8 +121,8 @@ const Livello = (() => {
     else if (!vinto) p = B && B.turno >= 3 && !L.resa ? PUNTI.persa : 0;
     else if (L.storia) { const t = STORIA[L.storia.k] && STORIA[L.storia.k].tappe[L.storia.i]; p = t && t.boss ? PUNTI.storiaBoss : PUNTI.storia; }
     else if (L.bossGiorno) p = BossGiorno.battutoOggi() ? PUNTI.bossGiornoAncora : PUNTI.bossGiorno;
-    else if (L.settimana) p = PUNTI.settimana * rapida;
-    else p = (PUNTI.computer[L.id] || PUNTI.computer.recluta) * rapida;
+    else if (L.settimana) p = PUNTI.settimana;
+    else p = (PUNTI.computer[L.id] || PUNTI.computer.recluta);
     p += (risultati || []).filter(r => r && r.lodeNuova).length * PUNTI.lode;
     guadagna(p);
   }
@@ -199,28 +198,28 @@ const SfidePass = (() => {
   // ogni sfida: n da fare, XP del pass (pieni, non ridotti), e quanto conta un evento
   const GIORNO = [
     { id: "vinci-3", n: 3, xp: 150, testo: "Vinci 3 battaglie", conta: e => e.t === "battaglia" && e.vinto ? 1 : 0 },
-    { id: "finali-3", n: 3, xp: 150, testo: "Usa 3 mosse finali (quelle da 5 energia)", conta: e => e.t === "battaglia" ? e.finali : 0 },
-    { id: "serie-1", n: 1, xp: 150, testo: "Vinci con almeno 3 carte della stessa serie", conta: e => e.t === "battaglia" && e.vinto && e.serieMax >= 3 ? 1 : 0 },
-    { id: "ko-10", n: 10, xp: 150, testo: "Manda KO 10 carte nemiche", conta: e => e.t === "battaglia" ? e.ko : 0 },
+    { id: "finali-3", n: 3, xp: 150, testo: "Gioca 3 carte che costano 5 o 6", conta: e => e.t === "battaglia" ? e.grosse : 0 },
+    { id: "serie-1", n: 1, xp: 150, testo: "Vinci con almeno 3 carte della stessa serie nel mazzo", conta: e => e.t === "battaglia" && e.vinto && e.serieMax >= 3 ? 1 : 0 },
+    { id: "ko-10", n: 5, xp: 150, testo: "Vinci 5 zone", conta: e => e.t === "battaglia" ? e.zone : 0 },
     { id: "storia-1", n: 1, xp: 150, testo: "Vinci una tappa della storia (anche rigiocata)", conta: e => e.t === "battaglia" && e.vinto && e.tipo === "storia" ? 1 : 0 },
     { id: "difficile-1", n: 1, xp: 200, testo: "Vinci una sfida Boss o Leggenda contro il computer", conta: e => e.t === "battaglia" && e.vinto && (e.tipo === "boss" || e.tipo === "leggenda") ? 1 : 0 },
     { id: "bustine-2", n: 2, xp: 120, testo: "Apri 2 bustine", conta: e => e.t === "bustina" ? 1 : 0 },
     { id: "potenzia-3", n: 3, xp: 120, testo: "Potenzia 3 volte una carta", conta: e => e.t === "potenzia" ? 1 : 0 },
     { id: "amici-1", n: 1, xp: 200, testo: "Vinci contro un amico o dal vivo", conta: e => e.t === "battaglia" && e.vinto && (e.tipo === "amico" || e.tipo === "vivo") ? 1 : 0 },
-    { id: "modi-3", n: 3, xp: 150, testo: "Supera 3 fermate della Lunga Notte o piani della Scalata", conta: e => e.t === "modo" ? e.n : 0 },
+    { id: "modi-3", n: 3, xp: 150, testo: "Vinci 3 zone restando con più potenza in tutto", conta: e => e.t === "battaglia" && e.davanti ? e.zone : 0 },
   ];
   const SETTIMANA = [
     { id: "vinci-15", n: 15, xp: 600, testo: "Vinci 15 battaglie", conta: e => e.t === "battaglia" && e.vinto ? 1 : 0 },
     { id: "leggenda-5", n: 5, xp: 700, testo: "Vinci 5 sfide Leggenda contro il computer", conta: e => e.t === "battaglia" && e.vinto && e.tipo === "leggenda" ? 1 : 0 },
     { id: "storia-5", n: 5, xp: 500, testo: "Vinci 5 tappe della storia (anche rigiocate)", conta: e => e.t === "battaglia" && e.vinto && e.tipo === "storia" ? 1 : 0 },
     { id: "boss-2", n: 2, xp: 700, testo: "Batti 2 volte il boss del giorno", conta: e => e.t === "battaglia" && e.vinto && e.tipo === "bossGiorno" ? 1 : 0, serve: () => BossGiorno.sbloccato() },
-    { id: "finali-20", n: 20, xp: 500, testo: "Usa 20 mosse finali", conta: e => e.t === "battaglia" ? e.finali : 0 },
+    { id: "finali-20", n: 20, xp: 500, testo: "Gioca 20 carte che costano 5 o 6", conta: e => e.t === "battaglia" ? e.grosse : 0 },
     { id: "vivo-3", n: 3, xp: 700, testo: "Vinci 3 partite contro amici o dal vivo", conta: e => e.t === "battaglia" && e.vinto && (e.tipo === "amico" || e.tipo === "vivo") ? 1 : 0 },
-    { id: "sinergia-3", n: 3, xp: 600, testo: "Vinci 3 battaglie con 5 carte della stessa serie", conta: e => e.t === "battaglia" && e.vinto && e.serieMax >= 5 ? 1 : 0 },
-    { id: "ko-50", n: 50, xp: 500, testo: "Manda KO 50 carte nemiche", conta: e => e.t === "battaglia" ? e.ko : 0 },
+    { id: "sinergia-3", n: 3, xp: 600, testo: "Vinci 3 battaglie con 6 carte della stessa serie nel mazzo", conta: e => e.t === "battaglia" && e.vinto && e.serieMax >= 6 ? 1 : 0 },
+    { id: "ko-50", n: 30, xp: 500, testo: "Vinci 30 zone", conta: e => e.t === "battaglia" ? e.zone : 0 },
     { id: "bustine-8", n: 8, xp: 400, testo: "Apri 8 bustine", conta: e => e.t === "bustina" ? 1 : 0 },
-    { id: "alba-1", n: 1, xp: 700, testo: "Arriva all'alba nella Lunga Notte", conta: e => e.t === "modo" && e.alba ? 1 : 0 },
-    { id: "piano-8", n: 1, xp: 600, testo: "Supera l'ottavo piano della Scalata", conta: e => e.t === "modo" && e.piano >= 8 ? 1 : 0 },
+    { id: "alba-1", n: 1, xp: 700, testo: "Vinci una partita prendendo tutte e 3 le zone", conta: e => e.t === "battaglia" && e.vinto && e.zone >= 3 ? 1 : 0 },
+    { id: "piano-8", n: 3, xp: 600, testo: "Vinci 3 partite in Arena", conta: e => e.t === "battaglia" && e.vinto && e.tipo === "arena" ? 1 : 0 },
   ];
   const attivo = () => typeof S !== "undefined" && S && !S.admin && S.profilo && S.profilo.nome;
   const scegli = (pool, k, chiave) => {   // sempre le stesse per tutto il giorno (o la settimana), uguali per tutti
@@ -253,11 +252,11 @@ const SfidePass = (() => {
   // dati della battaglia appena finita
   function fineBattaglia(vinto) {
     const L = typeof livelloAttuale !== "undefined" ? livelloAttuale : null;
-    if (!L || L.spettatore || typeof B === "undefined" || !B) return;
+    if (!L || typeof B === "undefined" || !B) return;
     const tipo = L.storia ? "storia" : L.vivo ? "vivo" : L.amico ? "amico" : L.bossGruppo ? "bossGruppo" : L.bossGiorno ? "bossGiorno" : L.settimana ? "settimana" : L.id;
     const ids = B.lati[0].squadra.map(x => x.id), perSerie = {};
     for (const id of ids) if (PER_ID[id]) perSerie[PER_ID[id].serie] = (perSerie[PER_ID[id].serie] || 0) + 1;
-    evento({ t: "battaglia", vinto, tipo, finali: (B.finali && B.finali[0]) || 0, ko: B.lati[1].squadra.filter(x => x.pv <= 0).length, serieMax: Math.max(0, ...Object.values(perSerie)) });
+    evento({ t: "battaglia", vinto, tipo, grosse: B.grosse, zone: B.zone.filter(z => z > 0).length, davanti: B.potenza[0] > B.potenza[1], serieMax: Math.max(0, ...Object.values(perSerie)) });
   }
   function htmlPass() {
     if (!attivo()) return `<p class="nota">Le sfide del pass si vedono con il profilo normale.</p>`;

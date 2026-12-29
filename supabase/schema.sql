@@ -241,12 +241,13 @@ grant execute on function public.chiudi_partita_vivo(uuid, uuid, boolean, uuid, 
 -- La squadra con cui l'amico si difende: quella attiva nel suo salvataggio, con i livelli veri
 create or replace function public.squadra_amico(amico uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare d jsonb; att int;
+declare d jsonb; att int; mz int;
 begin
   if auth.uid() is null then raise exception 'Devi fare l''accesso'; end if;
   select dati into d from public.salvataggi where user_id = amico and slot = 'partita';
   if d is null then raise exception 'Questo giocatore non ha ancora un salvataggio'; end if;
   att := coalesce((d->>'attiva')::int, 0);
+  mz := case when d->'zone'->>'a' in ('0', '1', '2') then (d->'zone'->>'a')::int else 0 end;
   return jsonb_build_object(
     'nome', coalesce(nullif(d->'profilo'->>'nome', ''), 'Giocatore'),
     'avatar', case when coalesce((d->'carte'->>(d->'profilo'->>'avatar'))::int, 0) > 0 then d->'profilo'->>'avatar' else '' end,
@@ -275,7 +276,14 @@ begin
         -- modo del Jolly (rinforzo / camaleonte / imbucato) e tipo scelto per il Camaleonte
         'jm', case when d->'squadre'->att->>'jollyModo' in ('rinforzo', 'camaleonte', 'imbucato') then d->'squadre'->att->>'jollyModo' else 'rinforzo' end,
         'jt', case when d->'squadre'->att->>'jollyTipo' in ('FOR', 'DIF', 'VEL') then d->'squadre'->att->>'jollyTipo' else '' end) order by n)
-      from jsonb_array_elements_text(coalesce(d->'squadre'->att->'carte', '[]'::jsonb)) with ordinality as t(x, n)), '[]'::jsonb));
+      from jsonb_array_elements_text(coalesce(d->'squadre'->att->'carte', '[]'::jsonb)) with ordinality as t(x, n)), '[]'::jsonb),
+    -- 29 dic 2026: il mazzo da 12 della battaglia a zone, quello che l'amico sta usando (solo carte che possiede davvero)
+    'mazzo', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', x,
+        'liv', least(30, greatest(1, coalesce((d->'liv'->>x)::int, 1))),
+        'lode', coalesce((d->'liv'->>x)::int, 1) >= 30 and coalesce((d->'lodeXp'->>x)::int, 0) >= 2000) order by n)
+      from jsonb_array_elements_text(case when jsonb_typeof(d->'zone'->'m'->mz) = 'array' then d->'zone'->'m'->mz else '[]'::jsonb end) with ordinality as t(x, n)
+      where coalesce((d->'carte'->>x)::int, 0) > 0), '[]'::jsonb));
 end $$;
 
 create or replace function public.registra_sfida(amico uuid, vinto boolean) returns jsonb
@@ -2151,6 +2159,6 @@ grant execute on function public.chiave_foto() to authenticated;
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '6ac7562cc1'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select '5dbcf13da2'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

@@ -53,12 +53,14 @@ const Trofei = (() => {
     // nov 2026: titoli del livello giocatore (ogni 10 livelli, fino al 100)
     if (typeof Livello !== "undefined") for (const L of Object.keys(Livello.TITOLI).map(Number)) v.push({ id: `giocatore-${L}`, nome: `Livello giocatore ${L}`, desc: `Arriva al livello giocatore ${L}`, titolo: Livello.TITOLI[L], premio: 100, prog: () => (S.lv ? Livello.info().liv : 1), max: L });
     if (window.NOIVERSO_SUPABASE) v.push(
-      { id: "amici-10", nome: "Bullo di quartiere", desc: "Batti 10 volte la squadra di un amico", titolo: "Bullo di quartiere", premio: 300, prog: () => st("vinteAmici"), max: 10 },
+      { id: "amici-10", nome: "Bullo di quartiere", desc: "Batti 10 volte il mazzo di un amico", titolo: "Bullo di quartiere", premio: 300, prog: () => st("vinteAmici"), max: 10 },
       { id: "boss-20000", nome: "Ammazzaboss", desc: "Fai 20.000 danni ai boss del gruppo", titolo: "Ammazzaboss", premio: 300, prog: () => st("danniBoss"), max: 20000 },
       { id: "vivo-5", nome: "Campione dal vivo", desc: "Vinci 5 sfide dal vivo contro gli amici", titolo: "Campione dal vivo", premio: 400, prog: () => st("vinteVivo"), max: 5 },
       { id: "scambi-3", nome: "Mercante", desc: "Completa 3 scambi con gli amici", titolo: "Mercante", premio: 200, prog: () => st("scambi"), max: 3 },
     );
-    return v.map(t => Object.assign(t, { premio: piuMonete(t.premio) }));   // +50% di monete (carte.js)
+    // 29 dic 2026: Lunga Notte e Scalata non ci sono più: i loro trofei restano solo a chi li ha già raggiunti (titolo compreso)
+    const CHIUSI = /^(notte-|alba-|scalata-)/;
+    return v.filter(t => !CHIUSI.test(t.id) || presi()[t.id] || t.prog() >= t.max).map(t => Object.assign(t, { premio: piuMonete(t.premio) }));   // +50% di monete (carte.js)
   }
   const presi = () => S.trofei || {};
   const raggiunto = t => t.prog() >= t.max;

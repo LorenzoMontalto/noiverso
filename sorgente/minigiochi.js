@@ -12,7 +12,7 @@ const Minigiochi = (() => {
     { id: "slot", ico: "🎰", nome: "Slot del Noiverso", desc: "Tira la leva: tre simboli uguali e vinci", premi: 5, unita: "giri" },
     { id: "ruota", ico: "🎡", nome: "Ruota della fortuna", desc: "Un giro al giorno: monete, XP o una bustina", premi: 1, unita: "giro" },
     { id: "memory", ico: "🧠", nome: "Memory", desc: "Trova le 8 coppie con meno mosse possibile", premi: 2, unita: "partite" },
-    { id: "piuomeno", ico: "⚖️", nome: "Più o meno", desc: "La prossima carta ha più o meno PV? Incassa quando vuoi", premi: 2, unita: "partite" },
+    { id: "piuomeno", ico: "⚖️", nome: "Più o meno", desc: "La prossima carta ha più o meno potenza? Incassa quando vuoi", premi: 2, unita: "partite" },
     { id: "acchiappa", ico: "👆", nome: "Acchiappa la carta", desc: "Tocca le carte che spuntano, evita le bombe: 20 secondi", premi: 2, unita: "partite" },
     { id: "chi", ico: "❓", nome: "Chi è?", desc: "Riconosci la carta da un pezzetto della foto", premi: 2, unita: "partite" },
   ];
@@ -289,21 +289,21 @@ const Minigiochi = (() => {
   }
 
   // ================= 4. PIÙ O MENO =================
-  // Quanti PV (al livello 1) ha la prossima carta rispetto a quella scoperta? A parità vale come giusto.
+  // Quanta potenza ha la prossima carta rispetto a quella scoperta? A parità vale come giusto.
   // Premio base: 8 a risposta giusta (al massimo 10 di fila = 80); se sbagli tieni la metà.
   let pm = null;
-  const pvBase = c => statistiche(c, 1, false, c.rarita).pv;
+  const pvBase = c => Zone.dati()[c.id].p;
   function apriPiuMeno() {
     const pool = mie(); if (pool.length < 2) { mostraAvviso("Ti servono almeno 2 carte per giocare."); return; }
     pm = { premiata: inizia("piuomeno"), pool, ora: pool[Math.floor(Math.random() * pool.length)], fila: 0, finita: false };
     finestra("piuomeno", `<div class="pm-fila-barra" aria-label="Risposte giuste di fila">${Array.from({ length: 10 }, (_, k) => `<i data-pm-pip="${k}"></i>`).join("")}</div>
       <div class="pm-tavolo"><div class="pm-carta pm-ora"></div><div class="pm-vs">VS</div><div class="pm-carta pm-dopo"><div class="pm-gira"><div class="pm-fronte"></div><div class="pm-retro"><span>?</span></div></div></div></div>
       <div class="mg-contatori"><span><small>Di fila</small><b class="pm-fila">0</b></span><span><small>Vale</small><b class="pm-vale">0</b></span><span><small>Record</small><b>${stato().rec.piuomeno ?? "–"}</b></span></div>
-      <div class="pm-scelte"><button class="pm-bottone su" data-mini-pm="su"><b>▲</b>Più PV</button><button class="pm-bottone giu" data-mini-pm="giu"><b>▼</b>Meno PV</button></div>
+      <div class="pm-scelte"><button class="pm-bottone su" data-mini-pm="su"><b>▲</b>Più potenza</button><button class="pm-bottone giu" data-mini-pm="giu"><b>▼</b>Meno potenza</button></div>
       <button class="btn oro pm-incassa" data-mini-pm="incassa" disabled>💰 Incassa</button>`);
     aggiornaPremi("piuomeno"); disegnaPm(true);
   }
-  const facciaPm = c => `<img src="${imgCarta(c.id)}" alt=""><span class="pm-nome">${esc(c.nome)}</span><span class="pm-pv">${pvBase(c)} <small>PV</small></span>`;
+  const facciaPm = c => `<img src="${imgCarta(c.id)}" alt=""><span class="pm-nome">${esc(c.nome)}</span><span class="pm-pv">${pvBase(c)} <small>potenza</small></span>`;
   function disegnaPm(prima) {
     const o = $(".pm-ora"); o.innerHTML = facciaPm(pm.ora); if (!prima) riavvia(o, "arriva");
     const d = $(".pm-dopo"); d.classList.remove("girata", "giusto", "sbagliato"); d.querySelector(".pm-fronte").innerHTML = "";

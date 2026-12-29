@@ -44,9 +44,9 @@ const Reazioni = (() => {
   }
 
   // ---------- in battaglia ----------
-  const spettatore = () => !!(livelloAttuale && livelloAttuale.spettatore);
+  const spettatore = () => false;
   function htmlArena() {
-    const dalVivo = livelloAttuale && (livelloAttuale.vivo || livelloAttuale.spettatore);
+    const dalVivo = livelloAttuale && livelloAttuale.vivo;
     return `<div class="reazioni" id="reazioni">
       <button type="button" class="reazioni-apri" data-reazioni="apri" aria-label="Reazioni" aria-expanded="false"><span>😀</span><i class="reazioni-giro" hidden></i></button>
       <div class="reazioni-vassoio" id="reazioni-vassoio" hidden>
@@ -56,7 +56,7 @@ const Reazioni = (() => {
     </div>`;
   }
   function monta() {
-    const ar = $("#arena"); if (!ar || $("#reazioni")) return;
+    const ar = $("#zb"); if (!ar || $("#reazioni")) return;
     ar.insertAdjacentHTML("beforeend", htmlArena());
     if (!caricate) carica();
     firma(lista.map(x => x.img));
@@ -109,13 +109,11 @@ const Reazioni = (() => {
   }
   // fumetto grande sopra la carta in campo
   function mostra(lato, x) {
-    const ar = $("#arena"); if (!ar) return;
+    const ar = $("#zb"); if (!ar) return;
     const vecchia = document.querySelector(`.fumetto-reazione.lato-${lato}`); if (vecchia) vecchia.remove();
     const el = document.createElement("div");
     el.className = `fumetto-reazione lato-${lato} ${eFrase(x) ? "frase" : ""} ${x.img ? "immagine" : ""}`;
     el.innerHTML = htmlContenuto(x);
-    const p = arena && arena.puntoSchermo ? arena.puntoSchermo(lato) : null;
-    if (p) { el.classList.add("sulla-carta"); el.style.left = `${Math.max(70, Math.min(innerWidth - 70, p.x))}px`; el.style.top = `${Math.max(150, Math.min(innerHeight - 40, p.y))}px`; }
     document.body.appendChild(el);
     setTimeout(() => el.classList.add("via"), 2400);
     setTimeout(() => el.remove(), 2900);
@@ -123,7 +121,7 @@ const Reazioni = (() => {
   // reazioni degli spettatori: piccole, in alto al centro, con il nome
   function mostraTribuna(x, nome) {
     let t = $("#tribuna");
-    if (!t) { const ar = $("#arena"); if (!ar) return; ar.insertAdjacentHTML("beforeend", `<div class="tribuna" id="tribuna" aria-live="polite"></div>`); t = $("#tribuna"); }
+    if (!t) { const ar = $("#zb"); if (!ar) return; ar.insertAdjacentHTML("beforeend", `<div class="tribuna" id="tribuna" aria-live="polite"></div>`); t = $("#tribuna"); }
     const el = document.createElement("div");
     el.className = "tribuna-voce";
     el.innerHTML = `<small>👀 ${esc(nome)}</small><span class="${x.img ? "immagine" : ""}">${htmlContenuto(x)}</span>`;

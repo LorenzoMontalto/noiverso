@@ -27,7 +27,6 @@ const Amici = (() => {
   async function sfida(id) {
     if (!socialeAttivo()) { mostraAvviso("Le sfide tra amici funzionano nella versione online del gioco."); return; }
     if (B) return;
-    if (squadraAttiva().carte.length < CARTE_SQUADRA) { mostraAvviso("Prima prepara una squadra completa."); vai("squadra"); return; }
     let amico;
     try {
       amico = await rpcSociale("squadra_amico", { amico: id });
@@ -37,12 +36,13 @@ const Amici = (() => {
         if (o.totale >= 12) { mostraAvviso("Per oggi hai fatto tutte le sfide tra amici: riprova domani."); return; }
       }
     } catch (e) { mostraAvviso(e.message); return; }
-    const sq = (amico.squadra || []).filter(x => PER_ID[x.id]);
-    if (sq.length < 3) { mostraAvviso(`${amico.nome} non ha ancora una squadra pronta.`); return; }
+    // il suo mazzo da 12 (il server lo manda se conosce già la battaglia nuova); se no parto dalle sue 5 carte più forti e lo completo
+    const suo = l => (Array.isArray(l) ? l : []).filter(x => x && PER_ID[x.id]), mazzo = suo(amico.mazzo), sq = mazzo.length === 12 ? mazzo : suo(amico.squadra);
+    if (sq.length < 3) { mostraAvviso(`${amico.nome} non ha ancora un mazzo pronto.`); return; }
     chiudiModale();
     schermoIntero(true);
-    setTimeout(() => avviaSfida({ id: "amico", nome: `Squadra di ${amico.nome}`, abilita: .85, liv: [1, 30], premio: 0, punti: 0, xp: 0,
-      amico: { id, nome: amico.nome, avatar: amico.avatar, prova: !!S.admin }, graffitoNemico: amico.graffito && GRAFFITI_COPPIE[amico.graffito.id] ? amico.graffito : null }, null, sq), ridotto ? 0 : 220);
+    setTimeout(() => avviaSfida({ id: "amico", nome: amico.nome, sotto: "Mazzo guidato dal computer", ia: 2, premio: 0, punti: 0, xp: 0, seme: Zone.semeDi(id),
+      amico: { id, nome: amico.nome, avatar: amico.avatar, prova: !!S.admin } }, sq), ridotto ? 0 : 220);
   }
 
   async function chiudi() {
@@ -55,9 +55,8 @@ const Amici = (() => {
     if (vinto) {
       e.monete = piuMonete(S.amiciOggi.vinte < VINTE_PAGATE ? 90 : 20); e.xp = ridXP(110);
       S.amiciOggi.vinte++; S.stats.vittorie++; if (!a.prova) S.stats.vinteAmici = (S.stats.vinteAmici || 0) + 1;
-      if (arena) arena.vittoria(0);
       setTimeout(() => { const el = $(".fine b"); if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 70, forma: "coriandolo", colori: ["#f2c14e", "#ff2e46", "#3fd8ff", "#ffffff"], velocita: 8, dimensione: 5, durata: 1500 }); } }, 200);
-    } else S.stats.sconfitte++;
+    } else if (!B.pari) S.stats.sconfitte++;
     S.monete += e.monete;
     const su = aggiungiXP(e.xp);
     L.esito = e;
@@ -82,8 +81,8 @@ const Amici = (() => {
       : e.stato === "ok" ? (e.vinto ? `<span class="punti-amico">Vittoria registrata: ${esc(a.nome)} lo vedrà tra le sfide ricevute</span>` : `<span class="punti-amico perso">${esc(a.nome)} si è difeso</span>`)
       : `<small class="errore">${esc(e.stato)}</small>`;
     return `<div class="fine ${e.vinto ? "vinto" : "perso"}">
-      <b>${e.vinto ? "Vittoria!" : "Sconfitta"}</b>
-      <span>${e.vinto ? `Hai battuto la squadra di ${esc(a.nome)}!` : `La squadra di ${esc(a.nome)} ha resistito.`}</span>
+      <b>${titoloFine()}</b>
+      <span>${e.vinto ? `Hai battuto il mazzo di ${esc(a.nome)}!` : `Il mazzo di ${esc(a.nome)} ha resistito.`}</span>
       ${punti}
       <span>+${e.monete} monete · +${e.xp} XP</span>
       ${htmlEspCarte()}
@@ -104,7 +103,7 @@ const Amici = (() => {
   }
   function apriElenco() {
     apriModale(`<div class="amici-modale"><h2>Sfida un amico</h2>
-      <p class="nota">Combatti contro la squadra che l'amico ha in campo adesso, guidata dal computer. Vinci monete ed esperienza, ma niente punti classifica: quelli si fanno solo con le sfide dal vivo. Massimo 3 sfide al giorno contro lo stesso amico.</p>
+      <p class="nota">Combatti contro il mazzo che l'amico sta usando adesso, guidato dal computer. Vinci monete ed esperienza, ma niente punti classifica: quelli si fanno solo con le sfide dal vivo. Massimo 3 sfide al giorno contro lo stesso amico.</p>
       <div id="amici-elenco">${htmlElenco()}</div></div>`);
   }
   function aggiornaElenco() { const el = $("#amici-elenco"); if (el) el.innerHTML = htmlElenco(); }
@@ -122,7 +121,7 @@ const Amici = (() => {
       const mostra = () => {
         if (B || Tutorial.attivo || !$("#accesso").hidden || !$("#modale").hidden) { setTimeout(mostra, 2500); return; }
         apriModale(`<div class="amici-modale"><h2>Mentre non c'eri…</h2>
-          <p class="nota">Alcuni amici hanno sfidato la tua squadra (guidata dal computer): ${righe.filter(r => !r.vinto).length} volte ti sei difeso, ${righe.filter(r => r.vinto).length} hai perso.</p>
+          <p class="nota">Alcuni amici hanno sfidato il tuo mazzo (guidato dal computer): ${righe.filter(r => !r.vinto).length} volte ti sei difeso, ${righe.filter(r => r.vinto).length} hai perso.</p>
           <ul class="amici-lista">${righe.slice(0, 12).map(r => { const n = nomi[r.sfidante] || {};
             return `<li>${htmlAvatar(String(n.avatar || ""), "mini")}<div class="amico-info"><b>${esc(String(n.nome || "Un amico"))}</b><small>${r.vinto ? "ti ha battuto" : "ha perso contro di te"}</small></div>
               ${r.vinto ? `<button class="btn primario piccolo" data-fx="spinta" data-sfida-amico="${esc(r.sfidante)}">Rivincita</button>` : `<span class="vinto-tag">Difesa!</span>`}</li>`; }).join("")}</ul>
@@ -211,7 +210,7 @@ const Boss = (() => {
         <span class="nota">Attacchi oggi: ${S.admin ? "prova admin" : `${colpi}/3`}</span></div>`}
       ${top.length ? `<ol class="boss-classifica">${top.map((x, i) => `<li class="${x.id === Archivio.uid ? "io" : ""}"><span>${i + 1}</span>${htmlAvatar(String(x.avatar || ""), "mini")}<b>${esc(String(x.nome))}</b><em>${Number(x.danni).toLocaleString("it-IT")}</em></li>`).join("")}</ol>`
         : `<p class="nota">Nessuno l'ha ancora colpito. Sii il primo!</p>`}
-      ${grande ? `<p class="nota piccola">Tutti colpiscono lo stesso boss: 3 attacchi al giorno a testa, al massimo 6.000 danni ad attacco. Quando cade ne arriva subito un altro, più forte, fino a domenica, e il premio cresce: abbattere questo boss (n° ${n}) dà a chi l'ha colpito ${testoPremio(premioBoss(n))} e una bomboletta; il prossimo darà ${testoPremio(premioBoss(n + 1))}. A chi ha fatto più danni a un boss anche ${testoPremio(PREMIO_MVP)}; se batte il record del gruppo, in più ${testoPremio(PREMIO_RECORD)}. Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un premio di consolazione, più ricco quanto più l'avete distrutto.</p>` : ""}
+      ${grande ? `<p class="nota piccola">Tutti colpiscono lo stesso boss: 3 attacchi al giorno a testa. Ogni attacco è una partita: i danni sono 20 per ogni punto di potenza che hai in campo alla fine, più 400 per ogni zona vinta (al massimo 6.000). Quando cade ne arriva subito un altro, più forte, fino a domenica, e il premio cresce: abbattere questo boss (n° ${n}) dà a chi l'ha colpito ${testoPremio(premioBoss(n))} e una bomboletta; il prossimo darà ${testoPremio(premioBoss(n + 1))}. A chi ha fatto più danni a un boss anche ${testoPremio(PREMIO_MVP)}; se batte il record del gruppo, in più ${testoPremio(PREMIO_RECORD)}. Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un premio di consolazione, più ricco quanto più l'avete distrutto.</p>` : ""}
     </div>`;
   }
 
@@ -225,36 +224,27 @@ const Boss = (() => {
     if (!stato) { mostraAvviso(errore || "Non trovo il boss."); return; }
     if (rimasti() <= 0) { mostraAvviso("Il boss è appena caduto: sta arrivando il prossimo, riprova tra un attimo."); return; }
     if (!S.admin && (stato.colpi_oggi || 0) >= 3) { mostraAvviso("Oggi hai già attaccato il boss 3 volte: torna domani."); return; }
-    if (squadraAttiva().carte.length < CARTE_SQUADRA) { mostraAvviso("Prima prepara una squadra completa."); vai("squadra"); return; }
     const c = cartaBoss(stato.settimana);
     schermoIntero(true);
-    setTimeout(() => avviaSfida({ id: "boss-gruppo", nome: `${c.nome} Gigante`, abilita: .9, liv: [30, 30], premio: 0, punti: 0, xp: 0,
-      bossGruppo: { settimana: stato.settimana, pv: rimasti(), prova: !!S.admin }, graffitoNemico: { id: Graffiti.ORDINE[(c.id.length + stato.settimana.length * 7) % Graffiti.ORDINE.length], liv: 3 } }, null, [{ id: c.id, liv: LIVELLO_MAX, lode: true }]), ridotto ? 0 : 220);
+    setTimeout(() => avviaSfida({ id: "boss-gruppo", nome: `${c.nome} Gigante`, sotto: "Boss del gruppo", volto: c.id, ia: 2, premio: 0, punti: 0, xp: 0, seme: Zone.semeDi(stato.settimana), serieNemico: c.serie,
+      regole: { ne: { bonus: id => id === c.id ? 5 : 0 } }, bossGruppo: { settimana: stato.settimana, prova: !!S.admin } }, [{ id: c.id, liv: LIVELLO_MAX, lode: true }]), ridotto ? 0 : 220);
   }
-  // Il boss in battaglia: tanti PV (quelli che restano al boss del gruppo, al massimo 99.999) e colpi più forti
-  function prepara(Bt, pv) {
-    const x = Bt.lati[1].squadra[0], L = livelloAttuale && livelloAttuale.bossGruppo;
-    x.pvCura = Math.round(x.pvMax * 1.5);   // le cure del boss contano come se avesse PV normali (×1,5), non i suoi 99.999
-    x.pvMax = x.pv = Math.max(1, Math.min(pv || L.pv, 99999));
-    x.att = Math.round(x.att * 1.2); x.vel += 4;   // colpisce più forte, ma non troppo: così l'attacco dura e si fanno danni
-    if (L) L.pvInizio = x.pv;
-  }
+  // Esempio: 75 di potenza in campo e 2 zone vinte = 75 × 20 + 2 × 400 = 2.300 danni. Chi si ritira non fa danni.
+  const danniDi = b => livelloAttuale.resa ? 0 : Math.max(0, b.potenza[0]) * 20 + b.zone.filter(z => z > 0).length * 400;
   async function chiudi() {
-    const L = livelloAttuale, b = L.bossGruppo, x = B.lati[1].squadra[0];
-    const danni = Math.max(0, Math.round(b.pvInizio - Math.max(0, x.pv)));
+    const L = livelloAttuale, b = L.bossGruppo, danni = danniDi(B);
     // nov 2026: premi come una vittoria contro il livello più difficile (Leggenda), anche quando la squadra cade:
     // le carte scese in campo prendono potenziatori (3 a testa; le 30 e lode potenziatori universali), e monete ed XP
     // sono quelli della Leggenda (300 monete, 40 XP) più un extra per i danni (1 moneta ogni 40 danni, fino a 150).
     // Esempio: 2.000 danni → 300 + 50 × 1,5 = 375 monete.
     const LG = LIVELLI_SFIDA.find(x => x.id === "leggenda") || { premio: 200, xp: 200, xpCarte: 2.6 };
     L.espCarte = premiaCarte(LG.xpCarte, B.vincitore === 0, true, true);
-    if (B.vincitore !== 0) S.stats.sconfitte++;
+    if (B.vincitore === 0) S.stats.vittorie++; else if (!B.pari) S.stats.sconfitte++;
     const e = { danni, contati: Math.min(danni, 6000), monete: piuMonete(LG.premio + Math.min(150, Math.round(danni / 40))), xp: ridXP(LG.xp), stato: b.prova ? "prova" : "invio" };
     S.monete += e.monete;
     const su = aggiungiXP(e.xp);
     L.esito = e;
     if (!b.prova) { Missioni.evento("boss", { danni: e.contati }); S.stats.danniBoss = (S.stats.danniBoss || 0) + e.contati; }
-    if (B.vincitore === 0 && arena) arena.vittoria(0);
     salva(); aggiornaTesta(); aggiornaBattaglia();
     if (su) setTimeout(() => mostraAvviso(`Pass: livello ${su} raggiunto!`), 900);
     if (!b.prova) {
@@ -267,13 +257,13 @@ const Boss = (() => {
   function htmlFine() {
     const L = livelloAttuale, e = L.esito;
     // la battaglia è appena finita e i premi non sono ancora calcolati (succede per un attimo): niente schermata a metà
-    if (!e) return `<div class="fine boss-fine"><b>${B.vincitore === 0 ? "Boss abbattuto!" : "Sconfitta"}</b><span class="nota">Conto i danni…</span></div>`;
+    if (!e) return `<div class="fine boss-fine"><b>${L.resa ? "Ti sei ritirato" : B.vincitore === 0 ? "Che botta!" : "Attacco finito"}</b><span class="nota">Conto i danni…</span></div>`;
     const info = e.stato === "prova" ? `<small class="nota">Prova da admin: i danni non contano.</small>`
       : e.stato === "invio" ? `<small class="nota">Registro i danni…</small>`
       : e.stato === "ok" ? (e.sconfittoOra ? `<span class="punti-amico">Colpo finale! Il boss${e.numero > 1 ? ` n° ${e.numero}` : ""} è caduto: tutti quelli che l'hanno colpito ricevono il premio. È già arrivato il boss n° ${e.prossimo}.</span>` : `<span class="nota">Al boss restano ${Number(e.rimasti).toLocaleString("it-IT")} PV.</span>`)
       : `<small class="errore">${esc(e.stato)}</small>`;
     return `<div class="fine ${B.vincitore === 0 ? "vinto" : "perso boss-fine"}">
-      <b>${B.vincitore === 0 ? "Boss abbattuto!" : "Sconfitta"}</b>
+      <b>${L.resa ? "Ti sei ritirato" : B.vincitore === 0 ? "Che botta!" : "Attacco finito"}</b>
       <span class="boss-danni"><b>${e.danni.toLocaleString("it-IT")}</b> danni</span>
       <span>${e.danni > e.contati ? `Ne contano ${e.contati.toLocaleString("it-IT")} (massimo per attacco).` : "Inflitti al boss del gruppo."}</span>
       ${info}
@@ -309,5 +299,5 @@ const Boss = (() => {
       carica(true);
     } catch (e) { mostraAvviso(e.message); carica(true); }
   }
-  return { PREMIO, PREMIO_MVP, PREMIO_RECORD, premioBoss, premioConsolazione, carta: cartaBoss, carica, htmlCompatto, htmlGrande, attacca, prepara, chiudi, htmlFine, riscatta, get stato() { return stato; } };
+  return { PREMIO, PREMIO_MVP, PREMIO_RECORD, premioBoss, premioConsolazione, carta: cartaBoss, carica, htmlCompatto, htmlGrande, attacca, chiudi, htmlFine, riscatta, get stato() { return stato; } };
 })();

@@ -1,9 +1,9 @@
 // Service worker di Noiverso: fa partire il gioco in fretta e tiene in memoria codice e immagini.
 // La pagina principale arriva sempre dalla rete (così gli aggiornamenti arrivano subito);
 // i file con il codice hanno nel nome un'impronta, quindi una volta scaricati non cambiano più.
-const VERSIONE = "cda8c973";
+const VERSIONE = "6bdbd123";
 const CACHE = "noiverso-" + VERSIONE;
-const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.1bd50870.js", "motore.f4ea1853.js", "zone-motore.e716e95f.js", "zone-carte.07db5de9.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.d0e8f818.js", "mappe.c5ee2638.js", "storia.1daaae0c.js", "leggenda.c07dd80b.js", "tutorial.857cde5d.js", "missioni.8ab41631.js", "sociale.df617be0.js", "collezione.c041f185.js", "graffiti.533ff509.js", "zaino.ba1e8b12.js", "online.4b8c508a.js", "reazioni.4a0e6db8.js", "eventi.896b1e10.js", "progressi.0ca114b7.js", "extra.6a0e1517.js", "telaio.805ae76e.js", "lobby.38c9139a.js", "stagioni.3f26c2ac.js", "notte.a4bbb3c7.js", "scalata.19826e99.js", "giorno.0f249344.js", "minigiochi.f609bd35.js", "zone.d3edabe3.js", "chat.9ec87057.js", "app.847d2d5e.js", "supabase-ponte.3aa8eb27.js", "immagini.4049f28f.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
+const BASE = ["./", "installa.html", "manifest.webmanifest", "icone/icona-192.png", "icone/icona-512.png", "icone/apple-touch-icon.png", "carte.1bd50870.js", "zone-motore.101d1069.js", "zone-carte.07db5de9.js", "effetti.9fb9bc7f.js", "suoni.48664f04.js", "scena3d.03b1f154.js", "mappe.c5ee2638.js", "storia.1daaae0c.js", "leggenda.59dc6ed2.js", "tutorial.656a6c4e.js", "missioni.935cdae3.js", "sociale.6ce929e4.js", "collezione.eb39d15e.js", "graffiti.295a8059.js", "online.e86caa3e.js", "reazioni.acf3ac5a.js", "eventi.a2215633.js", "progressi.44a1b6f0.js", "extra.dda4d965.js", "telaio.805ae76e.js", "lobby.0bbf40f8.js", "stagioni.3f26c2ac.js", "giorno.6ce887f5.js", "minigiochi.9969663c.js", "zone.f4ad34f9.js", "chat.9ec87057.js", "soglia.06abf148.js", "app.c74dcbe1.js", "supabase-ponte.3aa8eb27.js", "immagini.4049f28f.js", "three.min.9274bbce.js", "supabase.min.8816af04.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));

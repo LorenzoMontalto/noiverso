@@ -30,12 +30,13 @@ async def giro(b, nome, w, h, mobile):
     pg.on("console", lambda m: errori.append(m.text) if m.type == "error" and "favicon" not in m.text and "Failed to load resource" not in m.text else None)
     J = pg.evaluate
     await pg.goto(URL); await pg.wait_for_timeout(1500)
+    controlla(f"[{nome}] apertura: portale, logo e carte coperte", await J("!document.querySelector('#soglia').hidden && document.querySelectorAll('.sg-c').length === 9 && !document.querySelector('.sg-c img')"))
     # account nuovo
     await pg.fill("#acc-nick", "Prova" + nome); await pg.fill("#acc-pass", "segreta1"); await pg.click("#form-account button[type=submit]"); await pg.wait_for_timeout(2500)
     await pg.click("#form-profilo button[type=submit]"); await pg.wait_for_timeout(2500)
     if await J("!!document.querySelector('[data-tut=\"esci\"]')"): await pg.click('[data-tut="esci"]'); await pg.wait_for_timeout(1000)
     await J("chiudiModale()")
-    controlla(f"[{nome}] il gioco parte e mostra la home", await J("vista === 'strada' && !!document.querySelector('#vista .lb-gioca')"))
+    controlla(f"[{nome}] il gioco parte e mostra la home", await J("vista === 'strada' && document.querySelector('#soglia').hidden && !!document.querySelector('#vista .lb-gioca')"))
     # chat (dic 2026): il tasto c'è, si apre, si scrive in pubblica e il messaggio compare
     await pg.wait_for_timeout(5500)
     await J("Chat.apri()"); await pg.wait_for_timeout(800)
@@ -54,8 +55,8 @@ async def giro(b, nome, w, h, mobile):
     controlla(f"[{nome}] bustina aperta con riepilogo delle carte", await J("document.querySelectorAll('.riepilogo-bustina .rb-carta').length >= 4"))
     await J("document.querySelector('[data-azione=\"chiudi-riepilogo\"]')?.click()"); await pg.wait_for_timeout(600)
     # le pagine principali
-    for v in ["squadra", "album", "negozio", "sfida", "notte", "scalata", "pass", "storia", "classifica", "strada",
-              "modo-storia", "modo-leggenda", "leggenda", "modo-computer", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-vivo", "modo-amici"]:
+    for v in ["squadra", "album", "negozio", "sfida", "pass", "storia", "classifica", "strada",
+              "modo-storia", "modo-leggenda", "leggenda", "modo-zone", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-vivo", "modo-amici"]:
         await J(f"chiudiModale(); vai('{v}')"); await pg.wait_for_timeout(700)
         controlla(f"[{nome}] pagina {v}", await J(f"vista === '{v}' && document.querySelector('#vista').innerText.length > 40"))
         controlla(f"[{nome}] pagina {v}: niente esce di lato", await J("document.documentElement.scrollWidth <= innerWidth + 1"))
@@ -69,7 +70,7 @@ async def giro(b, nome, w, h, mobile):
         controlla(f"[{nome}] negozio, scheda {sch}", await J(f"negozioScheda === '{sch}' && document.querySelector('#vista').innerText.length > 80"))
     await J("negozioScheda = 'offerte'")
     # la Battaglia a zone: mazzo di prova, due turni giocati, ritiro
-    await J("(() => { chiudiModale(); (S.zone = S.zone || { m: [[], [], []], a: 0, pt: 0, v: 0, s: 0, g: '', r: 0 }).visto = 1; vai('modo-zone'); Zone._prova(ZONE_MAZZI[0].id); Zone._inizia(1); })()")
+    await J("(() => { chiudiModale(); (S.zone = S.zone || { m: [[], [], []], a: 0, pt: 0, v: 0, s: 0, g: '', r: 0 }).visto = 1; vai('modo-zone'); Zone._prova(ZONE_MAZZI[0].id); avviaSfida('sfidante'); })()")
     for t in (1, 2):
         for _ in range(60):
             if await J("Zone._p() && ['gioca', 'domanda'].includes(Zone._p().fase)"): break
@@ -79,19 +80,35 @@ async def giro(b, nome, w, h, mobile):
         if await J("Zone._p() && Zone._p().s.turno === 3 && Zone._p().fase !== 'attesa'"): break
         await pg.wait_for_timeout(250)
     controlla(f"[{nome}] battaglia a zone: si arriva al turno 3", await J("!!Zone._p() && Zone._p().s.turno === 3"))
-    await J("(() => { document.querySelector('[data-zona=menu]').click(); document.querySelector('[data-zona=ritiro-si]').click(); document.querySelector('.zb-scritta [data-zona=esci]').click(); })()"); await pg.wait_for_timeout(400)
+    await J("(() => { document.querySelector('[data-zona=menu]').click(); document.querySelector('[data-zona=ritiro-si]').click(); document.querySelector('#zb-premi [data-azione=esci-battaglia]').click(); })()"); await pg.wait_for_timeout(400)
     controlla(f"[{nome}] battaglia a zone: ci si ritira e si torna alla pagina", await J("!Zone.attiva && !document.querySelector('#zb')"))
-    # una battaglia vera contro il computer: si gioca finché finisce (o per un massimo di mosse)
-    await J("chiudiModale(); Scena3D.imposta({ velocita: 3 }); avviaSfida('recluta', null, null, true)"); await pg.wait_for_timeout(5000)
-    controlla(f"[{nome}] la battaglia parte", await J("!!B && !!document.querySelector('#azioni')"))
-    for _ in range(120):
-        if await J("!B || B.vincitore >= 0"): break
-        await J("""(() => { const s = document.querySelector('[data-sostituisci]:not([disabled]), .sostituzione [data-i]'); if (s) { s.click(); return; }
-          const m = [...document.querySelectorAll('#azioni [data-mossa]:not([disabled])')]; if (m.length) m[m.length - 1].click(); })()""")
-        await pg.wait_for_timeout(1200)
-    fine = await J("!!B && B.vincitore >= 0")
-    controlla(f"[{nome}] la battaglia arriva alla fine", fine)
-    if not fine: print("     stato:", await J("B ? JSON.stringify({ turno: B.turno, sost: B.serveSostituzione(0), pv: B.lati.map(L => L.squadra.map(x => Math.round(x.pv))), tasti: [...document.querySelectorAll('#azioni button')].map(b => (b.dataset.mossa ?? b.dataset.azione ?? b.className) + (b.disabled ? '(x)' : '')).slice(0, 12) }) : 'nessuna battaglia'"))
+    # una tappa della storia giocata fino in fondo, con le mosse scelte dal computer anche per me
+    await J("chiudiModale(); avviaStoria(0, 0)")
+    for _ in range(600):
+        f = await J("Zone._p() && Zone._p().fase")
+        if f == "finita": break
+        if f == "gioca": await J("(() => { const P = Zone._p(); P.messe = ZM.pensa(P.s, 0, 2).mosse; document.querySelector('[data-zona=fine]').click(); })()")
+        await pg.wait_for_timeout(250)
+    await pg.wait_for_timeout(600)
+    controlla(f"[{nome}] la battaglia arriva alla fine", await J("!!B && B.vincitore >= 0 && document.querySelectorAll('.zb-esito span').length === 3 && !!document.querySelector('#zb-premi .fine button')"))
+    controlla(f"[{nome}] fine battaglia: i tasti si vedono senza scorrere", await J("(() => { const r = document.querySelector('#zb-premi .fine .azioni button').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight + 1; })()"))
+    await J("esciBattaglia()"); await pg.wait_for_timeout(500)
+    # il tutorial: ogni passo indica qualcosa che esiste davvero
+    await J("chiudiModale(); S.inventario.benvenuto = 0; Tutorial.avvia()"); vuoti, passi = [], 0
+    for _ in range(40):
+        await pg.wait_for_timeout(500)
+        st = await J("""(() => { const t = document.querySelector('#tutorial'); if (!t) return null; const b = t.querySelector('[data-tut=avanti], [data-tut=salta-passo]');
+          return { titolo: t.querySelector('.tut-testa b').textContent, vuoto: t.classList.contains('senza-buco'), fine: b && b.textContent === 'Inizia a giocare' }; })()""")
+        if not st: break
+        passi += 1
+        if st["vuoto"] and passi > 1 and not st["fine"]: vuoti.append(st["titolo"])
+        await J("document.querySelector('#tutorial [data-tut=avanti], #tutorial [data-tut=salta-passo]').click()")
+    controlla(f"[{nome}] tutorial: {passi} passi, tutti indicano qualcosa {vuoti or ''}", passi > 12 and not vuoti)
+    # si torna all'apertura: «Bentornato», le mie carte nell'anello, e si rientra dal portale
+    await J("chiudiModale(); vaiAccesso()"); await pg.wait_for_timeout(1200)
+    controlla(f"[{nome}] apertura: bentornato con le mie carte", await J("!!document.querySelector('.sg-gioca') && document.querySelectorAll('.sg-c:not(.coperta)').length > 0"))
+    await J("document.querySelector('.sg-gioca').click()"); await pg.wait_for_timeout(2500)
+    controlla(f"[{nome}] apertura: GIOCA porta nella home", await J("vista === 'strada' && document.querySelector('#soglia').hidden && document.querySelector('#accesso').hidden"))
     controlla(f"[{nome}] nessun errore nella pagina", not errori)
     for e in errori[:8]: print("     errore:", e[:300])
     await ctx.close()

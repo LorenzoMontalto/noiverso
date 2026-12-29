@@ -9,14 +9,10 @@ const CARTE_SQUADRA = 5;
 const NUM_SQUADRE = 3;
 
 const LIVELLI_SFIDA = [
-  { id: "recluta",  nome: "Recluta",  rarita: ["comune", "rara"],       liv: [1, 3], abilita: 0.4,  premio: 40,  punti: 1, xp: 60, xpCarte: 1,
-    desc: "Comuni e rare al livello 1–3. Per imparare." },
-  { id: "sfidante", nome: "Sfidante", rarita: ["rara", "epica"],        liv: [6, 12], abilita: 0.65, premio: 70,  punti: 2, xp: 90, xpCarte: 1.5,
-    desc: "Rare ed epiche, livello 6–12." },
-  { id: "boss",     nome: "Boss",     rarita: ["epica", "leggendaria"], liv: [14, 22], abilita: 0.85, premio: 120, punti: 4, xp: 140, xpCarte: 2,
-    desc: "Epiche e leggendarie, livello 14–22. Gioca bene." },
-  { id: "leggenda", nome: "Leggenda", rarita: ["leggendaria", "epica"], liv: [25, 30], abilita: 1.0,  premio: 200, punti: 8, xp: 200, xpCarte: 2.6, lode: true,
-    desc: "Il meglio del mazzo al livello 25–30, con la lode. Il massimo." },
+  { id: "recluta",  nome: "Recluta",  premio: 40,  punti: 1, xp: 60,  xpCarte: 1,   desc: "Gioca carte a caso. Per imparare le regole." },
+  { id: "sfidante", nome: "Sfidante", premio: 70,  punti: 2, xp: 90,  xpCarte: 1.5, desc: "Sceglie bene le zone, con un mazzo tutto di una serie." },
+  { id: "boss",     nome: "Boss",     premio: 120, punti: 4, xp: 140, xpCarte: 2,   desc: "Un mazzo costruito bene e carte di livello 15 (+1 a testa)." },
+  { id: "leggenda", nome: "Leggenda", premio: 200, punti: 8, xp: 200, xpCarte: 2.6, desc: "I mazzi migliori, carte al 30 (+2 a testa) e pochi errori." },
 ];
 // nov 2026: gli XP del pass da battaglie, bustine e missioni sono un quinto di prima (il pass sale soprattutto con le Sfide del pass)
 const XP_RIDUZIONE = 0.2, ridXP = n => Math.max(1, Math.round(n * XP_RIDUZIONE));
@@ -25,7 +21,7 @@ const XP_SCONFITTA = 4, XP_BUSTINA = 3;
 // Tipi di bustina: quante carte e con che probabilità esce l'ultima
 const TIPI_BUSTINA = {
   benvenuto:   { nome: "Bustina di benvenuto", carte: 5, distinte: true, ultima: { rara: 80, epica: 20 },
-    desc: "5 carte tutte diverse: abbastanza per la prima squadra." },
+    desc: "5 carte tutte diverse: le prime del tuo mazzo." },
   normale:     { nome: "Bustina",              carte: 4, ultima: "peso4", desc: "4 carte, l'ultima almeno Rara." },
   epica:       { nome: "Bustina Epica",        carte: 4, ultima: { epica: 80, leggendaria: 20 }, desc: "4 carte, l'ultima almeno Epica." },
   leggendaria: { nome: "Bustina Leggendaria",  carte: 5, ultima: { leggendaria: 100 }, desc: "5 carte, l'ultima è Leggendaria (e può uscire in versione Ultra)." },
@@ -108,7 +104,7 @@ const attesa = ms => new Promise(r => setTimeout(r, ms));
 const ridotto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------- Stato del giocatore ----------------
-const IMPOSTAZIONI_BASE = { modalita: "classica", velocita: "normale", effetti: true, consigli: true, grafica: "alta" };
+const IMPOSTAZIONI_BASE = { velocita: "normale", effetti: true, consigli: true, grafica: "alta" };
 function statoNuovo() {
   return {
     v: 2, monete: MONETE_INIZIALI, carte: {},
@@ -156,12 +152,12 @@ const livello = id => infoCarta(id).liv;
 const haLode = id => infoCarta(id).lode;
 const possedute = () => CARTE.filter(c => S.carte[c.id] > 0);
 // In quali squadre è una carta (numeri da 1): serve a capire quali conviene potenziare
-const squadreDi = id => (S.squadre || []).map((q, i) => (q.carte || []).includes(id) ? i + 1 : 0).filter(Boolean);
+const squadreDi = id => Zone.mazziDi(id);   // in quali mazzi sta una carta (1, 2, 3)
 function htmlBadgeSquadra(id) {
   const sq = squadreDi(id); if (!sq.length) return "";
-  const attiva = sq.includes((S.attiva || 0) + 1);
-  const testo = sq.length === 1 ? `Squadra ${sq[0]}` : `Squadre ${sq.join(" · ")}`;
-  return `<span class="badge-squadra ${attiva ? "attiva" : ""}" title="${attiva ? "Nella squadra che usi adesso" : "In una delle tue squadre"}">⚑ ${testo}</span>`;
+  const attiva = sq.includes(Zone.stato().a + 1);
+  const testo = sq.length === 1 ? `Mazzo ${sq[0]}` : `Mazzi ${sq.join(" · ")}`;
+  return `<span class="badge-squadra ${attiva ? "attiva" : ""}" title="${attiva ? "Nel mazzo che usi adesso" : "In uno dei tuoi mazzi"}">⚑ ${testo}</span>`;
 }
 const potenziabili = () => possedute().filter(c => infoCarta(c.id).puoi).length;
 // Etichetta sulle carte: verde "▲ Potenzia" se puoi farla salire adesso,
@@ -458,6 +454,8 @@ function puoAscendere(id) {
 }
 const haUltra = id => !!(S.ultra && S.ultra[id] && PER_ID[id] && PER_ID[id].ultra);
 const PROB_ULTRA = .15;   // quando trovi una carta che ha la versione Ultra, 15 volte su 100 è Ultra (circa 1 bustina su 180, 1 Leggendaria su 18)
+// costo e potenza (con il bonus del livello): sono i numeri che contano in battaglia
+const sottoCarta = (c, opz, liv, lode) => { const d = Zone.dati()[c.id], p = d.p + (opz.coperta ? 0 : Zone.bonusLivello(liv || 1, lode)); return `<span class="cp-tag"><b class="zv-c" title="Costo in energia">${d.c}</b><b class="zv-p" title="Potenza">${p}</b></span>${opz.piccola ? "" : `<span class="ruolo-cosa">${Zone.nomiChiavi(c.id) || "Nessuna abilità"}</span>`}`; };
 function htmlCarta(c, opz = {}) {
   const liv = opz.liv ?? livello(c.id);
   const lode = opz.lode ?? (opz.liv === undefined && haLode(c.id));
@@ -470,7 +468,7 @@ function htmlCarta(c, opz = {}) {
     ${opz.mini ? "" : '<i class="tl-om" aria-hidden="true"></i>'}${(t => t || `<i class="tl tl-${coperta ? "vuota" : c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? "ultra" : rar}" aria-hidden="true"></i>`)(coperta || typeof Cosmetici === "undefined" ? "" : Cosmetici.htmlTelaio(opz.cc !== undefined ? opz.cc : (opz.liv === undefined || opz.stelle !== undefined) && S.carte[c.id] && !S.admin ? Cosmetici.corniceCarta(c.id) : ""))}
     ${coperta ? `<div class="punto-domanda">?</div>${opz.mini ? "" : `
     <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span></div>
-    <div class="carta-piede"><div class="carta-sotto"><span class="ruolo-tag">${esc(RUOLI[c.ruolo].nome)}</span> ${opz.piccola ? "" : `<span class="ruolo-cosa">${esc(RUOLI[c.ruolo].cosa)}</span>`}</div></div>`}` : opz.mini ? "" : `
+    <div class="carta-piede"><div class="carta-sotto">${sottoCarta(c, opz, liv, lode)}</div></div>`}` : opz.mini ? "" : `
     <div class="carta-testa"><span class="stile s-${c.stile}" title="${STILI[c.stile].nome}">${c.stile}</span><span class="serie-ico" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}">${SERIE[c.serie].simbolo}</span>${liv ? `<span class="liv ${lode ? "lode" : ""}">${lode ? "30 e lode" : `Lv ${liv}`}</span>` : ""}</div>
     ${htmlEtichettaPot(info)}${info && !opz.mini && puoAscendere(c.id) ? `<span class="potenziabile ascesa-pronta" title="Al 30: può salire di rarità"><b>⬆</b><em>Ascesa</em></span>` : ""}
     ${salita && !opz.mini ? `<span class="ascesa-tag" title="Salita di rarità: era ${esc(RARITA[c.rarita].nome.toLowerCase())}">⬆</span>` : ""}
@@ -479,54 +477,11 @@ function htmlCarta(c, opz = {}) {
       ${!coperta && !opz.mini && (opz.olo ?? (opz.liv === undefined && haOlo(c.id))) ? `<div class="olo-scritta">✦ Olografica</div>` : ""}
       ${(() => { const st = opz.stelle ?? (info && !opz.mini && typeof Maestria !== "undefined" ? Maestria.stelle(c.id) : 0); return st ? `<div class="carta-maestria" title="Maestria: ${st} stelle su 5">${"★".repeat(st)}<i>${"★".repeat(5 - st)}</i></div>` : ""; })()}
       <div class="carta-nome${c.nome.length > 22 ? " lunghissimo" : c.nome.length > 16 ? " lungo" : ""}">${esc(c.nome)}</div>
-      <div class="carta-sotto"><span class="ruolo-tag">${esc(RUOLI[c.ruolo].nome)}</span> ${opz.piccola ? "" : `<span class="ruolo-cosa">${esc(RUOLI[c.ruolo].cosa)}</span>`}</div>
+      <div class="carta-sotto">${sottoCarta(c, opz, liv, lode)}</div>
     </div>`}
   </div>`;
 }
 
-function descrMossa(mo) {
-  const p = [];
-  if (mo.pot) p.push(mo.colpi ? `Potenza ${mo.pot} ×${mo.colpi}` : `Potenza ${mo.pot}`);
-  const e = mo.eff;
-  if (e) {
-    p.push({
-      brucia: `brucia ${e.val}% PV per ${e.turni} turni`, stordisci: `${e.val}% di stordire`,
-      indebolisci: `attacco nemico −${e.val}% per ${e.turni} turni`, ruba: `ruba ${e.val} energia`,
-      potenzia: `attacco di tutta la squadra +${e.val}% per ${e.turni} turni`, scudo: `prossimo colpo −${e.val}%`,
-      nebbia: "il prossimo attacco nemico va a vuoto", cura: `cura il ${e.val}% dei PV`, energia: `+${e.val} energia`,
-    }[e.tipo]);
-  }
-  if (mo.drena) p.push(`cura il ${mo.drena}% dei danni`);
-  if (mo.penetra) p.push(`ignora il ${mo.penetra}% della difesa`);
-  return p.join(" · ");
-}
-
-// Etichette corte con gli effetti di una mossa (sotto i danni, nei pulsanti della battaglia).
-// "nemico" = effetto sull'avversario (rosso), "te" = effetto su chi la usa (verde), "colpo" = come colpisce.
-function etichetteMossa(mo) {
-  const t = [], e = mo.eff, turni = n => n ? ` · ${n} ${n === 1 ? "turno" : "turni"}` : "";
-  if (mo.colpi) t.push(["colpo", `×${mo.colpi} colpi`]);
-  if (e) t.push({
-    brucia: ["nemico", `🔥 Brucia${turni(e.turni)}`], stordisci: ["nemico", `💫 ${e.val}% stordisce`],
-    indebolisci: ["nemico", `⬇ Indebolisce −${e.val}%${turni(e.turni)}`], ruba: ["nemico", `⚡ Ruba ${e.val} energia`],
-    potenzia: ["te", `⬆ Squadra +${e.val}%${turni(e.turni)}`], scudo: ["te", `⛨ Scudo −${e.val}%`],
-    nebbia: ["te", "☁ Schiva il prossimo"], cura: ["te", `♥ Cura ${e.val}% PV`], energia: ["te", `⚡ +${e.val} energia`],
-  }[e.tipo] || ["colpo", e.tipo]);
-  if (mo.drena) t.push(["te", `♥ Ti cura ${mo.drena}% dei danni`]);
-  if (mo.penetra) t.push(["colpo", `➹ Ignora ${mo.penetra}% difesa`]);
-  return t.length ? `<span class="mossa-eff">${t.map(([k, x]) => `<i class="eff-${k}">${esc(x)}</i>`).join("")}</span>` : "";
-}
-
-// Statistiche con evidenziata quella potenziata dal tipo della carta
-function htmlStatGriglia(c, s) {
-  const su = { FOR: ["att"], DIF: ["dif"], VEL: ["vel"] }[c.stile] || [];
-  const cella = (k, nome) => `<div class="${su.includes(k) ? `potenziata s-${c.stile}` : ""}"><b>${s[k]}</b><span>${nome}${su.includes(k) ? " ▲" : ""}</span></div>`;
-  return `<div class="stat-griglia">${cella("pv", "PV")}${cella("att", "Attacco")}${cella("dif", "Difesa")}${cella("vel", "Velocità")}</div>`;
-}
-function htmlTipo(c) {
-  const t = STILI[c.stile], debole = Object.entries(STILI).find(([, x]) => x.batte === c.stile);
-  return `<p class="passiva tipo-riga"><b class="s-${c.stile}">${t.icona} Tipo ${esc(t.nome)}</b>: ${esc(t.bonus)}. Batte ${esc(STILI[t.batte].nome)}, soffre ${esc(debole[1].nome)}.</p>`;
-}
 // 29 nov 2026: dall'album si scorre tra le carte della stessa serie con le frecce ai lati (o ← →, o strisciando),
 // nello stesso ordine dell'album e solo tra quelle che vedi (le carte trovate, con i filtri se ne hai messi).
 // Esempio: 12 carte trovate della serie, sei sulla terza → «3/12», ‹ porta alla seconda, › alla quarta; dall'ultima si torna alla prima.
@@ -542,16 +497,15 @@ function vicineAlbum(id) {
 // Ascesa, Jolly, confronto e scelta della cornice; e toccando la foto la vedi intera a tutto schermo.
 function htmlDettaglioCarta(id, opz = {}) {
   const verso = opz.verso, solo = !!opz.solo;
-  const c = PER_ID[id], inf = infoCarta(id), liv = inf.liv || 1, lode = inf.lode, rar = rarCarta(id), s = statistiche(c, liv, lode, rar), r = RUOLI[c.ruolo];
+  const c = PER_ID[id], inf = infoCarta(id), liv = inf.liv || 1, lode = inf.lode, rar = rarCarta(id);
   const copie = S.carte[id] || 0, vic = solo ? null : vicineAlbum(id);
-  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: +5% di PV e di danni in battaglia.</p>`
-            : !S.carte[c.id] ? "" : liv >= LIVELLO_MAX ? `<p class="olo-nota">✦ È al <b>livello massimo</b>: quando la ritrovi in una bustina esce <b>olografica 1 volta su 10</b> (di solito è 1 su 50). L'olografica dà +5% di PV e di danni.</p>`
-            : `<p class="nota">✦ Può uscire <b>olografica</b> (+5% di PV e di danni): 1 volta su 50, che diventa <b>1 su 10</b> quando questa carta è al livello ${LIVELLO_MAX}.</p>`}
-          ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro e +10% di PV e di danni in battaglia.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare (+10% in battaglia): esce raramente quando la trovi in una bustina, sempre nella Bustina Ultra.</p>`) : ""}`;
+  const noteVersioni = `${haOlo(c.id) ? `<p class="olo-nota">✦ <b>Olografica</b>: brilla quando la inclini.</p>`
+            : !S.carte[c.id] ? "" : `<p class="nota">✦ Può uscire <b>olografica</b>: 1 volta su 50, <b>1 su 10</b> quando questa carta è al livello ${LIVELLO_MAX}.</p>`}
+          ${c.ultra ? (haUltra(c.id) ? `<p class="ultra-nota">◆ <b>Versione Ultra</b>: cornice nera e oro.</p>` : `<p class="nota">Questa carta ha anche una <b>versione Ultra</b> da trovare: esce raramente nelle bustine, sempre nella Bustina Ultra.</p>`) : ""}`;
   const maestria = Maestria.htmlDettaglio(id), cornice = solo ? "" : Cosmetici.htmlSceltaCarta(id);
   // dic 2026: tutto in una schermata. Su computer tre colonne (foto e maestria | chi è e mosse | livello e cornice);
   // su telefono la foto piccola in alto accanto al nome, e sotto le schede Info · Mosse · Livello · Maestria.
-  const pagine = [["info", "Info"], ["mosse", "Mosse"], ["livello", "Livello"]].concat(maestria ? [["maestria", "Maestria"]] : [], cornice ? [["cornice", "Cornice"]] : []);
+  const pagine = [["info", "Info"], ["livello", "Livello"]].concat(maestria ? [["maestria", "Maestria"]] : [], cornice ? [["cornice", "Cornice"]] : []);
   const pag = pagine.some(([k]) => k === pagDettaglio) ? pagDettaglio : "info";
   return `
     <div class="dettaglio dett3${verso ? ` scorre-${verso}` : ""}" data-pag="${pag}">
@@ -569,24 +523,18 @@ function htmlDettaglioCarta(id, opz = {}) {
       </div>
       <div class="dett-schede" role="tablist">${pagine.map(([k, n]) => `<button type="button" role="tab" data-dett-pag="${k}" aria-selected="${k === pag}">${n}</button>`).join("")}</div>
       <div class="dett-p dett-p-info">
-        <div class="ruolo-box"><b>${esc(r.nome)}</b><span>${esc(r.cosa)}</span><p>${esc(r.passiva)}</p></div>
-        ${htmlStatGriglia(c, s)}
-        ${htmlBonusRarita(rar === c.rarita ? c : Object.assign({}, c, { rarita: rar }))}${rar !== c.rarita ? `<p class="nota">⬆ Salita di rarità: in origine era ${esc(RARITA[c.rarita].nome.toLowerCase())}.</p>` : ""}
-        ${htmlTipo(c)}
         ${Zone.htmlScheda(id)}
-        ${squadreDi(id).length ? `<p class="passiva"><b>⚑ In squadra:</b> ${squadreDi(id).map(n => esc(S.squadre[n - 1].nome || `Squadra ${n}`) + (n === (S.attiva || 0) + 1 ? " (quella che usi adesso)" : "")).join(", ")}.</p>` : ""}
+        ${rar !== c.rarita ? `<p class="nota">⬆ Salita di rarità: in origine era ${esc(RARITA[c.rarita].nome.toLowerCase())}.</p>` : ""}
+        ${Zone.mazziDi(id).length ? `<p class="passiva"><b>⚑ Nei tuoi mazzi:</b> ${Zone.mazziDi(id).map(n => `Mazzo ${n}`).join(", ")}.</p>` : ""}
       </div>
-      <ul class="dett-p dett-p-mosse mosse-lista">
-        ${c.mosse.map(mo => `<li><span class="costo">${mo.costo}⚡</span><b>${esc(mo.nome)}</b><small>${esc(descrMossa(mo))}</small></li>`).join("")}
-      </ul>
       </div>
       <div class="dett-dx">
       <div class="dett-p dett-p-livello">
         ${solo ? `<p class="nota">${lode ? "Livello 30 e lode" : `Livello ${liv}`}</p>${noteVersioni}` : `<div class="livello-box ${lode ? "lode" : ""}" id="livello-box">
-          <div class="livello-riga"><b>${lode ? "Livello 30 e lode" : `Livello ${liv}`}</b><span>${lode ? "+5% a PV e danni" : liv < LIVELLO_MAX ? `Potenziatori ${inf.pot}/${inf.servePot}` : `Lode: ${inf.dentro}/${inf.serve} XP`}</span></div>
+          <div class="livello-riga"><b>${lode ? "Livello 30 e lode" : `Livello ${liv}`}</b><span>${lode ? "+3 di potenza" : liv < LIVELLO_MAX ? `Potenziatori ${inf.pot}/${inf.servePot}` : `Lode: ${inf.dentro}/${inf.serve} XP`}</span></div>
           <div class="xp-barra ${liv < LIVELLO_MAX ? "pot" : ""}"><i style="--p:${lode ? 100 : Math.round(inf.dentro / inf.serve * 100)}%"></i></div>
-          ${copie && liv < LIVELLO_MAX ? (() => { const s2 = statistiche(c, liv + 1, false, rar), monOk = S.admin || S.monete >= inf.serveMon; return `
-          <p class="prossimo">Al livello ${liv + 1}: PV ${s.pv} → <b>${s2.pv}</b> · Attacco ${s.att} → <b>${s2.att}</b> · Difesa ${s.dif} → <b>${s2.dif}</b>${s2.vel !== s.vel ? ` · Velocità ${s.vel} → <b>${s2.vel}</b>` : ""}</p>
+          ${copie && liv < LIVELLO_MAX ? (() => { const monOk = S.admin || S.monete >= inf.serveMon; return `
+          <p class="prossimo">${liv < 15 ? "Al livello 15 parte con <b>+1</b> di potenza, al 30 con <b>+2</b>, con la lode <b>+3</b>." : "Adesso parte con <b>+1</b> di potenza. Al 30 avrà <b>+2</b>, con la lode <b>+3</b>."}</p>
           <div class="potenzia-riga">
             <span class="costi"><span class="${inf.pronta ? "ok" : "manca"}">${inf.servePot} potenziatori</span><span class="${monOk ? "ok" : "manca"}">${inf.serveMon} monete</span></span>
             <button class="btn primario" data-fx="stelle" data-azione="potenzia" data-id="${id}" ${inf.puoi ? "" : "disabled"}>Potenzia</button>
@@ -596,7 +544,7 @@ function htmlDettaglioCarta(id, opz = {}) {
           ${copie ? Jolly.htmlDettaglio(id) : ""}
           ${htmlAscesa(id)}
           ${noteVersioni}
-          <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui scende in campo dà da 1 a 5 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e ${JOLLY_MONETE} monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui scende in campo da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
+          <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui la giochi dà da 1 a 4 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e ${JOLLY_MONETE} monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui la giochi da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
         </div>`}
       </div>
       ${cornice ? `<div class="dett-p dett-p-cornice">${cornice}</div>` : ""}
@@ -672,7 +620,7 @@ function potenziaCarta(id, el, restaQui) {
   Missioni.evento("potenzia", { id });
   salva();
   if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 40, forma: "stella", colori: ["#6fe3a0", "#3fd8ff", "#ffffff"], velocita: 7, dimensione: 5, durata: 1100 }); }
-  if (restaQui) { ridisegnaSquadra(); mostraAvviso(`${PER_ID[id].nome} sale al livello ${S.liv[id]}!`); }
+  if (restaQui) { disegna(); mostraAvviso(`${PER_ID[id].nome} sale al livello ${S.liv[id]}!`); }
   else { disegna(); apriDettaglio(id); }
   const lb = $("#livello-box"); if (lb) FX.riavvia(lb, "sale");
   if (S.liv[id] === LIVELLO_MAX) mostraAvviso(`${PER_ID[id].nome} è al livello 30! Ora giocaci in battaglia per prendere la lode.`);
@@ -714,7 +662,7 @@ const StatCarte = (() => {
     const serie = ORDINE_SERIE.map(k => { const t = CARTE.filter(c => c.serie === k).map(c => tot(c.id)).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]); return { k, u: t[0], v: t[1] }; }).filter(x => x.u);
     const occhio = CARTE.map(c => { const [u, v] = tot(c.id); return { c, u, p: perc(u, v) }; }).filter(x => x.u >= 30 && (x.p >= 60 || x.p <= 40)).sort((x, y) => y.p - x.p);
     if (!serie.length) return `<p class="nota">Ancora nessuna battaglia registrata.</p>`;
-    return `<div class="st-riassunto"><div><b>Per serie</b> <small class="nota">(battaglie in cui una carta della serie è scesa in campo)</small>
+    return `<div class="st-riassunto"><div><b>Per serie</b> <small class="nota">(battaglie in cui una carta della serie è stata giocata)</small>
         <div class="st-serie">${serie.map(x => { const p = perc(x.u, x.v); return `<span class="${x.u < 40 ? "st-poche" : p >= 58 ? "st-forte" : p <= 42 ? "st-debole" : ""}" style="--c:${SERIE[x.k].colore}">${SERIE[x.k].simbolo} ${esc(SERIE[x.k].nome)} <b>${p}%</b> <small>${x.u}</small></span>`; }).join("")}</div></div>
       <div><b>Da tenere d'occhio</b> <small class="nota">(almeno 30 battaglie, vince più del 60% o meno del 40%)</small>
         ${occhio.length ? `<div class="st-serie">${occhio.map(x => `<span class="${x.p >= 60 ? "st-forte" : "st-debole"}">${esc(x.c.nome)} <b>${x.p}%</b> <small>${x.u}</small></span>`).join("")}</div>` : `<p class="nota">Nessuna carta fuori misura per ora.</p>`}</div></div>`;
@@ -760,13 +708,13 @@ const StatCarte = (() => {
   function htmlAdmin() {
     const th = (k, t) => `<th><button class="st-ordina ${ordine === k ? "attivo" : ""}" data-admin="stat-ordina-${k}">${t}${ordine === k ? " ▾" : ""}</button></th>`;
     return `<h3>Statistiche delle carte</h3>
-      <p class="nota">Per ogni carta: quanti giocatori ce l'hanno, quanti la tengono nella squadra attiva, il livello medio, e quante battaglie ha fatto (scesa in campo) con la percentuale di vittorie, contro il computer e dal vivo. In <b class="st-forte">rosso</b> le carte che vincono dal 62% in su, in <b class="st-debole">blu</b> quelle sotto il 38%; in grigio se le battaglie sono meno di 20 (troppo poche per giudicare). Le tue partite da admin non contano.</p>
+      <p class="nota">Per ogni carta: quanti giocatori ce l'hanno, quanti la tengono tra le più forti del mazzo in uso, il livello medio, e quante battaglie ha fatto (giocata davvero) con la percentuale di vittorie, contro il computer e dal vivo. In <b class="st-forte">rosso</b> le carte che vincono dal 62% in su, in <b class="st-debole">blu</b> quelle sotto il 38%; in grigio se le battaglie sono meno di 20 (troppo poche per giudicare). Le tue partite da admin non contano.</p>
       <div class="azioni"><button class="btn primario" data-admin="stat-carica" ${carico ? "disabled" : ""}>${dati ? "Aggiorna" : "Carica le statistiche"}</button>${dati ? `<button class="btn" data-admin="stat-azzera">Azzera le battaglie</button>` : ""}</div>
       ${errore ? `<p class="errore">${esc(errore)}</p>` : carico ? `<p class="nota">Carico…</p>` : !dati ? "" : `
       <p class="nota">${dati.giocatori} giocatori (admin esclusi).</p>
       ${htmlBilancio()}
       ${htmlRiassunto()}
-      <div class="st-scorri"><table class="st-tabella"><thead><tr><th>Carta</th>${th("possesso", "Ce l'hanno")}${th("squadra", "In squadra")}${th("livello", "Lv medio")}${th("usate", "Battaglie PC")}${th("vince", "Vince")}${th("vivo", "Dal vivo")}<th>Vince</th></tr></thead>
+      <div class="st-scorri"><table class="st-tabella"><thead><tr><th>Carta</th>${th("possesso", "Ce l'hanno")}${th("squadra", "Nel mazzo")}${th("livello", "Lv medio")}${th("usate", "Battaglie PC")}${th("vince", "Vince")}${th("vivo", "Dal vivo")}<th>Vince</th></tr></thead>
       <tbody>${righe()}</tbody></table></div>`}`;
   }
   async function azione(cosa, el) {
@@ -775,7 +723,7 @@ const StatCarte = (() => {
     if (cosa.startsWith("ordina-")) { ordine = cosa.slice(7); ridisegna(); return; }
     if (cosa === "azzera") {
       if (!el.dataset.sicuro) { el.dataset.sicuro = "1"; el.textContent = "Sicuro? Tocca di nuovo"; return; }
-      try { await rpcSociale("azzera_statistiche_carte", {}); mostraAvviso("Battaglie azzerate: si riparte da zero (utile dopo aver cambiato le sinergie o una carta)."); } catch (e) { mostraAvviso(e.message); }
+      try { await rpcSociale("azzera_statistiche_carte", {}); mostraAvviso("Battaglie azzerate: si riparte da zero (utile dopo aver cambiato una carta)."); } catch (e) { mostraAvviso(e.message); }
       return carica();
     }
   }
@@ -791,7 +739,7 @@ function htmlAscesa(id) {
   if (inf.liv < LIVELLO_MAX) return `<p class="nota piccola">⬆ <b>Ascesa</b>: al livello 30 questa carta potrà diventare ${esc(RARITA[dopo].nome.toLowerCase())} (${costo} monete).</p>`;
   const ok = S.admin || S.monete >= costo;
   return `<div class="ascesa-box r-${dopo}"><b>⬆ Ascesa: può diventare ${esc(RARITA[dopo].nome)}</b>
-    <p>Resta al livello 30, ma con la forza di una ${esc(RARITA[dopo].nome.toLowerCase())}: diventa subito più forte di adesso.</p>
+    <p>Prende la cornice e il colore di una ${esc(RARITA[dopo].nome.toLowerCase())}. In battaglia non cambia niente: è solo più bella.</p>
     <div class="potenzia-riga"><span class="costi"><span class="${ok ? "ok" : "manca"}">${costo} monete</span></span><button class="btn primario" data-azione="ascesa" data-id="${id}" ${ok ? "" : "disabled"}>Fai salire</button></div></div>`;
 }
 function ascendiCarta(id, conferma, el) {
@@ -799,11 +747,8 @@ function ascendiCarta(id, conferma, el) {
   if (!c || !S.carte[id] || inf.liv < LIVELLO_MAX || ora === "leggendaria" || ora === "jolly") return;
   const passi = ((S.asc || {})[id] || 0) + 1, dopo = rarDopo(c.rarita, passi), costo = ASCESA_MONETE[ora];
   if (!conferma) {
-    const a = statistiche(c, LIVELLO_MAX, inf.lode, ora), b30 = statistiche(c, LIVELLO_MAX, inf.lode, dopo);
     apriModale(`<div class="codice-modale ascesa-conferma"><span class="codice-tag">Ascesa</span><h2>${esc(c.nome)} diventa ${esc(RARITA[dopo].nome.toLowerCase())}?</h2>
       <div class="ascesa-carte">${htmlCarta(c, { liv: LIVELLO_MAX, lode: inf.lode, olo: haOlo(id), ultra: haUltra(id), rar: ora })}<span class="scambio-freccia">→</span>${htmlCarta(c, { liv: LIVELLO_MAX, lode: inf.lode, olo: haOlo(id), ultra: haUltra(id), rar: dopo })}</div>
-      <table class="ascesa-tab"><tr><th></th><th>Adesso</th><th>Dopo l'ascesa</th></tr>
-        ${[["PV", "pv"], ["Attacco", "att"], ["Difesa", "dif"], ["Velocità", "vel"]].map(([n, k]) => `<tr><td>${n}</td><td>${a[k]}</td><td><b>${b30[k]}</b></td></tr>`).join("")}</table>
       <p class="nota">Costa <b>${costo} monete</b>. Resta al livello 30${inf.lode ? " con la lode" : ""}: non devi ripotenziarla.${dopo !== "leggendaria" ? " Poi può salire ancora di rarità." : ""}</p>
       <div class="azioni centro"><button class="btn" data-azione="chiudi">Non ancora</button><button class="btn primario" data-fx="stelle" data-azione="ascesa-ok" data-id="${id}" ${S.admin || S.monete >= costo ? "" : "disabled"}>Fai salire (${costo} 🪙)</button></div></div>`);
     return;
@@ -833,13 +778,11 @@ function apriModale(html, opz = {}) {
   if (opz.senzaEntrata) $(".modale-scatola").scrollTop = 0; else FX.riavvia($(".modale-scatola"), "entra");
 }
 function chiudiModale() {
-  const eraApertura = !!$("#modale-corpo .apertura2d"), eraOrdine = !!$("#modale-corpo .ordine-entrata");
-  if ($("#modale-corpo .lab3d")) LabFX.chiudi();
+  const eraApertura = !!$("#modale-corpo .apertura2d"), eraOrdine = false;
   if ($("#modale-corpo .mini-gioco")) { try { Minigiochi.ferma(); } catch (e) {} if (typeof B === "undefined" || !B) schermoIntero(false); }   // dic 2026: i minigiochi sono a schermo intero
   $("#modale").hidden = true; $("#modale-corpo").innerHTML = "";
   if (eraApertura) { SerieCompleta.svuota(); Trofei.controlla(); setTimeout(() => { if ($("#modale").hidden && $("#apertura").hidden) mostraAvviso.libera(); }, 300); }   // chiusa la bustina: annunci rimandati (e la serie, se non avevi girato tutto)
   // chiusa la scelta della squadra senza scegliere: niente battaglia, si esce dallo schermo intero
-  if (typeof scegliSquadra === "function" && scegliSquadra.poi) { scegliSquadra.poi = null; if (!B) schermoIntero(false); }
   if (eraOrdine && !B) schermoIntero(false);   // chiuso l'ordine di entrata senza combattere
 }
 
@@ -895,7 +838,7 @@ mostraAvviso.prossimo = () => {
   addEventListener("pointerup", fine); addEventListener("pointercancel", fine);
 })();
 const Riepilogo = {
-  attivo: () => !!(typeof B !== "undefined" && B && B.vincitore >= 0 && livelloAttuale && !livelloAttuale.spettatore),
+  attivo: () => !!(typeof B !== "undefined" && B && B.vincitore >= 0 && livelloAttuale),
   aggiungi(testo) {
     B.riepilogo = B.riepilogo || [];
     if (B.riepilogo.includes(testo)) return;
@@ -915,9 +858,9 @@ const Riepilogo = {
 // ============================================================
 // nov 2026: il menu ha 5 sezioni (Home, Gioca, Carte, Negozio, Amici). Le pagine restano quelle di prima, ma ognuna sta
 // dentro una sezione: «Gioca» è la griglia delle modalità, e ogni modalità ha la sua pagina (modo-…) con «‹ Tutte le modalità».
-const MODI_PAGINA = ["modo-zone", "modo-storia", "modo-leggenda", "modo-computer", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
-const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "notte", "scalata", "minigiochi", ...MODI_PAGINA];
-const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "notte", "scalata", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
+const MODI_PAGINA = ["modo-zone", "modo-storia", "modo-leggenda", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
+const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "minigiochi", ...MODI_PAGINA];
+const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
 const VISTA_NAV = v => Object.keys(GRUPPI).find(g => GRUPPI[g].includes(v)) || v;
 const ultimaDelGruppo = {};
 // toccando «Carte» o «Amici» si torna alla pagina dove eri rimasto (Carte apre le Bustine se ce n'è qualcuna da aprire)
@@ -930,20 +873,20 @@ function primaDelGruppo(g) {
 function testaGruppo(v) {
   const g = VISTA_NAV(v), num = n => n ? `<span class="badge">${n}</span>` : "";
   const schede = voci => `<div class="sotto-nav" role="tablist">${voci.map(([id, t, n]) => `<button role="tab" data-vista="${id}" data-fx="salto" aria-current="${id === v ? "page" : "false"}">${t}${num(n)}</button>`).join("")}</div>`;
-  if (g === "carte") return schede([["bustine", "Bustine", bustineTotali()], ["album", "Album", potenziabili() + Trofei.pronti() + Scambi.inArrivo], ["squadra", "Squadre", 0]]);
+  if (g === "carte") return schede([["bustine", "Bustine", bustineTotali()], ["album", "Album", potenziabili() + Trofei.pronti() + Scambi.inArrivo], ["squadra", "Mazzi", 0]]);
   if (g === "amici") return schede([["classifica", "Classifica", 0], ["pass", "Pass", daRiscuotere()]]);
   if (g === "sfida" && v !== "sfida") return `<button class="torna-gioca" data-vista="sfida" data-fx="salto">‹ Tutte le modalità</button>`;
   return "";
 }
 const htmlVista = v => testaGruppo(v) + FUNZIONI_VISTE()[v]();
 let vista = "strada";
-let filtroAlbum = "tutte", filtroSquadra = "tutte", albumScheda = "carte";
+let filtroAlbum = "tutte", albumScheda = "carte";
 // Ricerca per tipo, serie e nome (album e squadre)
-const filtri = { album: { tipo: "", ruolo: "", cerca: "" }, squadra: { tipo: "", ruolo: "", serie: "", cerca: "", pot: false, rar: "", ordine: "livello" } };   // 29 nov 2026: rarità e ordine nelle squadre
+const filtri = { album: { tipo: "", ruolo: "", cerca: "" } };
 const normCerca = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 function passaFiltri(c, f) {
   if (f.tipo && c.stile !== f.tipo) return false;
-  if (f.ruolo && c.ruolo !== f.ruolo) return false;
+  if (f.ruolo && !Zone.chiavi(c.id).includes(f.ruolo)) return false;
   if (f.serie && c.serie !== f.serie) return false;
   if (f.pot && !infoCarta(c.id).pronta) return false;
   if (f.rar && (S.carte[c.id] ? rarCarta(c.id) : c.rarita) !== f.rar) return false;   // la rarità di adesso (dopo l'Ascesa)
@@ -960,8 +903,8 @@ function htmlBarraFiltri(dove, extra = "") {
   // rarità (una alla volta) e ordine, solo dove il filtro li ha (le squadre)
   const chipRar = "rar" in f ? `<div class="filtri filtri-riga"><span class="filtri-etichetta">Rarità</span>${["", "leggendaria", "epica", "rara", "comune", "jolly"].map(r => `<button class="chip" data-fx="gelatina" data-filtra="${dove}:rar:${r}" aria-pressed="${f.rar === r}">${r ? `<span class="pallino r-${r}"></span>${RARITA[r].nome}` : "Tutte"}</button>`).join("")}</div>` : "";
   const chipOrdine = "ordine" in f ? `<div class="filtri filtri-riga"><span class="filtri-etichetta">Ordina</span>${[["livello", "▲ Per livello"], ["rarita", "◆ Per rarità"]].map(([k, t]) => `<button class="chip" data-fx="gelatina" data-filtra="${dove}:ordine:${k}" aria-pressed="${(f.ordine || "livello") === k}">${t}</button>`).join("")}</div>` : "";
-  const sceltaRuolo = `<label class="filtro-ruolo"><span class="filtri-etichetta">Ruolo</span><select data-filtra-ruolo="${dove}" aria-label="Filtra per ruolo">
-      <option value="">Tutti i ruoli</option>${Object.entries(RUOLI).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([k, r]) => `<option value="${k}" ${f.ruolo === k ? "selected" : ""}>${esc(r.nome)} · ${esc(r.cosa)}</option>`).join("")}</select></label>`;
+  const sceltaRuolo = `<label class="filtro-ruolo"><span class="filtri-etichetta">Abilità</span><select data-filtra-ruolo="${dove}" aria-label="Filtra per abilità">
+      <option value="">Tutte le abilità</option>${Object.entries(Zone.PAROLE).map(([k, r]) => `<option value="${k}" ${f.ruolo === k ? "selected" : ""}>${esc(r.n)}</option>`).join("")}</select></label>`;
   return `<div class="barra-filtri">
     <div class="cerca-riga"><input type="search" class="cerca" data-cerca="${dove}" value="${esc(f.cerca)}" placeholder="Cerca per nome o persona…" autocomplete="off" aria-label="Cerca una carta">
       ${attivi ? `<button class="btn piccolo" data-filtra="${dove}:azzera:">Togli filtri</button>` : ""}</div>
@@ -972,7 +915,7 @@ function htmlBarraFiltri(dove, extra = "") {
   </div>`;
 }
 
-const SCORREVOLI = ".capitoli, .mv-carte, .notte-strada, .pass-pista, .tab-scorri, .tr-tabellone, .st-scorri, .mondo";
+const SCORREVOLI = ".capitoli, .mv-carte, .pass-pista, .tab-scorri, .tr-tabellone, .st-scorri, .mondo";
 // nov 2026: i nomi delle carte e le etichette dei ruoli non si tagliano mai. Se non entrano, il carattere si
 // rimpicciolisce quanto basta (fino a 7px); se non basta ancora, il nome va a capo. Vale per tutto quello che compare
 // sullo schermo: pagine, finestre, battaglie (un MutationObserver guarda le carte nuove).
@@ -1012,8 +955,7 @@ function vai(v, indietro = false) {
   ultimaDelGruppo[VISTA_NAV(v)] = v;
   const cambiata = v !== vista;
   if (cambiata && ultimaVistaDisegnata === vista) posizioni[vista] = scrollY;
-  if (cambiata) { selSq = null; confrontoAlbum = null; }
-  if (cambiata && v === "squadra") limSq = PASSO_SQ;
+  if (cambiata) { confrontoAlbum = null; }
   if (cambiata && v === "album" && !indietro) limSerieAlb = PASSO_ALB;   // con Indietro tengo le serie già caricate, per ritrovare il punto
   vista = v; Lobby.ricorda(v);
   if (location.hash.slice(1) !== v) {
@@ -1031,11 +973,11 @@ function spostaIndicatore() {
   if (b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, negozio: vistaNegozio, album: vistaAlbum, squadra: vistaSquadra, sfida: vistaSfida, pass: vistaPass, classifica: vistaClassifica, admin: vistaAdmin, storia: vistaStoria, notte: () => Notte.html(), scalata: () => Scalata.html(), minigiochi: () => Minigiochi.html(), leggenda: () => vistaStoria(true), ...Object.fromEntries(MODI_PAGINA.map(v => [v, () => vistaModo(v.slice(5))])) });
+const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, negozio: vistaNegozio, album: vistaAlbum, squadra: vistaSquadra, sfida: vistaSfida, pass: vistaPass, classifica: vistaClassifica, admin: vistaAdmin, storia: vistaStoria, minigiochi: () => Minigiochi.html(), leggenda: () => vistaStoria(true), ...Object.fromEntries(MODI_PAGINA.map(v => [v, () => vistaModo(v.slice(5))])) });
 let ultimaVistaDisegnata = "";
 function disegna() {
   aggiornaTesta();
-  if (Zone.attiva || B && $("#azioni")) return;   // durante una battaglia la pagina sotto non si ridisegna (la classifica può aggiornarsi in qualsiasi momento)
+  if (Zone.attiva || B) return;   // durante una battaglia la pagina sotto non si ridisegna (la classifica può aggiornarsi in qualsiasi momento)
   const main = $("#vista");
   main.classList.remove("quieta");
   // nov 2026: se si ridisegna la stessa sezione (dopo un acquisto, un riscatto, una scelta) resto nello stesso punto,
@@ -1058,7 +1000,6 @@ function disegna() {
   if (vista === "pass") dopoPass();
   Lobby.dopo();
   if (vista === "storia" || vista === "leggenda") dopoStoria();
-  if (vista === "squadra") avviaAltreCarte();
   if (vista === "album") avviaAltreAlbum();
 }
 
@@ -1089,34 +1030,29 @@ function apriComeSiGioca() {
     ${gruppo("Il menu", [
       ["🏠 Home", "La tua carta sulla pedana, GIOCA per ripartire dall'ultima modalità e, ai lati, le cose da fare, le missioni, i progressi, il pass, gli eventi e gli amici online"],
       ["⚔️ Gioca", "Tutte le modalità: tocca un riquadro per vedere come funziona e iniziare"],
-      ["🎴 Carte", "Le <b>Bustine</b> da aprire, l'<b>Album</b> (carte, trofei e scambi) e le <b>Squadre</b>."],
-      ["🛒 Negozio", "Bustine, oggetti per la battaglia (graffiti e zaino) e cornici"],
+      ["🎴 Carte", "Le <b>Bustine</b> da aprire, l'<b>Album</b> (carte, trofei e scambi) e i tuoi <b>Mazzi</b>."],
+      ["🛒 Negozio", "Bustine, graffiti e cornici"],
       ["🏆 Amici", "La <b>Classifica</b> del gruppo e il <b>Pass</b>"],
     ])}
-    ${gruppo("Le carte", [
-      ["Bustine", `Ogni giorno ne ricevi una gratis; le altre le compri nel Negozio o arrivano dal pass e dalle missioni. Le apri da Carte › Bustine. Le carte sono Comuni, Rare, Epiche e Leggendarie; ogni tanto una esce olografica o in versione Ultra. Una carta che hai già al livello 30 esce olografica molto più spesso: 1 volta su 10 invece di 1 su 50.`],
-      ["Potenziare", `Le carte salgono di livello solo se le potenzi tu, dal dettaglio della carta (il segno ▲ verde dice quando puoi). Ogni doppione dà potenziatori per quella carta: ${POT_DOPPIONE.comune} se è Comune, ${POT_DOPPIONE.rara} Rara, ${POT_DOPPIONE.epica} Epica, ${POT_DOPPIONE.leggendaria} Leggendaria. Ogni livello costa potenziatori e monete, sempre di più: da ${potPerLivello(1)} potenziatori e ${monetePerLivello(1)} monete per il livello 2 fino a ${potPerLivello(29)} e ${monetePerLivello(29)} per il 30. Ogni livello dà +2% a PV e danni.`],
-      ["30 e lode", `Una carta al 30 fa esperienza in battaglia: dopo ${XP_LODE} XP prende la lode, che la potenzia di un altro 5%. I doppioni di una carta al 30 danno monete e frammenti ◈.`],
-      ["Frammenti e maestria", "Con i frammenti ◈ crei le carte che ti mancano. Ogni carta ha 5 stelle di maestria da conquistare giocandola."],
-      ["Jolly", `Carte bianche rarissime: nelle bustine classiche ogni carta tranne l'ultima ha lo ${(PROB_JOLLY * 100).toLocaleString("it-IT")}% di essere un Jolly. Non hanno una serie: in squadra si uniscono alla sinergia che scegli tu. Al massimo uno per squadra.`],
-      ["Confronto", "Dalle Squadre o dal dettaglio di una carta nell'Album puoi confrontare due carte, anche come sarebbero al massimo."],
-    ])}
     ${gruppo("La battaglia", [
-      ["Squadre", `Prepari fino a ${NUM_SQUADRE} squadre da ${CARTE_SQUADRA}, nell'ordine che vuoi: la prima entra in campo per prima. Bastano 2 carte della stessa serie per un bonus (sinergia), che cresce con 3 e con 5.`],
-      ["Turni", "Ogni turno scegli una mossa, <i>Carica</i> (+2 energia e ti proteggi) o un cambio. Ogni carta fa una sola mossa per turno: la più veloce attacca per prima. L'energia è della squadra: si parte da 3 e si guadagnano 2 punti a turno."],
-      ["Tipi", `<span class="s-FOR stile">FOR</span> Forza +25% attacco, <span class="s-DIF stile">DIF</span> Difesa +5% difesa, <span class="s-VEL stile">VEL</span> Velocità +5 velocità e +15% attacco. Forza batte Difesa, Difesa batte Velocità, Velocità batte Forza: il vantaggio vale ×1,3, lo svantaggio ×0,8.`],
-      ["Campi", "Ogni battaglia si gioca su un campo (Pioggia, Notte, Stadio, Lava, Tempio) che cambia una regola. Dopo 10 turni il campo cambia (nella storia resta quello della mappa)."],
-      ["Zaino e graffito", "Nello zaino porti fino a 3 oggetti (cure, energia e altro): ne usi uno per turno. Il graffito è un piccolo bonus per tutta la partita."],
-      ["Bruciature", "Chi brucia perde PV a ogni turno e le sue cure valgono la metà."],
+      ["In breve", "Un mazzo da <b>12 carte</b>, <b>3 zone</b>, <b>6 turni</b>. Vince chi ha più potenza in almeno 2 zone. <button class=\"btn piccolo\" data-zona=\"regole\">Le regole complete</button>"],
+      ["Le carte", "Ogni carta ha un <b>costo</b> (azzurro), una <b>potenza</b> (arancione) e quasi sempre un'<b>abilità</b>. Toccala per leggerla in grande."],
+      ["Il mazzo", "Ne prepari fino a 3 in Carte › Mazzi. Con 4 carte della stessa serie, quelle carte partono con +1. Se mancano carte, «Completa da solo» sceglie per te."],
+    ])}
+    ${gruppo("Le carte", [
+      ["Bustine", `Ogni giorno ne ricevi una gratis; le altre le compri nel Negozio o arrivano dal pass e dalle missioni. Le carte sono Comuni, Rare, Epiche e Leggendarie; ogni tanto una esce olografica o in versione Ultra. La rarità non rende una carta più forte: conta l'abilità.`],
+      ["Potenziare", `Le carte salgono di livello solo se le potenzi tu (il segno ▲ verde dice quando puoi). Ogni doppione dà potenziatori per quella carta: ${POT_DOPPIONE.comune} se è Comune, ${POT_DOPPIONE.rara} Rara, ${POT_DOPPIONE.epica} Epica, ${POT_DOPPIONE.leggendaria} Leggendaria. Ogni livello costa potenziatori e monete, sempre di più: da ${potPerLivello(1)} potenziatori e ${monetePerLivello(1)} monete per il livello 2 fino a ${potPerLivello(29)} e ${monetePerLivello(29)} per il 30.`],
+      ["Quanto conta il livello", "La carta parte con <b>+1</b> di potenza dal livello 15, <b>+2</b> al 30 e <b>+3</b> con la lode. Dal vivo non conta."],
+      ["30 e lode", `Una carta al 30 fa esperienza in battaglia: dopo ${XP_LODE} XP prende la lode. I doppioni di una carta al 30 danno monete e frammenti ◈.`],
+      ["Frammenti e maestria", "Con i frammenti ◈ crei le carte che ti mancano. Ogni carta ha 5 stelle di maestria da conquistare giocandola."],
+      ["Solo estetica", "Olografica, Ultra, Ascesa e cornici cambiano l'aspetto della carta, non la sua forza."],
     ])}
     ${gruppo("Le modalità (in Gioca)", [
       ["Storia", `${STORIA.length} capitoli su mappe da esplorare: ogni tappa vinta dà stelle, monete e bustine.`],
       ["Contro il computer", "Quattro avversari, dalla Recluta alla Leggenda: più è difficile, più vinci."],
-      ["Arena", `Ingresso ${Arena.INGRESSO} monete. Scegli 5 carte tra quelle proposte, tutte al livello 20 (le tue non contano), e gioca finché non perdi 3 volte: più vittorie fai (fino a 7), più ricco è il premio.`],
-      ["La Lunga Notte", `Ingresso ${PremiModalita.INGRESSO_NOTTE} monete. Dieci fermate dal tramonto all'alba con carte trovate per strada. I PV restano tra una battaglia e l'altra, a ogni bivio scegli la strada e raccogli cimeli. Se perdi la notte finisce; puoi tornare a casa quando vuoi e incassare.`],
-      ["La Scalata", `Ingresso ${PremiModalita.INGRESSO_SCALATA} monete. Scegli 5 carte che partono dal livello 1: a ogni piano vinto salgono e scegli un potenziamento. Hai 3 vite e i piani non finiscono mai; il piano più alto della settimana va nella classifica degli amici.`],
-      ["Eventi", "Le sfide della settimana sulla serie in evidenza, il boss della settimana che tutto il gruppo colpisce insieme e, finita la storia, il boss del giorno."],
-      ["Con gli amici", "Dal vivo sfidi un amico connesso adesso; con «Sfida un amico» combatti contro la sua squadra anche se non c'è."],
+      ["Arena", `Ingresso ${Arena.INGRESSO} monete. Componi un mazzo scegliendo una carta tra 3 per 12 volte (le tue non contano) e gioca finché non perdi 3 volte: più vittorie fai (fino a 7), più ricco è il premio.`],
+      ["Eventi", "Le sfide della settimana sulla serie in evidenza, l'enigma del giorno, il boss della settimana che tutto il gruppo colpisce insieme e, finita la storia, il boss del giorno."],
+      ["Con gli amici", "Dal vivo sfidi un amico connesso adesso; con «Sfida un amico» combatti contro il suo mazzo anche se non c'è."],
     ])}
     ${gruppo("Progressi e classifica", [
       ["Classifica", "Si fanno punti solo con le sfide dal vivo: +3 per ogni vittoria, 0 per le sconfitte. I punti del mese danno un grado, da Bronzo a Leggenda: a fine stagione riscuoti il premio del più alto."],
@@ -1193,7 +1129,7 @@ function htmlProdotto(t, compatta) {
 }
 // nov 2026: il negozio è diviso in 4 schede, così non si scorrono più 20 schermate
 let negozioScheda = "offerte";
-const SCHEDE_NEGOZIO = [["offerte", "Offerte"], ["bustine", "Bustine"], ["battaglia", "Battaglia"], ["stile", "Stile"]];
+const SCHEDE_NEGOZIO = [["offerte", "Offerte"], ["bustine", "Bustine"], ["battaglia", "Graffiti"], ["stile", "Stile"]];
 function vistaNegozio() {
   const off = offertaDelGiorno(), TO = TIPI_BUSTINA[off.t];
   const peso = ORDINE_RARITA.reduce((a, r) => a + RARITA[r].peso, 0);
@@ -1227,7 +1163,7 @@ function vistaNegozio() {
   else if (sch === "bustine") corpo = `
     ${gruppo("classiche", "Classiche", "Da tutte le serie.")}
     ${gruppo("serie", "Per serie", `4 carte solo di quella serie, l'ultima almeno Rara: per completare l'album. Il pacco da 5 costa il ${Math.round(SCONTO_PACCO5 * 100)}% in meno.`, true)}
-    ${gruppo("stile", "Per stile", "4 carte solo di quello stile, l'ultima almeno Rara: per costruire la squadra.", true)}
+    ${gruppo("stile", "Per stile", "4 carte solo di quello stile, l'ultima almeno Rara: per costruire il mazzo.", true)}
     ${htmlPieta()}
     <table class="probabilita">
       <caption>Probabilità per carta nella bustina classica</caption>
@@ -1236,7 +1172,7 @@ function vistaNegozio() {
         <tr><td><span class="pallino r-jolly"></span>Jolly</td><td>${(PROB_JOLLY * 100).toFixed(1)}%</td><td>0%</td></tr></tbody>
     </table>
     <p class="nota piccola">I Jolly escono solo nelle bustine classiche (non in quelle di una serie, di uno stile o nella Ultra) e mai come ultima carta: circa 1 bustina normale su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 3)))} e 1 Mega bustina su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 7)))}.</p>`;
-  else if (sch === "battaglia") corpo = `${Graffiti.htmlNegozio()}${Zaino.htmlNegozio()}`;
+  else if (sch === "battaglia") corpo = Graffiti.htmlNegozio();
   else corpo = Cosmetici.htmlNegozio();
   return `
   <section class="negozio">
@@ -1280,14 +1216,16 @@ async function usaCodice() {
 async function riapriCodice(c) {
   try { applicaCodice(await chiediCodice(c)); } catch (e) { mostraAvviso(e.message); }
 }
+// 29 dic 2026: lo zaino non c'è più. Quanto valevano gli oggetti, per ridare le monete a chi ne aveva
+const PREZZO_OGGETTI = { kebab: 120, lattina: 100, occhiali: 150, casco: 120, acqua: 80, fumogeno: 150, radio: 250, taxi: 400 };
+const valoreOggetti = o => Object.entries(o && typeof o === "object" ? o : {}).reduce((t, [id, n]) => t + (PREZZO_OGGETTI[id] || 0) * Math.min(50, Math.max(0, Math.floor(+n) || 0)), 0);
 function applicaCodice(p) {
   const parti = [];
   if (!p.gia) {
     if (p.monete) { S.monete += +p.monete; parti.push(`${p.monete} monete`); }
     for (const [t, n] of Object.entries(p.bustine || {})) if (TIPI_BUSTINA[t] && n > 0) { S.inventario[t] = (S.inventario[t] || 0) + +n; parti.push(`${n > 1 ? n + " × " : ""}${TIPI_BUSTINA[t].nome}`); }
     for (let k = 0; k < Math.min(20, +p.bombolette || 0); k++) { const g = Graffiti.dai(Graffiti.pesca()); parti.push(`graffito «${Graffiti.info(g.id).nome}»`); }
-    for (const [id, n] of Object.entries(p.oggetti || {})) { const o = Zaino.info(id), q = Math.min(20, Math.max(0, +n || 0)); if (!o.nome || !q) continue;
-      if (!S.zaino) S.zaino = { oggetti: {}, porta: [] }; S.zaino.oggetti[id] = (S.zaino.oggetti[id] || 0) + q; parti.push(`${q > 1 ? q + " × " : ""}${o.icona} ${o.nome}`); }
+    { const m = valoreOggetti(p.oggetti); if (m) { S.monete += m; parti.push(`${m} monete`); } }   // i codici vecchi con oggetti dello zaino danno il loro valore in monete
     // carte precise: come se le trovassi in una bustina (se ce l'hai già diventa un doppione: potenziatori, o monete se è al 30)
     for (const id of (Array.isArray(p.carte) ? p.carte : []).slice(0, 40)) {
       const c = PER_ID[id]; if (!c) continue;
@@ -1383,9 +1321,8 @@ function apriBustina(tipo) {
   });
   S.stats.bustine++;
   S.pieta = esiti.some(e => PER_ID[e.id].rarita === "leggendaria") ? 0 : (S.pieta || 0) + 1;
-  // riempie da sola la prima squadra finché non è completa
-  const sq = S.squadre[S.attiva];
-  for (const e of esiti) if (sq.carte.length < CARTE_SQUADRA && !sq.carte.includes(e.id) && PER_ID[e.id].rarita !== "jolly") sq.carte.push(e.id);
+  // riempie da solo il mazzo in uso finché non arriva a 12
+  { const z = Zone.stato(), m = z.m[z.a]; for (const e of esiti) if (m.length < 12 && !m.includes(e.id)) m.push(e.id); Zone.allinea(); }
   return esiti;
 }
 
@@ -1575,12 +1512,6 @@ function mostraApertura(esiti, tipo, livelloSu, graffito) {
   }
   mostraApertura2D(esiti, graffito);
 }
-// Scheda veloce di una carta appena trovata: sta sopra la bustina aperta e si chiude con un tocco
-const PIU_RARITA = r => Math.round((RARITA[r].forza - 1) * 100);
-function htmlBonusRarita(c) {
-  const p = PIU_RARITA(c.rarita);
-  return p ? `<p class="bonus-rarita r-${c.rarita}"><b>${esc(RARITA[c.rarita].nome)}</b>: +${p}% a PV, attacco e difesa rispetto a una comune</p>` : "";
-}
 function apriSchedaCarta(e) {
   const c = PER_ID[e.id]; if (!c) return;
   chiudiSchedaCarta();
@@ -1745,7 +1676,7 @@ function htmlSezioneSerie(id, conTitolo) {
       <div class="serie-info">
         ${conTitolo ? `<h3>${esc(se.nome)}</h3>` : `<h2>${esc(se.nome)}</h2>`}
         <p class="nota">${esc(se.desc)}</p>
-        ${Sinergie.htmlSerieAlbum(id)}
+        <p class="sin-album"><b>In battaglia</b> <span>con 4 carte ${esc(se.nome)} nel mazzo, quelle carte partono con +1</span></p>
         <div class="serie-rarita">${perRarita}</div>
       </div>
       <div class="serie-progresso"><b>${st.mie}<small>/${st.tot}</small></b><div class="barra"><i style="--p:${st.pct}%;background:${se.colore}"></i></div>${st.mie === st.tot ? `<span class="completa">Serie completa!</span>` : ""}</div>
@@ -1761,14 +1692,6 @@ function htmlLegendaPot() {
   return `<p class="legenda-pot"><span class="potenziabile finto"><b>▲</b><em>Potenzia</em></span> puoi farla salire di livello adesso
     <span class="potenziabile manca finto"><b>▲</b><em>-50 🪙</em></span> hai i potenziatori, ti mancano solo le monete</p>`;
 }
-function htmlBottonePot(id) {
-  const inf = infoCarta(id);
-  if (inf.liv >= LIVELLO_MAX && rarCarta(id) !== "leggendaria" && rarCarta(id) !== "jolly") return `<button type="button" class="btn btn-pot" data-azione="ascesa" data-id="${id}">⬆ Ascesa a ${esc(RARITA[rarDopo(PER_ID[id].rarita, ((S.asc || {})[id] || 0) + 1)].nome.toLowerCase())} · ${ASCESA_MONETE[rarCarta(id)]} 🪙</button>`;
-  if (!inf.liv || inf.liv >= LIVELLO_MAX) return "";
-  if (inf.puoi) return `<button type="button" class="btn btn-pot" data-fx="stelle" data-sq-az="potenzia">▲ Potenzia a Lv ${inf.liv + 1} · ${S.admin ? "gratis" : inf.serveMon + " 🪙"}</button>`;
-  if (inf.pronta) return `<button type="button" class="btn" disabled>▲ Potenzia: mancano ${inf.serveMon - S.monete} monete</button>`;
-  return `<span class="nota pot-mancano">Per il Lv ${inf.liv + 1}: ${inf.pot}/${inf.servePot} potenziatori</span>`;
-}
 function htmlCopertinaPot() {
   const pr = cartePronte(); if (!pr.length && filtroAlbum !== "pot") return "";
   const ora = pr.filter(c => infoCarta(c.id).puoi).length;
@@ -1776,12 +1699,12 @@ function htmlCopertinaPot() {
     <span class="copertina-testo"><span class="pot-grande">▲</span><b>Da potenziare</b><small>${ora ? `${ora} adesso` : ""}${ora && pr.length > ora ? " · " : ""}${pr.length > ora ? `${pr.length - ora} senza monete` : ""}</small></span></button>`;
 }
 function htmlSezionePot() {
-  const sq = new Set(squadraAttiva().carte);
+  const sq = new Set(Zone.mazzoMio(Zone.stato().a));
   const pr = cartePronte().filter(c => passaFiltri(c, filtri.album)).sort((a, b) => (sq.has(b.id) ? 1 : 0) - (sq.has(a.id) ? 1 : 0) || (infoCarta(b.id).puoi ? 1 : 0) - (infoCarta(a.id).puoi ? 1 : 0) || rangoRarita(b.rarita) - rangoRarita(a.rarita));
   if (!pr.length) return `<section class="serie-sezione"><p class="nota">Nessuna carta da potenziare per ora: i potenziatori arrivano dai doppioni che trovi nelle bustine.</p></section>`;
   return `<section class="serie-sezione sezione-pot">
     <div class="serie-testa"><span class="serie-stemma" aria-hidden="true">▲</span><div class="serie-info"><h2>Da potenziare</h2>
-      <p class="nota">Queste carte hanno abbastanza potenziatori per salire di livello. Prima quelle della tua squadra attiva. Tocca una carta e premi <b>Potenzia</b>.</p>${htmlLegendaPot()}</div></div>
+      <p class="nota">Queste carte hanno abbastanza potenziatori per salire di livello. Prima quelle del mazzo che usi. Tocca una carta e premi <b>Potenzia</b>.</p>${htmlLegendaPot()}</div></div>
     <div class="griglia">${pr.map((c, i) => `<div class="cella" style="--i:${i}">${htmlCarta(c, { click: true }) + htmlBadgeSquadra(c.id)}</div>`).join("")}</div>
   </section>`;
 }
@@ -1813,7 +1736,7 @@ function vistaAlbum() {
       }).join("")}
       <button class="copertina tutte ${filtroAlbum === "tutte" ? "scelta" : ""}" data-fx="gelatina" data-filtro="tutte" aria-pressed="${filtroAlbum === "tutte"}"><span class="copertina-testo"><b>Tutte le serie</b><small>${tot}/${CARTE.length}</small></span></button>
     </div>
-    ${filtroAlbum === "pot" ? "" : Sinergie.htmlMultiversoAlbum()}
+    ${filtroAlbum === "pot" ? "" : htmlMultiversoAlbum()}
     ${filtroAlbum === "pot" ? htmlSezionePot() : filtroAlbum === "tutte" ? htmlTutteSerie() : htmlSezioneSerie(filtroAlbum, false)}
   </section>`;
 }
@@ -1841,219 +1764,29 @@ function avviaAltreAlbum() {
   osservaAlb = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) altreSerieAlbum(); }, { rootMargin: "900px 0px" });
   osservaAlb.observe(box);
 }
-// ---------- SQUADRE ----------
-// nov 2026: la lista delle carte in Squadre si disegna a blocchi (prima tutte le 300+ insieme: sui telefoni la pagina
-// usava troppa memoria e il browser la chiudeva). Le altre arrivano da sole quando scorri in fondo.
-const PASSO_SQ = 36;
-let limSq = PASSO_SQ, elencoSquadra = [], osservaAltre = null;
-function htmlCellaSquadra(c, i, sq) {
-  const dentro = sq.carte.includes(c.id);
-  return `<div class="scegli cella ${dentro ? "scelta" : ""} ${selSq && selSq.id === c.id ? "selezionata" : ""}" style="--i:${i}" data-scegli="${c.id}" data-trascina="lista:${c.id}" role="button" tabindex="0" aria-pressed="${dentro}">${htmlCarta(c)}</div>`;
-}
-function altreCarteSquadra() {
-  const g = $("#vista .griglia"), box = $("#vista [data-altre-squadra]"); if (!g || !box || vista !== "squadra") return;
-  const sq = squadraAttiva(), da = limSq; limSq += PASSO_SQ;
-  g.insertAdjacentHTML("beforeend", elencoSquadra.slice(da, limSq).map((c, i) => htmlCellaSquadra(c, da + i, sq)).join(""));
-  const resto = elencoSquadra.length - limSq;
-  if (resto > 0) box.querySelector("button").textContent = `Mostra altre carte (${resto})`; else { box.remove(); if (osservaAltre) osservaAltre.disconnect(); }
-}
-function avviaAltreCarte() {
-  if (osservaAltre) osservaAltre.disconnect();
-  const box = $("#vista [data-altre-squadra]"); if (!box || !("IntersectionObserver" in window)) return;
-  osservaAltre = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) altreCarteSquadra(); }, { rootMargin: "600px 0px" });
-  osservaAltre.observe(box);
-}
-function vistaSquadra() {
-  const mie = possedute();
-  if (!mie.length) return vuoto("Non hai ancora carte.", "Apri la tua prima bustina", "vai-bustine");
-  const sq = squadraAttiva();
-  const slot = Array.from({ length: CARTE_SQUADRA }, (_, i) => {
-    const id = sq.carte[i];
-    if (!id) return `<div class="slot" data-rilascia="sq:${i}"><div class="slot-vuoto">Posto ${i + 1}</div></div>`;
-    const sel = selSq && selSq.id === id, bersaglio = selSq && selSq.modo === "slot" && !sel;
-    return `<div class="slot pieno ${sel ? "selezionata" : ""} ${bersaglio ? "bersaglio" : ""}" style="--i:${i}" data-rilascia="sq:${i}">
-      <div class="slot-carta" data-slot="${i}" data-trascina="sq:${i}" role="button" tabindex="0" aria-label="${esc(PER_ID[id].nome)}: tocca per le opzioni">${htmlCarta(PER_ID[id], { piccola: true })}</div>
-      <div class="slot-comandi">
-        <button class="mini-btn" data-fx="salto" data-sposta="${i}:-1" ${i === 0 ? "disabled" : ""} aria-label="Sposta a sinistra">◀</button>
-        <button class="mini-btn togli" data-fx="scuoti" data-togli="${i}" aria-label="Togli dalla squadra">✕</button>
-        <button class="mini-btn" data-fx="salto" data-sposta="${i}:1" ${i >= sq.carte.length - 1 ? "disabled" : ""} aria-label="Sposta a destra">▶</button>
-      </div>
-      ${i === 0 ? `<span class="primo">Entra per primo</span>` : ""}
-    </div>`;
-  });
-  const stili = { FOR: 0, DIF: 0, VEL: 0 };
-  let pv = 0;
-  sq.carte.forEach(id => { stili[PER_ID[id].stile]++; pv += statistiche(PER_ID[id], livello(id), haLode(id), rarCarta(id)).pv; });
-  const ruoli = sq.carte.map(id => RUOLI[PER_ID[id].ruolo].nome);
-  const nPot = mie.filter(c => infoCarta(c.id).pronta).length;
-  if (!nPot) filtri.squadra.pot = false;
-  // nov 2026: dal livello più alto al più basso (30 e lode in cima), poi rarità e nome;
-  // 29 nov 2026: oppure per rarità (leggendarie in cima). Quando ordini o filtri per rarità, dentro ogni rarità
-  // vengono prima le Ultra, poi le olografiche, poi le normali; a parità, il livello più alto.
-  const liv = c => livello(c.id) + (haLode(c.id) ? .5 : 0), rr = c => rangoRarita(rarCarta(c.id)), vers = c => haUltra(c.id) ? 2 : haOlo(c.id) ? 1 : 0;
-  const perRarita = filtri.squadra.ordine === "rarita", conRar = !!filtri.squadra.rar;
-  const elenco = mie.filter(c => passaFiltri(c, filtri.squadra))
-    .sort((a, b) => (perRarita ? rr(b) - rr(a) || vers(b) - vers(a) || liv(b) - liv(a)
-      : conRar ? vers(b) - vers(a) || liv(b) - liv(a) : liv(b) - liv(a) || rr(b) - rr(a)) || a.nome.localeCompare(b.nome));
-  elencoSquadra = elenco;
-  return `
-  <section>
-    <div class="titolo-riga">
-      <h2>Squadre</h2>
-      <div class="filtri">${S.squadre.map((s, i) => `<button class="chip" data-fx="gelatina" data-squadra="${i}" aria-pressed="${i === S.attiva}">${esc(s.nome)} · ${s.carte.length}/${CARTE_SQUADRA}</button>`).join("")}</div>
-    </div>
-    <div class="squadra-barra">
-      <label for="nome-squadra">Nome</label>
-      <input id="nome-squadra" maxlength="22" value="${esc(sq.nome)}" autocomplete="off">
-      <button class="btn piccolo" data-fx="stelle" data-azione="consiglio-calcola">✦ Squadra consigliata</button>
-      <span class="nota">Trascina una carta su un posto della squadra per scambiarla. ${sq.carte.length === CARTE_SQUADRA ? "Squadra pronta per le sfide." : `Mancano ${CARTE_SQUADRA - sq.carte.length} ${CARTE_SQUADRA - sq.carte.length === 1 ? "carta" : "carte"}.`}</span>
-    </div>
-    <div class="slot5">${slot.join("")}</div>
-    ${Jolly.htmlSquadra()}
-    ${(() => { const z = (S.zaino && S.zaino.porta || []).filter(Boolean).length; let g = ""; try { const id = Graffiti.scelto(); if (id) g = ` · graffito ${esc(Graffiti.info(id).nome)}`; } catch (e) {}
-      return `<details class="squadra-extra"><summary><span>🎒 <b>Zaino e graffito</b></span><small>${z ? `${z} ${z === 1 ? "oggetto" : "oggetti"} nello zaino` : "zaino vuoto"}${g}</small><span class="pp-apri">Apri</span></summary>
-      <div class="pp-pannelli">${Zaino.htmlPannello(true)}${Graffiti.htmlSquadra()}</div></details>`; })()}
-    ${Sinergie.htmlSquadra(sq.carte, sq.jolly, sq)}
-    <div class="riepilogo">
-      <div><span>Stili</span>${Object.entries(stili).map(([k, n]) => `<b class="stile s-${k}">${k} ${n}</b>`).join(" ")}</div>
-      <div><span>Ruoli</span>${ruoli.length ? ruoli.map(r => `<b class="ruolo-pill">${esc(r)}</b>`).join(" ") : "—"}</div>
-      <div><span>PV totali</span><b>${pv}</b></div>
-    </div>
-    <div class="titolo-riga piccola">
-      <p class="nota">Tocca una carta per aggiungerla, scambiarla, confrontarla o <b>potenziarla</b>.</p>
-      ${htmlLegendaPot()}
-      ${htmlBarraFiltri("squadra", nPot ? `<button class="chip chip-pot" data-fx="gelatina" data-filtra="squadra:pot:" aria-pressed="${filtri.squadra.pot}">▲ Da potenziare · ${nPot}</button>` : "")}
-    </div>
-    ${elenco.length ? "" : `<p class="nota vuoto-filtri">Nessuna carta con questi filtri.</p>`}
-    <div class="griglia">
-      ${elenco.slice(0, limSq).map((c, i) => htmlCellaSquadra(c, i, sq)).join("")}
-    </div>
-    ${elenco.length > limSq ? `<div class="altre-carte" data-altre-squadra><button class="btn" data-azione="altre-squadra">Mostra altre carte (${elenco.length - limSq})</button></div>` : ""}
-  </section>
-  ${htmlAzioniCarta()}`;
-}
+// Carte › Mazzi: i tre mazzi da 12 (zone.js)
+function vistaSquadra() { return possedute().length ? Zone.htmlMazzi() : vuoto("Non hai ancora carte.", "Apri la tua prima bustina", "vai-bustine"); }
 
 
-// ---------------- Sinergie: riquadro in Squadre, icone in battaglia, valori dall'admin ----------------
-const Sinergie = (() => {
-  let caricato = false;
-  async function carica() {
-    if (Archivio.modo !== "cloud" || !Archivio.db) { caricato = true; return; }
-    try { const snap = await Archivio.db.doc("config/sinergie").get(); applicaSinergie(snap && snap.exists ? snap.data() : {}); caricato = true; } catch (e) { return; }
-    if (!B && ["admin", "squadra"].includes(vista) && $("#modale").hidden) disegnaQuieto();
-  }
-  // liv: 1 = 2 carte, 2 = 3 carte, 3 = 5 carte
-  const testoSerie = (k, liv) => { const s = SINERGIE[k]; return s.testo(valSinergia(s, liv), liv); };
-  const nomeTra = (k, liv) => { const n = nomeSinergia(k, liv); return n ? `«${esc(n)}» ` : ""; };   // il nome scelto dall'admin, se c'è
-  const prossima = n => SOGLIE_SINERGIA.find(x => x > n);
-  // riquadro nella pagina Squadre: sinergie attive e quelle a cui manca poco
-  function htmlSquadra(ids, sceltaJolly, sq2 = {}) {
-    const sin = sinergieDi(ids, sceltaJolly, sq2.jollyModo);
-    const righe = []; let suggerimenti = 0;
-    // carta Jolly: come gioca (Rinforzo / Camaleonte / Imbucato) e, nel Rinforzo, a quale sinergia si unisce
-    if (sin.jolly) righe.push(`<li class="sin-jolly">${htmlSceltaJolly(ids, { jolly: sceltaJolly, jollyModo: sq2.jollyModo, jollyTipo: sq2.jollyTipo })}</li>`);
-    for (const s of sin.serie) {
-      const se = SERIE[s.serie];
-      const p = prossima(s.n), pl = p ? SOGLIE_SINERGIA.indexOf(p) + 1 : 0;
-      const dopo = p ? ` <small>${p - s.n === 1 ? "Con un'altra" : `Con ${p} carte`}: ${nomeTra(s.serie, pl)}${testoSerie(s.serie, pl)}.</small>` : "";
-      if (s.liv) righe.push(`<li class="sin-attiva" style="--c:${se.colore}"><span class="sin-ico">${se.simbolo}</span><span><b>${nomeSinergia(s.serie, s.liv) ? `${esc(nomeSinergia(s.serie, s.liv))} · ` : ""}${esc(se.nome)} ${s.n}${p ? `/${p}` : ""}${s.jolly ? " (con 🃏 " + esc(PER_ID[s.jolly].nome) + ")" : ""}</b> · carte ${esc(se.nome)}${s.jolly ? " e il Jolly" : ""}: ${testoSerie(s.serie, s.liv)}.${dopo}</span></li>`);
-      else if (suggerimenti++ < 2) righe.push(`<li class="sin-quasi" style="--c:${se.colore}"><span class="sin-ico">${se.simbolo}</span><span><b>${esc(se.nome)} 1/2</b> · aggiungine un'altra: carte ${esc(se.nome)}, ${nomeTra(s.serie, 1)}${testoSerie(s.serie, 1)}.</span></li>`);
-    }
-    for (const m of sin.multiverso) righe.push(`<li class="sin-attiva multiverso"><span class="sin-ico">∞</span><span><b>Multiverso: ${esc(m.persona)} ×${m.n}</b> +${m.val}% a PV, attacco e difesa di ${m.ids.map(id => esc(PER_ID[id].nome)).join(", ")}.${m.n === 2 ? ` <small>Con 3 versioni: +${MULTIVERSO.v3}%.</small>` : ""}</span></li>`);
-    return `<div class="sinergie-box"><div class="sin-testa"><span>Sinergie</span><small>2, 3 o 5 carte della stessa serie danno a quelle carte un bonus sempre più grande. 2 o più versioni della stessa persona: Multiverso.</small></div>
-      ${righe.length ? `<ul class="sin-lista">${righe.join("")}</ul>` : `<p class="nota">Nessuna sinergia: prova a mettere 2 carte della stessa serie, o due versioni dello stesso amico.</p>`}</div>`;
-  }
-  // icone piccole accanto al nome in battaglia
-  function htmlBattaglia(L) {
-    const sin = L && L.sinergie; if (!sin) return "";
-    const ico = [...sin.serie.filter(s => s.liv).map(s => `<span class="sin-mini" style="--c:${SERIE[s.serie].colore}" title="${nomeSinergia(s.serie, s.liv) ? `${esc(nomeSinergia(s.serie, s.liv))} · ` : ""}Sinergia ${esc(SERIE[s.serie].nome)} ${s.n}: ${esc(testoSerie(s.serie, s.liv))}">${SERIE[s.serie].simbolo}${s.n}</span>`),
-      ...sin.multiverso.map(m => `<span class="sin-mini multiverso" title="Multiverso ${esc(m.persona)} ×${m.n}: +${m.val}% a quelle carte">∞${m.n}</span>`)];
-    return ico.length ? `<span class="sin-icone">${ico.join("")}</span>` : "";
-  }
-  function htmlAdmin() {
-    if (!caricato) { setTimeout(carica, 0); return `<h3>Sinergie</h3><p class="nota">Carico i valori…</p>`; }
-    return `<h3>Sinergie</h3>
-      <p class="nota">Quanto valgono le sinergie con 2, 3 e 5 carte della stessa serie, e il Multiverso (stessa persona in più versioni). Valgono per tutti, anche dal vivo e contro il computer. Puoi anche dare un nome a ogni sinergia (con 2, 3 e 5 carte): si vede in Squadre, in battaglia e nell'album. Lascia vuoto per non mettere un nome.</p>
-      <form id="form-sinergie" class="sin-admin" autocomplete="off">
-        ${ORDINE_SERIE.filter(k => SINERGIE[k]).map(k => { const s = SINERGIE[k], se = SERIE[k]; return `<fieldset style="--c:${se.colore}"><legend>${se.simbolo} ${esc(se.nome)}</legend>
-          <div class="campi-4">${[["v2", 2], ["v3", 3], ["v5", 5]].map(([v, n]) => `<label>Con ${n} (${s.tipo === "energia" ? "energia" : s.tipo === "effetti" ? "forza %" : "%"}) <input name="${k}.${v}" type="number" min="0" step="0.5" max="${s.tipo === "effetti" ? 400 : s.tipo === "energia" ? 15 : 100}" value="${s[v]}"></label>`).join("")}
-          <label>Con 5 fa <input value="${esc(testoSerie(k, 3))}" disabled></label></div>
-          <div class="campi-3 sin-nomi">${[["n2", 2, 1], ["n3", 3, 2], ["n5", 5, 3]].map(([v, n, liv]) => `<label>Nome con ${n} carte <input name="${k}.${v}" type="text" maxlength="30" value="${esc(nomeSinergia(k, liv))}" placeholder="(nessun nome)"></label>`).join("")}</div></fieldset>`; }).join("")}
-        <fieldset><legend>∞ Multiverso</legend><div class="campi-3">
-          <label>2 versioni (%) <input name="multiverso.v2" type="number" min="0" max="30" value="${MULTIVERSO.v2}"></label>
-          <label>3 o più (%) <input name="multiverso.v3" type="number" min="0" max="40" value="${MULTIVERSO.v3}"></label></div></fieldset>
-        <div class="azioni"><button class="btn primario" type="submit">Salva per tutti</button><button type="button" class="btn" data-admin="sinergie-base">Valori di partenza</button></div>
-      </form>`;
-  }
-  async function salvaAdmin(form, base) {
-    const nuovi = { versione: 5 };
-    if (!base) {
-      const f = new FormData(form);
-      for (const k of Object.keys(SINERGIE)) { const d = {}; for (const v of ["v2", "v3", "v5"]) { const x = f.get(`${k}.${v}`); if (x !== null && x !== "") d[v] = +x; }
-        for (const v of ["n2", "n3", "n5"]) { const x = (f.get(`${k}.${v}`) || "").trim().slice(0, 30); if (x) d[v] = x; }
-        if (Object.keys(d).length) nuovi[k] = d; }
-      nuovi.multiverso = { v2: +f.get("multiverso.v2"), v3: +f.get("multiverso.v3") };
-    }
-    try { await Archivio.db.doc("config/sinergie").set(nuovi); applicaSinergie(nuovi); mostraAvviso(base ? "Sinergie tornate ai valori di partenza." : "Sinergie salvate: ora valgono per tutti."); }
-    catch (e) { mostraAvviso("Non sono riuscito a salvare. Serve la pagina online con il tuo account admin."); }
-    const box = $("#admin-sinergie"); if (box) box.innerHTML = htmlAdmin();
-  }
-  // Album: cosa fa la sinergia di una serie (sotto il titolo della serie)
-  function htmlSerieAlbum(k) {
-    if (SERIE[k] && SERIE[k].jolly) return `<p class="sin-album"><b>🃏 Carte Jolly</b> <span>Non hanno una sinergia loro, ma sono forti come una leggendaria e in squadra scegli tu come giocano: 🧩 Rinforzo (valgono 2 carte della sinergia che scegli), 🦎 Camaleonte (scegli il tipo e contano 1 carta in tutte le serie della squadra) o 🎉 Imbucato (entrando rubano 3 energia al nemico). Al massimo un Jolly per squadra.</span></p>`;
-    if (!SINERGIE[k]) return "";
-    return `<p class="sin-album"><b>Sinergia</b> <span>2 carte: ${nomeTra(k, 1)}${testoSerie(k, 1)}</span><span>3 carte: ${nomeTra(k, 2)}${testoSerie(k, 2)}</span><span>5 carte: ${nomeTra(k, 3)}${testoSerie(k, 3)}</span></p>`;
-  }
-  // Album: il Multiverso, persona per persona (le versioni che non hai trovato restano un "?")
-  function htmlMultiversoAlbum() {
-    const perPersona = {};
-    for (const c of CARTE) if (c.persona) (perPersona[c.persona] = perPersona[c.persona] || []).push(c);
-    const persone = Object.entries(perPersona).filter(([, l]) => l.length >= 2)
-      .map(([p, l]) => ({ p, l: l.sort((a, b) => ORDINE_SERIE.indexOf(a.serie) - ORDINE_SERIE.indexOf(b.serie)), mie: l.filter(c => S.carte[c.id]).length }))
-      .sort((a, b) => b.mie - a.mie || a.p.localeCompare(b.p));
-    if (!persone.length) return "";
-    const pronte = persone.filter(x => x.mie >= 2).length;
-    return `<details class="multiverso-album">
-      <summary><span class="sin-ico">∞</span><span><b>Sinergie del Multiverso</b><small>2 versioni della stessa persona in squadra: <b>+${MULTIVERSO.v2}%</b> a PV, attacco e difesa · 3 o più: <b>+${MULTIVERSO.v3}%</b>${pronte ? ` · ne puoi già fare ${pronte}` : ""}</small></span></summary>
-      <div class="mv-lista">${persone.map(x => `<div class="mv-persona ${x.mie >= 3 ? "tre" : x.mie >= 2 ? "due" : ""}">
-        <div class="mv-testa"><b>${esc(x.p)}</b><small>${x.mie}/${x.l.length} versioni${x.mie >= 3 ? ` · +${MULTIVERSO.v3}%` : x.mie >= 2 ? ` · +${MULTIVERSO.v2}%` : ""}</small></div>
-        <div class="mv-carte">${x.l.map(c => S.carte[c.id]
-          ? `<button class="mv-carta" data-dettaglio="${c.id}" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}"><img src="${imgCarta(c.id)}" alt="" loading="lazy"><span>${esc(c.nome)}</span></button>`
-          : `<span class="mv-carta buia" style="--c:${SERIE[c.serie].colore}" title="Da trovare (${esc(SERIE[c.serie].nome)})"><i>?</i><span>${SERIE[c.serie].simbolo}</span></span>`).join("")}</div>
-      </div>`).join("")}</div>
-    </details>`;
-  }
-  return { carica, htmlSquadra, htmlBattaglia, htmlAdmin, salvaAdmin, htmlSerieAlbum, htmlMultiversoAlbum };
-})();
-
-// ---------- Squadre: tocchi una carta e scegli cosa farne ----------
-// selSq = { id, modo }   modo: null | "slot" (scambia: tocca la carta della squadra da sostituire)
-//                              | "carta" (scambia: tocca la carta da mettere al suo posto) | "confronta"
-let selSq = null;
-function htmlAzioniCarta() {
-  if (!selSq || !PER_ID[selSq.id] || !S.carte[selSq.id]) return "";
-  const c = PER_ID[selSq.id], sq = squadraAttiva(), dentro = sq.carte.includes(c.id), s = statistiche(c, livello(c.id), haLode(c.id), rarCarta(c.id));
-  const guida = selSq.modo === "slot" ? `Tocca la carta della squadra da sostituire con <b>${esc(c.nome)}</b>.`
-    : selSq.modo === "carta" ? `Tocca una carta qui sotto da mettere al posto di <b>${esc(c.nome)}</b>.`
-    : selSq.modo === "confronta" ? `Tocca un'altra carta da confrontare con <b>${esc(c.nome)}</b>.` : "";
-  return `<div class="vista-squadra-spazio"></div><div class="azioni-carta" id="azioni-carta" role="dialog" aria-label="Opzioni per ${esc(c.nome)}">
-    <div class="azioni-carta-testa">
-      <div class="azioni-carta-mini">${htmlCarta(c, { mini: true })}</div>
-      <div class="azioni-carta-info"><b>${esc(c.nome)}</b><small><span class="s-${c.stile}">${STILI[c.stile].icona} ${STILI[c.stile].nome}</span> · ${esc(RUOLI[c.ruolo].nome)} · Lv ${livello(c.id)}</small>
-        <small>PV ${s.pv} · Att ${s.att} · Dif ${s.dif} · Vel ${s.vel}</small></div>
-      <button type="button" class="mini-btn" data-sq-az="chiudi" aria-label="Chiudi">✕</button>
-    </div>
-    ${guida ? `<p class="azioni-carta-guida">${guida} <button type="button" class="btn piccolo" data-sq-az="annulla">Annulla</button></p>` : `<div class="azioni-carta-bottoni">
-      ${dentro ? `<button type="button" class="btn" data-sq-az="togli">Togli dalla squadra</button>`
-        : sq.carte.length < CARTE_SQUADRA ? `<button type="button" class="btn primario" data-fx="stelle" data-sq-az="aggiungi">Aggiungi in squadra</button>` : ""}
-      ${sq.carte.length ? `<button type="button" class="btn ${!dentro && sq.carte.length >= CARTE_SQUADRA ? "primario" : ""}" data-sq-az="scambia">⇄ Scambia</button>` : ""}
-      <button type="button" class="btn" data-sq-az="confronta">⚖ Confronta</button>
-      ${htmlBottonePot(c.id)}
-      <button type="button" class="btn" data-sq-az="dettagli">Dettagli</button>
-    </div>`}
-  </div>`;
+// ---------------- Album: il Multiverso, persona per persona (le versioni che non hai trovato restano un "?") ----------------
+function htmlMultiversoAlbum() {
+  const perPersona = {};
+  for (const c of CARTE) if (c.persona) (perPersona[c.persona] = perPersona[c.persona] || []).push(c);
+  const persone = Object.entries(perPersona).filter(([, l]) => l.length >= 2)
+    .map(([p, l]) => ({ p, l: l.sort((a, b) => ORDINE_SERIE.indexOf(a.serie) - ORDINE_SERIE.indexOf(b.serie)), mie: l.filter(c => S.carte[c.id]).length }))
+    .sort((a, b) => b.mie - a.mie || a.p.localeCompare(b.p));
+  if (!persone.length) return "";
+  return `<details class="multiverso-album">
+    <summary><span class="sin-ico">∞</span><span><b>Multiverso</b><small>Gli amici che esistono in più di una versione</small></span></summary>
+    <div class="mv-lista">${persone.map(x => `<div class="mv-persona ${x.mie >= 3 ? "tre" : x.mie >= 2 ? "due" : ""}">
+      <div class="mv-testa"><b>${esc(x.p)}</b><small>${x.mie}/${x.l.length} versioni</small></div>
+      <div class="mv-carte">${x.l.map(c => S.carte[c.id]
+        ? `<button class="mv-carta" data-dettaglio="${c.id}" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}"><img src="${imgCarta(c.id)}" alt="" loading="lazy"><span>${esc(c.nome)}</span></button>`
+        : `<span class="mv-carta buia" style="--c:${SERIE[c.serie].colore}" title="Da trovare (${esc(SERIE[c.serie].nome)})"><i>?</i><span>${SERIE[c.serie].simbolo}</span></span>`).join("")}</div>
+    </div>`).join("")}</div>
+  </details>`;
 }
-function ridisegnaSquadra() { disegnaQuieto(); }
+
 
 // Aggiornamento "morbido": invece di ricreare tutta la pagina (e ricaricare decine di immagini, con le carte
 // che rientrano una dopo l'altra) cambia solo i pezzi diversi. Serve dove la pagina si aggiorna spesso:
@@ -2078,12 +1811,11 @@ function disegnaQuieto() {
   const main = $("#vista");
   if (!main || ultimaVistaDisegnata !== vista || !["squadra", "album", "classifica"].includes(vista) || !main.firstElementChild) return disegna();
   aggiornaTesta();
-  if (B && $("#azioni")) return;
+  if (B) return;
   const t = document.createElement("div");
   t.innerHTML = htmlVista(vista);
   main.classList.add("quieta");
   morfaFigli(main, t);
-  if (vista === "squadra") avviaAltreCarte();
   if (vista === "album") avviaAltreAlbum();
 }
 // album: dopo aver toccato una serie, la pagina scende da sola fin dove iniziano le sue carte
@@ -2094,77 +1826,6 @@ function scorriA(sel) {
     const fermo = matchMedia("(prefers-reduced-motion: reduce)").matches;
     scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - 12), behavior: fermo ? "auto" : "smooth" });
   }));
-}
-// ---------------- Carte Jolly: i tre modi ----------------
-const MODI_JOLLY_INFO = {
-  rinforzo:   { nome: "Rinforzo",   ico: "🧩", testo: "si unisce alla sinergia che scegli e vale 2 carte di quella serie: con 3 carte della serie e il Jolly la sinergia è già al massimo, e il quinto posto lo usi come vuoi." },
-  camaleonte: { nome: "Camaleonte", ico: "🦎", testo: "gioca con il tipo che scegli tu e conta come 1 carta in TUTTE le serie della squadra: con 2 carte di una serie e 2 di un'altra hai due sinergie da 3." },
-  imbucato:   { nome: "Imbucato",   ico: "🎉", testo: "niente sinergia, ma quando entra in campo dalla panchina ruba 3 energia al nemico e gli toglie i potenziamenti attivi (attacco potenziato, scudo, nebbia)." },
-};
-// pannello del Jolly (riquadro delle sinergie in Squadre e schermata dell'ordine di entrata)
-function htmlSceltaJolly(ids, sq) {
-  const sin = sinergieDi(ids, sq.jolly, sq.jollyModo); if (!sin.jolly) return "";
-  const J = PER_ID[sin.jolly.id], modo = sin.jolly.modo, info = MODI_JOLLY_INFO[modo];
-  const chip = (attr, val, testo, on, col) => `<button class="chip" ${col ? `style="--c:${col}"` : ""} data-${attr}="${val}" aria-pressed="${on}">${testo}</button>`;
-  let sotto = "";
-  if (modo === "rinforzo") sotto = sin.jolly.scelte.length ? `<span class="sin-jolly-scelte"><small>Si unisce a:</small>${chip("jolly-serie", "", `Automatico${sin.jolly.auto && sin.jolly.serie ? ` (${esc(SERIE[sin.jolly.serie].nome)})` : ""}`, sin.jolly.auto)}${sin.jolly.scelte.map(k => chip("jolly-serie", k, `${SERIE[k].simbolo} ${esc(SERIE[k].nome)}`, !sin.jolly.auto && sin.jolly.serie === k, SERIE[k].colore)).join("")}</span>`
-    : `<small class="nota">Si unirà a una sinergia appena metti in squadra altre carte.</small>`;
-  else if (modo === "camaleonte") { const t = STILI[sq.jollyTipo] ? sq.jollyTipo : J.stile; sotto = `<span class="sin-jolly-scelte"><small>Gioca come:</small>${["FOR", "DIF", "VEL"].map(k => chip("jolly-tipo", k, `${STILI[k].icona} ${STILI[k].nome}`, t === k)).join("")}</span><small class="nota">${STILI[t].nome} batte ${STILI[STILI[t].batte].nome}.</small>`; }
-  return `<span class="sin-ico">🃏</span><span class="sin-jolly-corpo"><b>${esc(J.nome)} è un Jolly</b> · scegli come gioca:
-    <span class="sin-jolly-scelte modi">${Object.entries(MODI_JOLLY_INFO).map(([k, m]) => chip("jolly-modo", k, `${m.ico} ${m.nome}`, modo === k)).join("")}</span>
-    <small class="nota"><b>${info.nome}</b>: ${info.testo}</small>${sotto}</span>`;
-}
-function cambiaJolly(campo, valore) {
-  const sq = squadraAttiva(); sq[campo] = valore; salva();
-  if ($("#modale-corpo .ordine-entrata")) Ordine.ridisegna(); else disegnaQuieto();
-}
-// carte Jolly: al massimo una per squadra. Vero (e avviso) se far entrare "entra" al posto di "esce" ne metterebbe due
-function dueJolly(sq, entra, esce) {
-  if (!PER_ID[entra] || PER_ID[entra].rarita !== "jolly") return false;
-  const altro = sq.carte.find(x => x !== esce && x !== entra && PER_ID[x] && PER_ID[x].rarita === "jolly");
-  if (!altro) return false;
-  mostraAvviso(`In una squadra ci sta un solo Jolly: togli prima ${PER_ID[altro].nome}.`);
-  return true;
-}
-// tocco su una carta (della collezione o della squadra) mentre sta scegliendo
-function toccoCartaSquadra(id) {
-  const sq = squadraAttiva();
-  if (selSq && selSq.modo === "confronta" && id !== selSq.id) { const a = selSq.id; selSq = { id: a }; ridisegnaSquadra(); confrontaCarte(a, id); return; }
-  if (selSq && selSq.modo === "carta" && id !== selSq.id) {
-    const i = sq.carte.indexOf(selSq.id);
-    if (sq.carte.includes(id)) { const j = sq.carte.indexOf(id); [sq.carte[i], sq.carte[j]] = [sq.carte[j], sq.carte[i]]; mostraAvviso("Ordine scambiato."); }
-    else { if (dueJolly(sq, id, selSq.id)) return; sq.carte[i] = id; mostraAvviso(`${PER_ID[selSq.id].nome} esce, entra ${PER_ID[id].nome}.`); }
-    selSq = null; salva(); ridisegnaSquadra(); return;
-  }
-  if (selSq && selSq.modo === "slot") {
-    const j = sq.carte.indexOf(id);
-    if (j < 0 || id === selSq.id) return;
-    const i = sq.carte.indexOf(selSq.id);
-    if (i >= 0) [sq.carte[i], sq.carte[j]] = [sq.carte[j], sq.carte[i]];
-    else { if (dueJolly(sq, selSq.id, id)) return; mostraAvviso(`${PER_ID[id].nome} esce, entra ${PER_ID[selSq.id].nome}.`); sq.carte[j] = selSq.id; }
-    selSq = null; salva(); ridisegnaSquadra(); return;
-  }
-  selSq = selSq && selSq.id === id && !selSq.modo ? null : { id };
-  ridisegnaSquadra();
-}
-function azioneCartaSquadra(az) {
-  if (!selSq) return;
-  const sq = squadraAttiva(), id = selSq.id;
-  if (az === "chiudi") selSq = null;
-  else if (az === "annulla") selSq = { id };
-  else if (az === "aggiungi") {
-    if (sq.carte.length < CARTE_SQUADRA && !sq.carte.includes(id)) {
-      if (dueJolly(sq, id, null)) return;
-      sq.carte.push(id);
-    }
-    selSq = null; salva();
-  }
-  else if (az === "togli") { sq.carte = sq.carte.filter(x => x !== id); selSq = null; salva(); }
-  else if (az === "scambia") selSq = { id, modo: sq.carte.includes(id) ? "carta" : "slot" };
-  else if (az === "confronta") selSq = { id, modo: "confronta" };
-  else if (az === "dettagli") { apriDettaglio(id); return; }
-  else if (az === "potenzia") { potenziaCarta(id, $("#azioni-carta [data-sq-az=potenzia]"), true); return; }
-  ridisegnaSquadra();
 }
 // Confronto di due carte, fianco a fianco: la statistica migliore è evidenziata
 // nov 2026: con la spunta «Al massimo» le due carte si confrontano al livello 30 con la lode e con tutte le ascese
@@ -2177,89 +1838,38 @@ function htmlConfrontoAlbum() {
   const c = PER_ID[confrontoAlbum];
   return `<div class="confronto-album" role="status"><span class="ca-mini">${htmlCarta(c, { mini: true })}</span><span>⚖ Tocca un'altra carta da confrontare con <b>${esc(c.nome)}</b></span><button class="btn piccolo" data-azione="album-confronta-annulla">Annulla</button></div>`;
 }
-const rarMassima = id => rarDopo(PER_ID[id].rarita, 3);
 function confrontaCarte(a, b) {
   const ca = PER_ID[a], cb = PER_ID[b]; if (!ca || !cb) return;
   confrontoUltimo = [a, b];
-  // olografica (+5%) e Ultra (+10%, solo se la carta ha la versione Ultra) aumentano PV e danni, come in battaglia
-  const versioni = id => confrontoMax ? { olo: true, ultra: !!PER_ID[id].ultra } : { olo: haOlo(id), ultra: haUltra(id) };
-  const st = id => { const s = confrontoMax ? statistiche(PER_ID[id], LIVELLO_MAX, true, rarMassima(id)) : statistiche(PER_ID[id], livello(id), haLode(id), rarCarta(id));
-    const v = versioni(id), k = (v.olo ? BONUS_OLO : 1) * (v.ultra ? BONUS_ULTRA : 1);
-    return k === 1 ? s : { ...s, pv: Math.round(s.pv * k), att: Math.round(s.att * k * 10) / 10 }; };
-  const sa = st(a), sb = st(b);
-  const manca = id => { const l = LIVELLO_MAX - livello(id), asc = ORDINE_RARITA.includes(rarCarta(id)) ? ORDINE_RARITA.indexOf(rarMassima(id)) - ORDINE_RARITA.indexOf(rarCarta(id)) : 0, lode = !haLode(id);
-    const p = [l > 0 ? `${l} livell${l > 1 ? "i" : "o"}` : "", lode ? "la lode" : "", asc > 0 ? `${asc} asces${asc > 1 ? "e" : "a"}` : "",
-      haOlo(id) ? "" : "l'olografica", PER_ID[id].ultra && !haUltra(id) ? "la Ultra" : ""].filter(Boolean);
-    return p.length ? `Mancano ${p.join(", ").replace(/, ([^,]*)$/, " e $1")}` : "Già al massimo"; };
-  const righe = [["PV", "pv"], ["Attacco", "att"], ["Difesa", "dif"], ["Velocità", "vel"]];
-  const cella = (x, y) => x > y ? "meglio" : x < y ? "peggio" : "";
-  const vs = multStile(ca.stile, cb.stile), testoVs = vs > 1 ? `${esc(ca.nome)} batte ${esc(cb.nome)}: fa il 30% di danni in più, e prende il 20% in meno.`
-    : vs < 1 ? `${esc(cb.nome)} batte ${esc(ca.nome)}: fa il 30% di danni in più, e prende il 20% in meno.` : "Stesso tipo: nessun vantaggio tra loro.";
-  const colonna = (c, st) => { const r = confrontoMax ? rarMassima(c.id) : rarCarta(c.id); return `<div class="confronto-col"><div class="confronto-carta">${htmlCarta(c, { piccola: true, ...(confrontoMax ? { liv: LIVELLO_MAX, lode: true, rar: r, ...versioni(c.id) } : {}) })}</div><b>${esc(c.nome)}</b>
-    <small><span class="r-testo r-${r}">${RARITA[r].nome}</span> · ${confrontoMax ? "Lv 30 e lode" : `Lv ${livello(c.id)}`}</small>
-    ${(() => { const v = versioni(c.id), parti = [v.ultra ? `<span class="r-ultra">◆ Ultra</span>` : "", v.olo ? `<span class="olo-testo">✦ Olografica</span>` : "",
-      confrontoMax && !PER_ID[c.id].ultra ? `<span class="nota">niente versione Ultra</span>` : ""].filter(Boolean);
-      return parti.length ? `<small class="confronto-versioni">${parti.join(" · ")}</small>` : ""; })()}
-    ${confrontoMax ? `<small class="confronto-manca">${manca(c.id)}</small>` : ""}
-    <small><span class="s-${c.stile}">${STILI[c.stile].icona} ${STILI[c.stile].nome}</span> · ${esc(RUOLI[c.ruolo].nome)}</small></div>`; };
-  const corpo = $("#modale-corpo"), su = corpo && $(".confronto", corpo) ? corpo.scrollTop : 0;
+  const D = Zone.dati(), p = c => D[c.id].p + (confrontoMax ? 3 : Zone.mioBonus(c.id));
+  const colonna = c => `<div class="confronto-col"><div class="confronto-carta">${htmlCarta(c, { piccola: true, ...(confrontoMax ? { liv: LIVELLO_MAX, lode: true, olo: haOlo(c.id), ultra: haUltra(c.id), rar: rarCarta(c.id) } : {}) })}</div><b>${esc(c.nome)}</b><small>${confrontoMax ? "Lv 30 e lode" : `Lv ${livello(c.id)}`} · ${STILI[c.stile].icona} ${STILI[c.stile].nome}</small></div>`;
   apriModale(`<div class="confronto"><h2>Confronto</h2>
-    <label class="confronto-max"><input type="checkbox" data-confronto-max ${confrontoMax ? "checked" : ""}> <span><b>Al massimo</b><small>livello 30 con la lode, tutte le ascese (fino a leggendaria), olografica e Ultra (se la carta ce l'ha): per capire quale conviene far crescere</small></span></label>
-    <div class="confronto-testa">${colonna(ca, sa)}<span class="confronto-vs">VS</span>${colonna(cb, sb)}</div>
-    <table class="confronto-tab"><tbody>${righe.map(([n, k]) => `<tr><td class="${cella(sa[k], sb[k])}">${sa[k]}</td><th>${n}</th><td class="${cella(sb[k], sa[k])}">${sb[k]}</td></tr>`).join("")}
-      <tr><td class="piccolo">${esc(RUOLI[ca.ruolo].passiva)}</td><th>Abilità</th><td class="piccolo">${esc(RUOLI[cb.ruolo].passiva)}</td></tr>
-      <tr><td class="piccolo">${ca.mosse.map(m => `${m.costo}⚡ ${esc(m.nome)}`).join("<br>")}</td><th>Mosse</th><td class="piccolo">${cb.mosse.map(m => `${m.costo}⚡ ${esc(m.nome)}`).join("<br>")}</td></tr>
+    <label class="confronto-max"><input type="checkbox" data-confronto-max ${confrontoMax ? "checked" : ""}> <span><b>Al massimo</b><small>livello 30 con la lode: +3 di potenza</small></span></label>
+    <div class="confronto-testa">${colonna(ca)}<span class="confronto-vs">VS</span>${colonna(cb)}</div>
+    <table class="confronto-tab"><tbody>
+      <tr><td class="${D[a].c < D[b].c ? "meglio" : ""}">${D[a].c}</td><th>Costo</th><td class="${D[b].c < D[a].c ? "meglio" : ""}">${D[b].c}</td></tr>
+      <tr><td class="${p(ca) > p(cb) ? "meglio" : ""}">${p(ca)}</td><th>Potenza</th><td class="${p(cb) > p(ca) ? "meglio" : ""}">${p(cb)}</td></tr>
+      <tr><td class="piccolo">${Zone.htmlTesto(D[a].a)}</td><th>Abilità</th><td class="piccolo">${Zone.htmlTesto(D[b].a)}</td></tr>
     </tbody></table>
-    <p class="nota centro">${testoVs}</p>
     <div class="azioni centro"><button class="btn primario" data-azione="chiudi">Ok</button></div></div>`);
-  if (su) { const c2 = $("#modale-corpo"); if (c2) c2.scrollTop = su; }
 }
 
 function vuoto(testo, bottone, azione) {
   return `<section class="vuoto"><p>${testo}</p><button class="btn primario" data-fx="onda" data-azione="${azione}">${bottone}</button></section>`;
 }
 
-// ---------- SFIDA ----------
-// nov 2026: «Gioca» è una griglia di tessere, una per modalità (icona, nome, una riga, a che punto sei). Toccandola si apre
-// la pagina della modalità, con regole, premi e il tasto per giocare. Così chi gioca poco vede subito cosa c'è da fare.
-function squadreProntePer() { return S.squadre.map((s, i) => ({ s, i })).filter(x => x.s.carte.length === CARTE_SQUADRA); }
-function avvisoSenzaSquadra() {
-  return possedute().length >= CARTE_SQUADRA
-    ? vuoto(`Per questa modalità serve una squadra da ${CARTE_SQUADRA}.`, "Prepara la squadra", "vai-squadra")
-    : vuoto(`Per questa modalità servono ${CARTE_SQUADRA} carte diverse. Ne hai ${possedute().length}.`, "Apri una bustina", "vai-bustine");
-}
-// la squadra che userai, con graffito e zaino: chiusa è una riga sola, aperta mostra tutto
-function htmlPrimaPartita() {
-  const pronte = squadreProntePer();
-  if (!pronte.length) return `<div class="prima-partita vuota"><span>🃏 Ti serve una squadra da ${CARTE_SQUADRA} carte per sfidare il computer, i boss e gli amici.</span><button class="btn piccolo primario" data-azione="${possedute().length >= CARTE_SQUADRA ? "vai-squadra" : "vai-bustine"}">${possedute().length >= CARTE_SQUADRA ? "Prepara la squadra" : "Apri una bustina"}</button></div>`;
-  if (squadraAttiva().carte.length !== CARTE_SQUADRA) S.attiva = pronte[0].i;
-  const sq = squadraAttiva(), z = (S.zaino && S.zaino.porta || []).filter(Boolean).length;
-  let gr = ""; try { const g = Graffiti.scelto(); if (g) gr = ` · graffito ${esc(Graffiti.info(g).nome)}`; } catch (e) {}
-  return `<details class="prima-partita">
-    <summary><span class="pp-volti">${sq.carte.slice(0, 5).map(id => `<img src="${imgCarta(id)}" alt="">`).join("")}</span>
-      <span class="pp-testo"><b>${esc(sq.nome)}</b><small>${z ? `Zaino: ${z} ${z === 1 ? "oggetto" : "oggetti"}` : "Zaino vuoto"}${gr}</small></span><span class="pp-apri">Cambia</span></summary>
-    ${pronte.length > 1 ? `<div class="filtri pp-squadre"><span class="filtri-etichetta">Gioca con</span>${pronte.map(x => `<button class="chip" data-fx="gelatina" data-squadra-sfida="${x.i}" aria-pressed="${x.i === S.attiva}">${esc(x.s.nome)}</button>`).join("")}</div>` : ""}
-    <div class="pp-pannelli">${Graffiti.htmlPannello()}${Zaino.htmlPannello()}</div>
-  </details>`;
-}
 function tessereGioca() {
   const t = [], soc = socialeAttivo(), ingr = n => `Ingresso ${n} monete`;
-  // 28 dic 2026: la nuova battaglia, in prova contro il computer
-  { const z = S.zone || {}; t.push({ g: "nuova", id: "zone", ico: "🔷", nome: "Battaglia a zone", desc: "3 zone, 6 turni, mazzo da 12: ogni carta ha la sua abilità", stato: z.v || z.s ? `${z.pt || 0} punti zona` : "Provala", vista: "modo-zone" }); }
   // per iniziare
   const p = prossimaTappa(), sc = scrigniPronti();
   t.push({ g: "inizia", id: "storia", ico: "📖", nome: "Storia", desc: "Il racconto a capitoli: batti i nemici tappa dopo tappa", stato: p ? `Capitolo ${p.k + 1} di ${STORIA.length}` : "Completata!", n: sc, vista: "modo-storia" });
   { const fin = storiaFinita(), pl = prossimaTappa(true), scl = fin ? scrigniPronti(true) : 0;
     t.push({ g: "inizia", id: "leggenda", ico: "👑", nome: "Storia · Livello Leggenda", desc: "La storia da capo: nemici al 30 con la lode e una regola speciale in ogni capitolo",
       stato: !fin ? "🔒 Si sblocca finendo la storia" : pl ? `Capitolo ${pl.k + 1} di ${STORIA.length} · ${stelleTotali(true)} ★` : "Completata!", n: scl, chiusa: !fin, vista: "modo-leggenda" }); }
-  t.push({ g: "inizia", id: "computer", ico: "🤖", nome: "Contro il computer", desc: "Allenati con la tua squadra: 4 livelli di difficoltà", stato: "Gratis", vista: "modo-computer" });
+  { const z = S.zone || {}; t.push({ g: "inizia", id: "computer", ico: "🤖", nome: "Contro il computer", desc: "Allenati e prova i mazzi: 4 avversari, dalla Recluta alla Leggenda", stato: z.pt ? `${z.pt} punti zona` : "Gratis", vista: "modo-zone" }); }
   // avventure a pagamento: la tua collezione non conta, conta come giochi
   if (attivoExtra()) { const a = Arena.stato();
-    t.push({ g: "corse", id: "arena", ico: "⚔️", nome: "Arena", desc: "Scegli 5 carte forti e vinci più partite che puoi", stato: !a ? ingr(Arena.INGRESSO) : a.finita ? "Premio da riscuotere" : a.scelte.length < 5 ? "Scelta delle carte in corso" : `In corso · ${a.vinte} vittorie`, n: a && a.finita ? 1 : 0, vista: "modo-arena" }); }
-  const sn = Notte.stato();
-  t.push({ g: "corse", id: "notte", ico: "🌙", nome: "La Lunga Notte", desc: "Dieci fermate fino all'alba con carte trovate per strada", stato: !sn ? ingr(PremiModalita.INGRESSO_NOTTE) : sn.fase === "fine" ? "Premio da riscuotere" : `In corso · fermata ${sn.fermata} di 10`, n: sn && sn.fase === "fine" ? 1 : 0, vista: "notte" });
-  const ss = Scalata.stato();
-  t.push({ g: "corse", id: "scalata", ico: "🗼", nome: "La Scalata", desc: "Sali piano dopo piano: hai 3 vite", stato: !ss ? ingr(PremiModalita.INGRESSO_SCALATA) : ss.fase === "fine" ? "Premio da riscuotere" : ss.fase === "draft" ? "Scelta delle carte in corso" : `In corso · piano ${ss.piano} · ${"❤️".repeat(ss.vite)}`, n: ss && ss.fase === "fine" ? 1 : 0, vista: "scalata" });
+    t.push({ g: "corse", id: "arena", ico: "⚔️", nome: "Arena", desc: "Componi un mazzo scegliendo una carta alla volta e vinci più partite che puoi", stato: !a ? ingr(Arena.INGRESSO) : a.finita ? "Premio da riscuotere" : a.scelte.length < 12 ? "Scelta delle carte in corso" : `In corso · ${a.vinte} vittorie`, n: a && a.finita ? 1 : 0, vista: "modo-arena" }); }
   // eventi che cambiano ogni giorno o settimana
   const se = SERIE[Settimana.serie()];
   t.push({ g: "eventi", id: "settimana", ico: se ? se.simbolo : "📅", nome: "Sfide della settimana", desc: "3 sfide speciali sulla serie della settimana", stato: se ? `Serie: ${se.nome}` : "", vista: "modo-settimana" });
@@ -2267,18 +1877,18 @@ function tessereGioca() {
     t.push({ g: "eventi", id: "boss", ico: "👹", nome: "Boss della settimana", desc: "Un boss gigante che tutto il gruppo colpisce insieme", stato: !b ? "…" : pr ? "Premio da riscuotere" : `Boss n° ${b.numero || 1} · attacchi oggi ${colpi} di 3`, n: b && !S.admin && (pr || colpi < 3) ? (pr ? 1 : 3 - colpi) : 0, vista: "modo-boss" }); }
   const bg = BossGiorno.sbloccato();
   t.push({ g: "eventi", id: "bossgiorno", ico: "☠️", nome: "Boss del giorno", desc: "Un boss diverso ogni giorno, molto forte", stato: !bg ? "🔒 Si sblocca finendo la storia" : BossGiorno.battutoOggi() ? "Battuto oggi ✓" : "Nuovo oggi", chiusa: !bg, vista: "modo-bossgiorno" });
-  { const m = Enigma.mio(); t.push({ g: "eventi", id: "enigma", ico: "🧩", nome: "Enigma del giorno", desc: "La stessa battaglia per tutti: vincila nel minor numero di turni", stato: m && m.migliore ? `Il tuo migliore oggi: ${m.migliore} turni` : "Nuovo oggi", n: !S.admin && !(m && m.migliore) ? 1 : 0, vista: "modo-enigma" }); }
+  { const m = Enigma.mio(); t.push({ g: "eventi", id: "enigma", ico: "🧩", nome: "Enigma del giorno", desc: "La stessa battaglia per tutti: vinci con più vantaggio che puoi", stato: m && m.migliore ? `Il tuo migliore oggi: +${Enigma.vantaggio(m.migliore)}` : "Nuovo oggi", n: !S.admin && !(m && m.migliore) ? 1 : 0, vista: "modo-enigma" }); }
   // con gli amici
   if (soc) {
     const on = Online.quantiOnline();
-    t.push({ g: "amici", id: "vivo", ico: "🟢", nome: "Dal vivo", desc: "Sfida un amico connesso adesso: si gioca a turni insieme. Dà punti in classifica", stato: on ? `${on} ${on === 1 ? "amico online" : "amici online"}` : "Nessuno online adesso", vista: "modo-vivo" });
-    t.push({ g: "amici", id: "amici", ico: "👥", nome: "Sfida un amico", desc: "Combatti contro la squadra di un amico, guidata dal computer", stato: "Anche se non è online", vista: "modo-amici" });
+    t.push({ g: "amici", id: "vivo", ico: "🟢", nome: "Dal vivo", desc: "Sfida un amico connesso adesso: si gioca nello stesso momento. Dà punti in classifica", stato: on ? `${on} ${on === 1 ? "amico online" : "amici online"}` : "Nessuno online adesso", vista: "modo-vivo" });
+    t.push({ g: "amici", id: "amici", ico: "👥", nome: "Sfida un amico", desc: "Combatti contro il mazzo di un amico, guidato dal computer", stato: "Anche se non è online", vista: "modo-amici" });
   }
   return t;
 }
 function vistaSfida() {
   const t = tessereGioca();
-  const GR = [["nuova", "Nuova battaglia, in prova"], ["inizia", "Storia e allenamento"], ["corse", "Avventure", "Si paga l'ingresso e il premio dipende da quanto vai avanti. Le tue carte qui non contano."], ["eventi", "Eventi"], ["amici", "Con gli amici"]];
+  const GR = [["inizia", "Storia e allenamento"], ["corse", "Torneo a scelta", "Si paga l'ingresso e il premio dipende da quante partite vinci. Le tue carte qui non contano."], ["eventi", "Eventi"], ["amici", "Con gli amici"]];
   // nov 2026: ogni tessera ha lo sfondo della copertina della sua modalità
   const colSett = (SERIE[Settimana.serie()] || {}).colore;
   const tessera = x => `<button class="tessera tema-${x.id}${x.chiusa ? " chiusa" : ""}" data-fx="spinta" ${x.azione ? `data-azione="${x.azione}"` : `data-vista="${x.vista}"`} data-tessera="${x.id}"${x.id === "settimana" && colSett ? ` style="--c:${colSett}"` : ""}>
@@ -2286,7 +1896,7 @@ function vistaSfida() {
       <span class="t-ico" aria-hidden="true">${emblemaModo(x.id)}</span><span class="t-testo"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${x.stato ? `<em>${esc(x.stato)}</em>` : ""}</span>${x.n ? `<span class="badge">${x.n}</span>` : ""}</button>`;
   return `<section class="gioca">
     <div class="titolo-riga"><h2>Gioca</h2></div>
-    ${htmlPrimaPartita()}
+    ${Zone.htmlScelta()}
     ${GR.map(([g, tit, nota]) => { const l = t.filter(x => x.g === g); return l.length ? `<h3 class="gioca-gruppo">${tit}</h3>${nota ? `<p class="nota gioca-nota">${nota}</p>` : ""}<div class="tessere">${l.map(tessera).join("")}</div>${g === "inizia" ? Minigiochi.banner() : ""}` : ""; }).join("")}
   </section>`;
 }
@@ -2294,11 +1904,9 @@ function vistaSfida() {
 // in alto e «Entra» in basso al centro. Per le modalità gratuite «Entra» mostra il contenuto (e ci resti finché non
 // torni alla griglia); per quelle a pagamento chiede conferma dell'ingresso.
 const modoDentro = {};
-const stelline = (n, seme = 3) => { let s = seme; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  return Array.from({ length: n }, () => `<i style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 70).toFixed(1)}%;--d:${(r() * 3).toFixed(2)}s;--s:${(1 + r() * 2).toFixed(1)}px"></i>`).join(""); };
 // 28 dic 2026: dietro a ogni modalità c'è uno dei posti veri del gioco (le stesse immagini dei campi), con il suo colore.
 // valori: immagine, punto da inquadrare, giro della tinta in gradi
-const LUOGO_MODO = { zone: ["stadio", "50% 20%", 200], storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0], notte: ["notte", "50% 0", 0], scalata: ["pioggia", "82% 0", 60],
+const LUOGO_MODO = { storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0],
   settimana: ["tempio", "50% 0", 0], boss: ["lava", "50% 20%", 0], bossgiorno: ["notte", "20% 10%", 85], enigma: ["camera", "50% 60%", 70], vivo: ["stadio", "50% 20%", 95], amici: ["lobby", "50% 45%", 0] };
 function decoroModo(id) {
   const [img, dove, giro] = LUOGO_MODO[id] || LUOGO_MODO.storia; let boss = "";
@@ -2320,33 +1928,31 @@ function htmlCopertinaModo(id, o) {
     <div class="cop-piede"><button class="btn oro grande cop-entra" data-fx="spinta" ${attr} data-modo="${id}" ${e.no ? "disabled" : ""}>${esc(e.testo || "Entra")}</button>${e.nota ? `<small>${esc(e.nota)}</small>` : ""}</div>
   </section>`;
 }
-// le regole di ogni modalità (Lunga Notte e Scalata hanno le loro, più lunghe)
+// le regole di ogni modalità (contro il computer si aprono quelle della battaglia)
 function apriRegoleModo(id) {
-  if (id === "notte") return Notte.regole();
-  if (id === "scalata") return Scalata.regole();
+  if (id === "computer" || id === "zone") return Zone.regole();
   const x = tessereGioca().find(t => t.id === id) || { ico: "", nome: "" };
+  const base = "Se non sai come funziona la battaglia, le regole sono in Carte › Mazzi, in alto a destra.";
   const R = {
-    storia: [`<b>${STORIA.length} capitoli</b>, ognuno su una mappa: tocca una tappa per vedere i nemici e combattere.`, "Ogni tappa dà fino a <b>3 stelle</b> (vincere, vincere bene, vincere senza KO); con le stelle si aprono gli <b>scrigni</b> del capitolo.", "In fondo a ogni capitolo c'è un <b>boss</b>: battilo per andare avanti. I nemici diventano più forti capitolo dopo capitolo.", "Il campo resta quello della mappa per tutta la battaglia. Le tappe si possono rigiocare per le stelle che mancano."],
-    leggenda: ["Si sblocca <b>battendo il boss finale della storia</b>. Stessi capitoli, stesse tappe e stessi nemici, ma tutti al <b>livello 30 con la lode</b>; dal capitolo 11 anche olografici e dal 21 in versione Ultra.",
-      "Ogni capitolo ha una <b>regola speciale</b> che cambia il modo di giocare (per esempio nemici che si rigenerano, che parano i colpi o che partono con più energia): la trovi sopra la mappa e nella scheda della tappa. Scegli la squadra pensando a quella.",
-      "Il computer gioca molto meglio, e la difficoltà sale fino al boss finale, il più duro di tutto il gioco.",
-      "Stelle più generose che nella storia normale: <b>3 stelle</b> se vinci con al massimo <b>un KO</b>, 2 se ne restano in piedi almeno 2.",
-      "Stelle e scrigni sono separati da quelli della storia normale. Ogni tappa dà <b>frammenti ◈</b>, i boss anche <b>potenziatori universali ✪</b> e, nei capitoli avanti, bustine; gli scrigni danno <b>monete</b> (più che nella storia normale), frammenti, ✪ e Bustine Leggendarie.",
+    storia: [`<b>${STORIA.length} capitoli</b>, ognuno su una mappa: tocca una tappa per vedere il mazzo del nemico e combattere.`, `Ogni tappa dà fino a <b>3 stelle</b>: ${testoStelle()}. Con le stelle si aprono gli <b>scrigni</b> del capitolo.`, "In fondo a ogni capitolo c'è un <b>boss</b> che parte con +3 di potenza: battilo per andare avanti.", "La <b>prima zona</b> è sempre quella del capitolo, le altre due cambiano ogni volta. Il mazzo di una tappa invece resta lo stesso: se perdi, cambia il tuo pensando al suo.", base],
+    leggenda: ["Si sblocca <b>battendo il boss finale della storia</b>. Stessi capitoli e stesse tappe, ma tutte le carte nemiche sono al <b>livello 30 con la lode</b> (+3 a testa) e il computer gioca al meglio.",
+      "Ogni capitolo ha una <b>regola speciale</b> (per esempio nemici con più energia o carte economiche più forti): la trovi sopra la mappa e nella scheda della tappa. Fai il mazzo pensando a quella.",
+      `Le stelle si prendono come nella storia: ${testoStelle()}.`,
+      "Stelle e scrigni sono separati da quelli della storia normale. Ogni tappa dà <b>frammenti ◈</b>, i boss anche <b>potenziatori universali ✪</b> e, nei capitoli avanti, bustine; gli scrigni danno <b>monete</b>, frammenti, ✪ e Bustine Leggendarie.",
       "Trofei e titoli al primo boss, a metà (capitolo 15) e alla fine, con la cornice delle carte «Leggenda»."],
-    computer: [`Scegli un avversario tra 4: ${LIVELLI_SFIDA.map(L => `<b>${esc(L.nome)}</b>`).join(", ")}. Più è difficile, più monete ed esperienza vinci.`, "Giochi con la squadra che hai scelto in cima alla pagina (la cambi in Carte › Squadre).", "<b>Classica</b>: 5 contro 5. <b>Rapida</b>: le prime 3 carte, partite più corte e premi ridotti.", "È il posto per allenarsi e far crescere le carte: non toglie e non dà punti in classifica."],
-    arena: [`Ingresso <b>${Arena.INGRESSO} monete</b>. Scegli 5 carte, ogni volta tra 3 proposte: tutte al <b>livello 20</b>, anche quelle che non hai. La tua collezione qui non conta.`, "Le carte che <b>hai anche nella tua collezione</b>, se scendono in campo, prendono potenziatori come in ogni battaglia (quelle 30 e lode potenziatori universali ✪).", "Giochi una partita dopo l'altra finché non perdi <b>3 volte</b> o arrivi a <b>7 vittorie</b>.", "Più vittorie fai, più ricco è il premio:", `<span class="csg-premi">${Arena.PREMI.map((p, i) => `<span><b>${i}</b> ${esc(testoPremio(p))}${p.frammenti ? ` + ${p.frammenti} ◈` : ""}</span>`).join("")}</span>`],
-    settimana: ["Ogni settimana una serie è in evidenza: <b>3 sfide</b> (Facile, Media, Difficile) contro squadre fatte solo di carte di quella serie, sul campo della settimana.", "La <b>prima vittoria</b> di ogni sfida nella settimana dà un premio; poi puoi rigiocarle quanto vuoi.", "Ci sono anche missioni speciali sulla serie, e la sua bustina in negozio costa meno."],
-    boss: ["Un boss gigante che <b>tutto il gruppo</b> colpisce insieme durante la settimana.", "Hai <b>3 attacchi al giorno</b> (in tutto, non per boss); ogni attacco fa al massimo 6.000 danni.",
-      `Quando il boss cade, <b>ne arriva subito un altro</b>, un po' più forte (il primo ha 30.000 PV, ogni boss dopo 5.000 in più), fino a domenica: si continua ad attaccare. Ogni boss abbattuto dà a chi l'ha colpito il suo premio e un graffito, e <b>il premio cresce a ogni boss</b>: il 1° ${testoPremio(Boss.premioBoss(1))}, il 2° ${testoPremio(Boss.premioBoss(2))}, il 3° ${testoPremio(Boss.premioBoss(3))}, e così via. A chi ha fatto più danni a quel boss anche ${testoPremio(Boss.PREMIO_MVP)}.`,
+    arena: [`Ingresso <b>${Arena.INGRESSO} monete</b>. Componi un mazzo da 12: ogni volta scegli <b>una carta tra 3</b>, anche quelle che non hai. La tua collezione e i livelli qui non contano.`, "Le carte che <b>hai anche nella tua collezione</b>, se le giochi, prendono potenziatori come in ogni battaglia.", "Giochi una partita dopo l'altra finché non perdi <b>3 volte</b> o arrivi a <b>7 vittorie</b>. Gli avversari giocano sempre meglio.", "Più vittorie fai, più ricco è il premio:", `<span class="csg-premi">${Arena.PREMI.map((p, i) => `<span><b>${i}</b> ${esc(testoPremio(p))}${p.frammenti ? ` + ${p.frammenti} ◈` : ""}</span>`).join("")}</span>`],
+    settimana: ["Ogni settimana una serie è in evidenza: <b>3 sfide</b> (Facile, Media, Difficile) contro mazzi fatti solo di carte di quella serie. La prima zona è sempre quella della settimana.", "La <b>prima vittoria</b> di ogni sfida nella settimana dà un premio; poi puoi rigiocarle quanto vuoi.", "Ci sono anche missioni speciali sulla serie, e la sua bustina in negozio costa meno."],
+    boss: ["Un boss gigante che <b>tutto il gruppo</b> colpisce insieme durante la settimana.", "I <b>danni</b> dipendono da come giochi: 20 per ogni punto di potenza che hai in campo alla fine, più 400 per ogni zona che vinci. Esempio: 75 di potenza e 2 zone = 1.500 + 800 = <b>2.300 danni</b>.", "Hai <b>3 attacchi al giorno</b> (in tutto, non per boss); ogni attacco fa al massimo 6.000 danni.",
+      `Quando il boss cade, <b>ne arriva subito un altro</b>, un po' più forte (il primo ha 30.000 PV, ogni boss dopo 5.000 in più), fino a domenica. Ogni boss abbattuto dà a chi l'ha colpito il suo premio e un graffito, e <b>il premio cresce a ogni boss</b>: il 1° ${testoPremio(Boss.premioBoss(1))}, il 2° ${testoPremio(Boss.premioBoss(2))}, il 3° ${testoPremio(Boss.premioBoss(3))}, e così via. A chi ha fatto più danni a quel boss anche ${testoPremio(Boss.PREMIO_MVP)}.`,
       `Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un <b>premio di consolazione</b>: più l'avete distrutto, più è ricco (per esempio, 1° boss distrutto al 60%: ${testoPremio(Boss.premioConsolazione(1, .6))}).`,
-      `<b>Record del gruppo</b>: il massimo di boss abbattuti in una settimana. Ogni boss che batte il record dà in più ${testoPremio(Boss.PREMIO_RECORD)} a tutti quelli che l'hanno colpito.`, "La classifica della settimana somma i danni a tutti i boss. Lunedì si ricomincia dal primo."],
-    bossgiorno: ["Si sblocca <b>finendo la storia</b> (battendo il boss dell'ultimo capitolo).", "Ogni giorno un boss diverso, al livello 30 con la lode, con delle guardie. Ha una <b>corazza</b> e un <b>punto debole</b> che cambiano ogni giorno: leggili prima di scegliere la squadra.", `La prima vittoria del giorno dà ${piuMonete(600)} monete, una Bustina Leggendaria e 5 potenziatori a ogni carta che scende in campo.`],
-    vivo: ["Sfidi un amico <b>connesso adesso</b>: si gioca insieme, turno per turno.", "È l'unica modalità che dà punti in classifica: <b>+3</b> per ogni vittoria, 0 per le sconfitte. I punti del mese danno il grado, da Bronzo a Leggenda.", "Durante la partita puoi mandare reazioni; gli altri amici possono guardarla."],
-    enigma: ["Ogni giorno una battaglia <b>uguale per tutti</b>: la tua squadra (5 carte al livello 22) e l'avversario sono già decisi, anche il campo. La tua collezione qui non conta.",
-      "Vinci nel <b>minor numero di turni</b>: puoi riprovare quante volte vuoi, conta il tuo risultato migliore del giorno.",
+      `<b>Record del gruppo</b>: il massimo di boss abbattuti in una settimana. Ogni boss che batte il record dà in più ${testoPremio(Boss.PREMIO_RECORD)} a tutti quelli che l'hanno colpito.`],
+    bossgiorno: ["Si sblocca <b>finendo la storia</b> (battendo il boss dell'ultimo capitolo).", "Ogni giorno un boss diverso con un mazzo della sua serie, tutto al livello 30. Ha una <b>corazza</b> e un <b>punto debole</b> che cambiano ogni giorno: leggili prima di scegliere il mazzo.", `La prima vittoria del giorno dà ${piuMonete(600)} monete, una Bustina Leggendaria e più potenziatori alle carte che giochi.`],
+    vivo: ["Sfidi un amico <b>connesso adesso</b>: giocate insieme e di nascosto, poi si girano le carte di tutti e due.", "Il <b>livello delle carte non conta</b>: si parte tutti uguali, vince chi gioca meglio.", "Per ogni turno hai <b>60 secondi</b>. Se il tempo finisce parte quello che hai messo in campo fino a lì.", "È l'unica modalità che dà punti in classifica: <b>+3</b> per ogni vittoria, 0 per le sconfitte. I punti del mese danno il grado, da Bronzo a Leggenda.", "Durante la partita puoi mandare reazioni."],
+    enigma: ["Ogni giorno una battaglia <b>uguale per tutti</b>: stesso mazzo, stesso avversario, stesse zone e stesse carte pescate. La tua collezione qui non conta.",
+      "Vinci con <b>più vantaggio</b> che puoi: è la differenza tra la tua potenza totale e la sua. Esempio: 48 a 35 = <b>+13</b>. Puoi riprovare quante volte vuoi, conta il migliore del giorno.",
       `La <b>prima vittoria</b> del giorno dà ${piuMonete(150)} monete. Giocando online entri nella classifica di oggi con gli amici.`,
-      "Niente zaino e niente graffiti: conta solo come usi le carte. Il giorno cambia a mezzanotte (ora italiana)."],
-    amici: ["Combatti contro la <b>squadra di un amico</b>, guidata dal computer: lui non deve essere online.", "Le sue carte hanno i livelli veri che ha lui.", "Se vinci gli rubi un punto in classifica."],
+      "Siccome le carte arrivano sempre nello stesso ordine, a ogni tentativo puoi giocare meglio del precedente. Il giorno cambia a mezzanotte (ora italiana)."],
+    amici: ["Combatti contro il <b>mazzo di un amico</b>, guidato dal computer: lui non deve essere online.", "Le sue carte hanno i livelli veri che ha lui.", "Al massimo 3 sfide al giorno contro lo stesso amico."],
   }[id] || [];
   apriModale(`<div class="modo-regole"><span class="codice-tag">${esc(x.nome)}</span><h2>Come si gioca</h2><ol>${R.map(r => `<li>${r}</li>`).join("")}</ol>
     <div class="azioni centro"><button class="btn" data-azione="chiudi">Ho capito</button></div></div>`);
@@ -2367,8 +1973,6 @@ function copertinaPer(id) {
       entra: fin ? { testo: stelleTotali(true) ? "Continua" : "Inizia la Leggenda", vista: "leggenda" } : { testo: "🔒 Finisci prima la storia", no: true } }); }
   if (id === "storia") { const p = prossimaTappa(); return Object.assign(base, { stato: p ? `Capitolo ${p.k + 1} di ${STORIA.length} · ${stelleTotali()} ★` : `Completata · ${stelleTotali()} ★`, entra: { testo: p ? (stelleTotali() ? "Continua" : "Inizia") : "Apri la mappa", vista: "storia" } }); }
   if (id === "arena") { if (Arena.stato()) return null; return Object.assign(base, { entra: { testo: `Entra · ${Arena.INGRESSO} monete`, azione: "arena-conferma" } }); }
-  if (id === "notte") return Object.assign(base, { entra: { testo: `Esci stasera · ${PremiModalita.INGRESSO_NOTTE} monete`, azione: "notte-entra" } });
-  if (id === "scalata") return Object.assign(base, { entra: { testo: `Inizia a salire · ${PremiModalita.INGRESSO_SCALATA} monete`, azione: "scalata-entra" } });
   if (id === "bossgiorno" && !BossGiorno.sbloccato()) return Object.assign(base, { entra: { testo: "🔒 Si sblocca finendo la storia", no: true } });
   if (id === "settimana") { const se = SERIE[Settimana.serie()]; Object.assign(base, { colore: se ? se.colore : "" }); }
   if (id === "amici") return Object.assign(base, { entra: { testo: "Scegli chi sfidare", azione: "vai-amici" } });
@@ -2380,33 +1984,15 @@ function vistaModo(id) {
   if (id === "zone") return Zone.html();
   const cop = copertinaPer(id);
   if (cop) return htmlCopertinaModo(id, cop);
-  const serveSquadra = ["computer", "settimana", "boss", "bossgiorno", "vivo"].includes(id);
   const x = tessereGioca().find(t => t.id === id) || { ico: "", nome: "" };
   const testa = `<div class="modo-testa"><span class="t-ico" aria-hidden="true">${emblemaModo(id)}</span><div><h2>${esc(x.nome)}</h2>${x.desc ? `<p class="nota">${esc(x.desc)}</p>` : ""}</div><button class="cop-regole piatta" data-azione="regole-modo" data-modo="${id}">Come si gioca</button></div>`;
-  if (serveSquadra && !squadreProntePer().length) return `<section>${testa}</section>${avvisoSenzaSquadra()}`;
   let corpo = "";
-  if (id === "computer") {
-    const sq = squadraAttiva();
-    corpo = `${htmlPrimaPartita()}
-    <div class="modo-riga">${segmento("modalita", "Modalità", [["classica", "Classica 5 contro 5"], ["rapida", "Rapida 3 contro 3"]])}</div>
-    <div class="slot5 piccola">${sq.carte.map((cid, i) => `<div class="${i >= carteBattaglia() ? "fuori-gioco" : ""}">${htmlCarta(PER_ID[cid], { piccola: true })}</div>`).join("")}</div>
-    <h3 class="gioca-gruppo">Scegli l'avversario</h3>
-    <div class="livelli">
-      ${LIVELLI_SFIDA.map((L, i) => `
-        <button class="livello l-${L.id}" data-inclina data-fx="spinta" data-sfida="${L.id}" style="--i:${i}">
-          <span class="livello-num">${i + 1}</span>
-          <b>${L.nome}</b>
-          <span>${L.desc}</span>
-          <small>${(() => { const pr = premiSfida(L); return `Vittoria: +${pr.monete} monete · +${pr.xp} XP`; })()}</small>
-        </button>`).join("")}
-    </div>`;
-  }
-  else if (id === "arena") corpo = Arena.htmlSfida();
-  else if (id === "settimana") corpo = htmlPrimaPartita() + Settimana.htmlSfida();
-  else if (id === "boss") corpo = htmlPrimaPartita() + Boss.htmlGrande();
-  else if (id === "bossgiorno") corpo = (BossGiorno.sbloccato() ? htmlPrimaPartita() : "") + BossGiorno.htmlSfida();
+  if (id === "arena") corpo = Arena.htmlSfida();
+  else if (id === "settimana") corpo = Zone.htmlScelta() + Settimana.htmlSfida();
+  else if (id === "boss") corpo = Zone.htmlScelta() + Boss.htmlGrande();
+  else if (id === "bossgiorno") corpo = (BossGiorno.sbloccato() ? Zone.htmlScelta() : "") + BossGiorno.htmlSfida();
   else if (id === "enigma") corpo = Enigma.htmlPagina();
-  else if (id === "vivo") corpo = htmlPrimaPartita() + Online.htmlAmici() + `<p class="nota">Le sfide dal vivo sono le uniche che danno punti in classifica: +3 per ogni vittoria.</p>`;
+  else if (id === "vivo") corpo = Zone.htmlScelta() + Online.htmlAmici() + `<p class="nota">Le sfide dal vivo sono le uniche che danno punti in classifica: +3 per ogni vittoria.</p>`;
   return `<section class="modo-pagina modo-${id}">${testa}${corpo}</section>`;
 }
 
@@ -2556,7 +2142,7 @@ function daiPremio(p) {
   const r = { monete: 0, bustine: 0 };
   if (p.monete) { S.monete += p.monete; r.monete += p.monete; }
   for (const [t, n] of Object.entries(p.bustine || {})) { S.inventario[t] = (S.inventario[t] || 0) + n; r.bustine += n; }
-  if (p.frammenti) Frammenti.aggiungi(p.frammenti, false);   // Lunga Notte all'alba, Scalata dal piano 20
+  if (p.frammenti) Frammenti.aggiungi(p.frammenti, false);
   if (p.cosm && typeof Cosmetici !== "undefined") Cosmetici.sblocca(p.cosm);   // cosmetico esclusivo del pass
   if (p.pot && p.casuale) {
     const ok = possedute().filter(c => infoCarta(c.id).liv < LIVELLO_MAX);
@@ -2637,10 +2223,10 @@ function apriSceltaPotenziatori(n) {
     const m = n * 10; S.monete += m; S.pass.potInSospeso = 0; salva(); aggiornaTesta();
     mostraAvviso(`Hai tutte le carte al livello 30: i ${n} potenziatori diventano ${m} monete.`); return;
   }
-  const squadra = new Set(squadraAttiva().carte);
+  const squadra = new Set(Zone.mazzoMio(Zone.stato().a));
   apriModale(`<div class="scelta-pot">
     <h2>+${n} potenziatori</h2>
-    <p class="nota">Scegli la carta a cui darli. Quelle della tua squadra sono in cima.</p>
+    <p class="nota">Scegli la carta a cui darli. Quelle del tuo mazzo sono in cima.</p>
     <div class="griglia-pot">${[...ok.filter(c => squadra.has(c.id)), ...ok.filter(c => !squadra.has(c.id))].map(c => { const inf = infoCarta(c.id); return `<button class="pot-carta ${squadra.has(c.id) ? "in-squadra" : ""}" data-fx="stelle" data-pot-carta="${c.id}">
       ${htmlCarta(c, { piccola: true })}<small>Lv ${inf.liv} · ${inf.pot}/${inf.servePot}</small></button>`; }).join("")}</div>
   </div>`, { bloccata: true });
@@ -2731,16 +2317,10 @@ function htmlAlbo() {
     ${passate.length ? `<details class="albo"><summary>Albo d'oro (${passate.length})</summary><ul>${passate.map(x => `<li><small>${x.titolo ? `<b>${esc(String(x.titolo))}</b> · ` : ""}${x.dal ? `${esc(data(x.dal))} – ` : "fino al "}${esc(data(x.al))}</small>
       <span>${x.podio.map((p, i) => `${medaglie[i] || ""} <b>${esc(String(p.nome || "Giocatore"))}</b> ${Number(p.punti) || 0}`).join(" · ")}</span></li>`).join("")}</ul></details>` : ""}`;
 }
-// nov 2026: classifiche tra amici delle modalità a corsa — Scalata (piano più alto di questa settimana) e albe della Lunga Notte
+// i record dell'Arena tra amici (il massimo di vittorie in un ingresso solo)
 function htmlClassificaModi(righe) {
-  const w = Missioni.settimana(), medaglia = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
-  const sc = righe.filter(r => r.scalataSett === w && Number(r.scalataPiano) > 0).sort((a, b) => Number(b.scalataPiano) - Number(a.scalataPiano)).slice(0, 10);
-  const al = righe.filter(r => Number(r.albe) > 0).sort((a, b) => Number(b.albe) - Number(a.albe)).slice(0, 10);
-  const riga = (r, i, val) => `<li class="${r.id === Archivio.uid ? "io" : ""}"><span>${medaglia(i)}</span><b data-profilo-amico="${esc(r.id)}" role="button" tabindex="0">${esc(String(r.nome || "Giocatore"))}</b><em>${val}</em></li>`;
-  return `<div class="classifica-modi">
-    <div class="cm-box"><h3>🗼 La Scalata <small>· questa settimana</small></h3>${sc.length ? `<ol>${sc.map((r, i) => riga(r, i, `piano ${Number(r.scalataPiano)}`)).join("")}</ol>` : `<p class="nota">Nessuno ha ancora scalato questa settimana: il primo piano è libero.</p>`}<small class="nota">Si azzera ogni lunedì.</small></div>
-    <div class="cm-box"><h3>🌙 Albe della Lunga Notte</h3>${al.length ? `<ol>${al.map((r, i) => riga(r, i, `${Number(r.albe)} ${Number(r.albe) === 1 ? "alba" : "albe"}`)).join("")}</ol>` : `<p class="nota">Nessuno è ancora arrivato all'alba.</p>`}<small class="nota">Di sempre.</small></div>
-  </div>`;
+  const medaglia = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}.`, ar = righe.filter(r => Number(r.arenaMax) > 0).sort((a, b) => Number(b.arenaMax) - Number(a.arenaMax)).slice(0, 10);
+  return `<div class="classifica-modi"><div class="cm-box"><h3>⚔️ Record dell'Arena</h3>${ar.length ? `<ol>${ar.map((r, i) => `<li class="${r.id === Archivio.uid ? "io" : ""}"><span>${medaglia(i)}</span><b data-profilo-amico="${esc(r.id)}" role="button" tabindex="0">${esc(String(r.nome || "Giocatore"))}</b><em>${Number(r.arenaMax)} su 7</em></li>`).join("")}</ol>` : `<p class="nota">Nessuno ha ancora vinto una partita in Arena.</p>`}</div></div>`;
 }
 function vistaClassifica() {
   if (Archivio.modo !== "cloud") return `
@@ -2762,7 +2342,7 @@ function vistaClassifica() {
       <thead><tr><th>#</th><th>Giocatore</th><th>Punti</th><th>Vinte / giocate</th><th>Carte</th><th>Livello</th>${socialeAttivo() ? "<th></th>" : ""}</tr></thead>
       <tbody>${classificaDati.map((r, i) => `
         <tr class="${r.id === Archivio.uid ? "io" : ""}" style="--i:${i}"><td>${i + 1}</td><td class="chi" data-profilo-amico="${esc(r.id)}" role="button" tabindex="0" title="Vedi il profilo"><div class="chi-riga">${Cosmetici.avatar(String(r.avatar || ""), r.cornice, "mini")}${r.id !== Archivio.uid && Online.eOnline(r.id) ? `<span class="pallino-online" title="Online adesso"></span>` : ""}<div class="chi-testo"><span class="chi-nome ${Cosmetici.classeNome(r.stileNome)}">${esc(String(r.nome || "") || nomiCache[r.id] || (r.id === Archivio.uid ? "Tu" : "Giocatore"))}</span>${r.titolo ? `<small class="titolo-giocatore">${esc(String(r.titolo).slice(0, 30))}</small>` : ""}${r.id !== Archivio.uid && Online.partitaDi(r.id) ? `<small class="sta-giocando">🎮 Sta giocando${Online.partitaDi(r.id).contro ? ` contro ${esc(Online.partitaDi(r.id).contro.slice(0, 24))}` : ""}</small>` : ""}</div></div></td>
-        <td>${Number(r.punti) || 0}<small class="grado-mini" title="Grado della stagione">${Gradi.nome(Number(r.punti) || 0)}</small></td><td>${Number(r.vinte_vivo) || 0}/${Number(r.giocate_vivo) || 0}</td><td>${Number(r.carte) || 0}/${CARTE.length}</td><td>${Number(r.livello) > 0 ? Livello.badge(Number(r.livello), "mini") : "–"}</td>${socialeAttivo() ? `<td>${r.id !== Archivio.uid ? `<span class="sfida-celle">${Online.partitaDi(r.id) ? `<button class="btn piccolo oro" data-fx="spinta" data-guarda="${esc(Online.partitaDi(r.id).partita)}">👀 Guarda</button>` : ""}<button class="btn piccolo" data-chat-con="${esc(r.id)}" title="Scrivi in privato" aria-label="Scrivi in privato a ${esc(r.nome || "Giocatore")}">💬</button><button class="btn piccolo" data-fx="spinta" data-sfida-amico="${esc(r.id)}">Sfida</button>${Online.eOnline(r.id) && !Online.partitaDi(r.id) ? `<button class="btn piccolo primario" data-fx="spinta" data-sfida-vivo="${esc(r.id)}">Dal vivo</button>` : ""}</span>` : ""}</td>` : ""}</tr>`).join("")}</tbody>
+        <td>${Number(r.punti) || 0}<small class="grado-mini" title="Grado della stagione">${Gradi.nome(Number(r.punti) || 0)}</small></td><td>${Number(r.vinte_vivo) || 0}/${Number(r.giocate_vivo) || 0}</td><td>${Number(r.carte) || 0}/${CARTE.length}</td><td>${Number(r.livello) > 0 ? Livello.badge(Number(r.livello), "mini") : "–"}</td>${socialeAttivo() ? `<td>${r.id !== Archivio.uid ? `<span class="sfida-celle"><button class="btn piccolo" data-chat-con="${esc(r.id)}" title="Scrivi in privato" aria-label="Scrivi in privato a ${esc(r.nome || "Giocatore")}">💬</button><button class="btn piccolo" data-fx="spinta" data-sfida-amico="${esc(r.id)}">Sfida</button>${Online.eOnline(r.id) && !Online.partitaDi(r.id) ? `<button class="btn piccolo primario" data-fx="spinta" data-sfida-vivo="${esc(r.id)}">Dal vivo</button>` : ""}</span>` : ""}</td>` : ""}</tr>`).join("")}</tbody>
     </table>
   </section>`;
 }
@@ -2775,7 +2355,7 @@ function avviaClassifica() {
   Archivio.ascoltaClassifica(async righe => {
     clearTimeout(classificaTimer); classificaErrore = false;
     // ogni salvataggio di un amico tocca la sua riga (anche solo l'ora): ridisegno solo se cambia qualcosa che si vede
-    const firma = JSON.stringify(righe.map(r => [r.id, r.punti, r.vinte_vivo, r.giocate_vivo, r.carte, r.pass, r.livello, r.nome, r.avatar, r.titolo_id, r.cornice, r.stileNome, r.sfondo, String(r.vetrina || ""), r.albe, r.scalataSett, r.scalataPiano]));
+    const firma = JSON.stringify(righe.map(r => [r.id, r.punti, r.vinte_vivo, r.giocate_vivo, r.carte, r.pass, r.livello, r.nome, r.avatar, r.titolo_id, r.cornice, r.stileNome, r.sfondo, String(r.vetrina || ""), r.arenaMax]));
     const uguale = classificaDati && firma === avviaClassifica._firma;
     avviaClassifica._firma = firma;
     classificaDati = ordinaClassifica(righe);
@@ -2799,11 +2379,7 @@ function avviaClassifica() {
 const VELOCITA = { normale: 1, veloce: 1.8, turbo: 3.5 };
 const imp = () => Object.assign({}, IMPOSTAZIONI_BASE, S.impostazioni || {});
 const usa3D = () => Scena3D.disponibile && imp().grafica !== "2d";
-const carteBattaglia = () => imp().modalita === "rapida" ? 3 : CARTE_SQUADRA;
-function premiSfida(L) {
-  const r = imp().modalita === "rapida";
-  return { monete: piuMonete(r ? Math.round(L.premio * .6) : L.premio), punti: r ? Math.max(1, Math.round(L.punti / 2)) : L.punti, xp: ridXP(r ? Math.round(L.xp * .6) : L.xp) };
-}
+function premiSfida(L) { return { monete: piuMonete(L.premio), punti: L.punti, xp: ridXP(L.xp) }; }
 function applicaImpostazioni() {
   const i = imp();
   Scena3D.imposta({ velocita: VELOCITA[i.velocita] || 1, effetti: i.effetti, qualita: i.grafica === "bassa" ? "bassa" : "alta" });
@@ -2830,28 +2406,24 @@ function mostraAccesso(vistaForm) {
   const el = $("#accesso");
   el.hidden = false;
   document.body.classList.add("in-accesso");
-  const sfondo = `<div class="accesso-sfondo" aria-hidden="true">${["reina", "ligulk", "loca", "ironlus", "ombra", "mauthor", "fuego"].map((id, i) => `<img src="${imgCarta(id)}" alt="" style="--i:${i}">`).join("")}</div>`;
   let corpo;
   if (Archivio.modo === "cloud" && S.profilo.nome && !vistaForm) {
     corpo = `
-      <div class="accesso-box">
-        <h1 class="neon">Noiverso</h1>
-        <div class="accesso-chi">${htmlAvatar(S.profilo.avatar, "grande")}<div><small>Bentornato</small><b>${esc(S.profilo.nome)}</b><span class="nota">${window.NOIVERSO_SUPABASE ? `Collegato come <b>${esc(Archivio.nomeAccount)}</b>` : "Accesso con il tuo account Claude"}</span></div></div>
-        <button class="btn primario grande" data-fx="onda" data-azione="entra">Gioca</button>
-        ${Archivio.proprietario ? `<button class="btn oro" data-fx="coriandoli" data-azione="entra-admin">Entra come admin</button>` : ""}
-        <p class="nota piccola">Progressi, squadre e impostazioni sono solo tuoi: ognuno entra con il proprio account.</p>
+      <div class="accesso-box libero">
+        <div class="accesso-chi">${Cosmetici.avatar(S.profilo.avatar, Cosmetici.stato().cornice)}<div><small>Bentornato</small><b>${esc(S.profilo.nome)}</b></div></div>
+        <div class="sg-alone"><button class="sg-gioca" data-fx="onda" data-azione="entra">GIOCA</button></div>
+        ${Archivio.proprietario ? `<button class="btn sg-admin" data-azione="entra-admin">Entra come admin</button>` : ""}
       </div>`;
   } else if (Archivio.modo === "cloud" || vistaForm) {
     avatarScelto = avatarScelto || S.profilo.avatar || "";
     corpo = `
       <form class="accesso-box" id="form-profilo">
-        <h1 class="neon">Noiverso</h1>
         <h2>${vistaForm === "nuovo" ? "Nuovo giocatore" : "Crea il tuo profilo"}</h2>
         <label for="nome-profilo">Nome in gioco</label>
         <input id="nome-profilo" maxlength="20" required autocomplete="nickname" value="${esc(vistaForm === "nuovo" ? "" : (S.profilo.nome || Archivio.nomeAccount || ""))}" placeholder="Come ti chiamano">
         <p class="nota">L'avatar lo scegli dopo, dal tuo profilo, tra le carte che troverai.</p>
         <p class="errore" id="errore-profilo" hidden></p>
-        <button class="btn primario grande" data-fx="onda" type="submit">Entra in strada</button>
+        <button class="btn primario grande" data-fx="onda" type="submit">Entra nel Noiverso</button>
         ${vistaForm === "nuovo" ? `<button class="btn" type="button" data-azione="torna-accesso">Indietro</button>` : ""}
         ${Archivio.modo === "cloud" && Archivio.proprietario ? `<button class="btn oro" type="button" data-fx="coriandoli" data-azione="entra-admin">Entra come admin</button>` : ""}
       </form>`;
@@ -2859,7 +2431,6 @@ function mostraAccesso(vistaForm) {
     const lista = Profili.leggi().lista;
     corpo = `
       <div class="accesso-box">
-        <h1 class="neon">Noiverso</h1>
         <h2>Chi gioca?</h2>
         <p class="nota piccola">Non sei collegato con un account online: i profili restano su questo dispositivo.</p>
         <div class="profili">
@@ -2868,12 +2439,13 @@ function mostraAccesso(vistaForm) {
         </div>
       </div>`;
   }
-  el.innerHTML = sfondo + corpo;
+  el.innerHTML = corpo; Soglia.carte(); Soglia.mostra(!/libero/.test(corpo));
 }
 
 async function entra(slot, profiloLocale, daRicarica) {
   try { sessionStorage.setItem("nv-dentro", slot); } catch (e) {}   // nov 2026: con F5 si rientra da soli (vedi avvia)
   $("#accesso").classList.add("esce");
+  const volo = daRicarica ? null : Soglia.vola();   // mentre si vola nel portale, sotto si carica la partita
   await Archivio.usaSlot(slot);
   if (profiloLocale) Archivio.profiloLocale = profiloLocale;
   await caricaStato();
@@ -2881,6 +2453,7 @@ async function entra(slot, profiloLocale, daRicarica) {
   else S.admin = false;
   applicaImpostazioni();
   const nuova = bustinaDelGiorno();
+  await volo;
   const el = $("#accesso");
   el.hidden = true; el.classList.remove("esce"); el.innerHTML = "";
   document.body.classList.remove("in-accesso");
@@ -2888,11 +2461,12 @@ async function entra(slot, profiloLocale, daRicarica) {
   aggiornaTesta();
   const h = location.hash.slice(1);
   vai(S.admin ? (daRicarica && VISTE.includes(h) ? h : "admin") : VISTE.includes(h) && h !== "admin" ? h : "strada");
+  Soglia.caricamento(false); Soglia.chiudi();
   if (nuova && S.stats.bustine > 0 && !S.admin) setTimeout(() => mostraAvviso("È arrivata la bustina del giorno!"), 500);
   if (slot === "admin") setTimeout(() => mostraAvviso("Modalità admin: monete infinite e tutte le carte. Questi progressi non vanno in classifica."), 400);
   Tutorial.allIngresso();
   if (slot !== "admin") Missioni.finestraAccesso();
-  Zaino.carica(); Reazioni.carica(); Sinergie.carica(); Settimana.carica(); Stagioni.carica(); Torneo.carica(true);
+  Reazioni.carica(); Settimana.carica(); Stagioni.carica(); Torneo.carica(true);
   Graffiti.carica().then(() => { if (slot !== "admin") Graffiti.regaloIniziale(); });
   if (slot !== "admin") { Amici.controllaRicevute(); Scambi.ritira(); Scambi.carica(); Online.avvia(); ritiraPremiClassifica(); Regali.carica(); Enigma.invia(); }
   Boss.carica();
@@ -2969,13 +2543,11 @@ function apriProfilo() {
       ${S.admin ? "" : htmlTitoliProfilo()}
       ${Vetrina.htmlProfilo()}
       <h3>Impostazioni</h3>
-      ${segmento("modalita", "Modalità di gioco", [["classica", "Classica 5 contro 5"], ["rapida", "Rapida 3 contro 3"]], "La rapida usa le prime 3 carte della squadra e dà premi ridotti.")}
       ${segmento("velocita", "Velocità animazioni", [["normale", "Normale"], ["veloce", "Veloce"], ["turbo", "Turbo"]])}
-      ${segmento("consigli", "Mossa consigliata", [["true", "Sì"], ["false", "No"]], "Solo contro il computer: nelle sfide dal vivo con gli amici è sempre spenta.")}
-      ${segmento("effetti", "Effetti delle mosse finali", [["true", "Sì"], ["false", "No"]], "Fascia con il nome della mossa ed effetti su tutto lo schermo.")}
+      ${segmento("effetti", "Effetti speciali", [["true", "Sì"], ["false", "No"]], "Lampi ed esplosioni quando apri le bustine e in battaglia.")}
       ${segmento("grafica", "Grafica", [["alta", "3D alta"], ["bassa", "3D leggera"], ["2d", "2D"]], "Se il telefono scalda o va a scatti, prova la leggera o il 2D.")}
       ${segmento("musica", "Musica", [["0", "No"], ["30", "Bassa"], ["60", "Media"], ["100", "Alta"]], "Tre brani originali nei menu; in battaglia si spegne e restano i suoni. Vale per questo dispositivo.")}
-      ${segmento("suoni", "Suoni", [["0", "No"], ["40", "Bassi"], ["80", "Medi"], ["100", "Alti"]], "Bottoni, mosse, colpi e bustine. Vale per questo dispositivo.")}
+      ${segmento("suoni", "Suoni", [["0", "No"], ["40", "Bassi"], ["80", "Medi"], ["100", "Alti"]], "Bottoni, carte e bustine. Vale per questo dispositivo.")}
       <h3>Account</h3>
       <div class="azioni">
         ${S.admin ? `<button class="btn oro" data-fx="salto" data-azione="vai-admin">⚙ Pannello admin</button>` : ""}
@@ -3051,26 +2623,14 @@ function vistaAdmin() {
         <input type="range" id="admin-pass" min="0" max="${PASS.livelli}" value="${livelloPass()}">
         <div class="azioni"><button class="btn" data-fx="onda" data-admin="pass">Imposta livello</button><button class="btn" data-fx="salto" data-admin="pass-reset">Azzera premi riscossi</button><button class="btn oro" data-fx="coriandoli" data-admin="pass-bonus">Oltre il 100: +3 scrigni</button></div></div>
       <div class="admin-box largo" id="admin-stagioni">${Stagioni.htmlAdmin()}</div>
-      <div class="admin-box largo"><h3>Prova le animazioni</h3>
-        <p class="nota">Scegli una carta e una mossa: parte una battaglia di prova con energia piena e la mossa viene lanciata subito.</p>
-        <div class="prova-riga">
-          <select id="prova-carta">${CARTE.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select>
-          <select id="prova-mossa">${PER_ID[CARTE[0].id].mosse.map((m, i) => `<option value="${i}">${esc(m.nome)} (${m.costo}⚡)</option>`).join("")}</select>
-          <button class="btn primario" data-fx="spinta" data-admin="prova">Guarda l'animazione</button>
-        </div></div>
-      <div class="admin-box largo"><h3>🎆 Laboratorio effetti 3D</h3>
-        <p class="nota">Prova gli effetti nuovi (bagliore, particelle, fulmini veri, fermo sul colpo) e confrontali con quelli di adesso. Per ora si vedono solo qui: in battaglia restano quelli di sempre.</p>
-        <div class="azioni"><button class="btn primario" data-fx="spinta" data-admin="lab3d">Apri il laboratorio</button></div></div>
       <div class="admin-box"><h3>In battaglia</h3>
-        <p class="nota">Nelle sfide da admin trovi in alto i tasti <b>⚡ Piena</b> (energia al massimo) e <b>Vinci</b> (vittoria immediata).</p>
+        <p class="nota">Nelle partite da admin trovi il tasto <b>Vinci</b> (vittoria immediata).</p>
         <p class="nota">Versione del gioco: <b>${VERSIONE}</b> · ${CARTE.length} carte. Il gioco si aggiorna da solo quando pubblico una versione nuova. <button class="btn piccolo" data-fx="salto" data-azione="controlla-versione">Controlla adesso</button></p></div>
       <div class="admin-box largo" id="admin-ultra">${htmlAdminUltra()}</div>
       <div class="admin-box largo" id="editor-carte">${htmlEditorCarte()}</div>
       <div class="admin-box largo" id="admin-immagini">${htmlAdminImmagini()}</div>
       <div class="admin-box largo" id="admin-graffiti">${Graffiti.htmlAdmin()}</div>
-      <div class="admin-box largo" id="admin-zaino">${Zaino.htmlAdmin()}</div>
       <div class="admin-box largo" id="admin-stat">${StatCarte.htmlAdmin()}</div>
-      <div class="admin-box largo" id="admin-sinergie">${Sinergie.htmlAdmin()}</div>
       <div class="admin-box largo" id="admin-evidenza">${Settimana.htmlAdmin()}</div>
       <div class="admin-box largo" id="admin-torneo">${Torneo.htmlAdmin()}</div>
       <div class="admin-box largo" id="admin-reazioni">${Reazioni.htmlAdmin()}</div>
@@ -3240,7 +2800,6 @@ function riassuntoPremio(p) {
   if (p.monete) v.push(`${p.monete} monete`);
   for (const [t, n] of Object.entries(p.bustine || {})) v.push(`${n} × ${TIPI_BUSTINA[t] ? TIPI_BUSTINA[t].nome : t}`);
   if (p.bombolette) v.push(`${p.bombolette} graffiti a sorpresa`);
-  for (const [id, n] of Object.entries(p.oggetti || {})) v.push(`${n} × ${Zaino.info(id).nome || id}`);
   if (p.pagina) v.push("pagina segreta");
   if (p.messaggio) v.push("messaggio");
   if (p.effetto) v.push(EFFETTI_CODICE[p.effetto] || p.effetto);
@@ -3274,7 +2833,6 @@ function htmlAdminCodici() {
       </div>
       <div class="campi-2">
         <label>Graffiti a sorpresa <input name="bombolette" type="number" min="0" max="20" value="${p.bombolette || ""}" placeholder="0"></label>
-        <label>Oggetto dello zaino <span class="campi-2"><select name="oggetto"><option value="">nessuno</option>${Zaino.elenco().map(([id, o]) => `<option value="${id}" ${p.oggetti && p.oggetti[id] ? "selected" : ""}>${o.icona} ${esc(o.nome)}</option>`).join("")}</select><input name="quanti-ogg" type="number" min="1" max="20" value="${p.oggetti ? Object.values(p.oggetti)[0] || 1 : 1}"></span></label>
       </div>
       <label>Titolo della sorpresa <input name="titolo" maxlength="40" value="${esc(p.titolo || "")}" placeholder="Compare nel messaggio e tra le sorprese trovate"></label>
       <label>Messaggio <textarea name="messaggio" rows="3" maxlength="2000" placeholder="Facoltativo">${esc(p.messaggio || "")}</textarea></label>
@@ -3348,10 +2906,8 @@ document.addEventListener("change", async e => {
 
 // ---------- Editor carte: persona, serie e rarità (solo admin) ----------
 let bozza = null, edFiltro = "tutte", edCerca = "", ultimaRegola = null;
-function nuovaBozza() { return Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, ruolo: c.ruolo, persona: c.persona, ultra: !!c.ultra, m0: c.mosse[0].nome, m1: c.mosse[1].nome, m2: c.mosse[2].nome }])); }
-// una carta della bozza è diversa da com'è adesso? (persona, serie, rarità, tipo, Ultra o nomi delle mosse)
-const nomeMossaBozza = (c, b, i) => (b["m" + i] || "").trim() || CARTE_ORIGINALI[c.id].mosse[i];
-const bozzaCambiata = (c, b) => b.serie !== c.serie || b.rarita !== c.rarita || b.stile !== c.stile || (b.ruolo || c.ruolo) !== c.ruolo || !!b.ultra !== !!c.ultra || b.persona.trim() !== c.persona || [0, 1, 2].some(i => nomeMossaBozza(c, b, i) !== c.mosse[i].nome);
+function nuovaBozza() { return Object.fromEntries(CARTE.map(c => [c.id, { serie: c.serie, rarita: c.rarita, stile: c.stile, persona: c.persona, ultra: !!c.ultra }])); }
+const bozzaCambiata = (c, b) => b.serie !== c.serie || b.rarita !== c.rarita || b.stile !== c.stile || !!b.ultra !== !!c.ultra || b.persona.trim() !== c.persona;
 function regolaBozza() {
   const gruppi = {};
   for (const c of CARTE) { const b = bozza[c.id]; const p = b.persona.trim(); if (p) (gruppi[p] = gruppi[p] || []).push(c); }
@@ -3413,10 +2969,10 @@ function htmlEditorCarte() {
   const persone = [...new Set(Object.values(bozza).map(b => b.persona.trim()).filter(Boolean))].sort();
   const r = regolaBozza();
   const q = edCerca.trim().toLowerCase();
-  const elenco = CARTE.filter(c => (edFiltro === "tutte" || (edFiltro === "senza" ? !bozza[c.id].persona.trim() : bozza[c.id].serie === edFiltro)) && (!q || c.nome.toLowerCase().includes(q) || bozza[c.id].persona.toLowerCase().includes(q) || [0, 1, 2].some(i => nomeMossaBozza(c, bozza[c.id], i).toLowerCase().includes(q))));
+  const elenco = CARTE.filter(c => (edFiltro === "tutte" || (edFiltro === "senza" ? !bozza[c.id].persona.trim() : bozza[c.id].serie === edFiltro)) && (!q || c.nome.toLowerCase().includes(q) || bozza[c.id].persona.toLowerCase().includes(q)));
   return `
-    <h3>Persone, serie, rarità, tipo, ruolo, versione Ultra e nomi delle mosse</h3>
-    <p class="nota">Scegli per ogni carta chi è la persona, in che serie va e la rarità, e se vuoi cambia il nome delle sue mosse (solo il nome: costo, danni ed effetti restano uguali; vuoto = nome di partenza). Puoi cercare anche per nome di mossa. Quando salvi, vale per tutti i giocatori. Regola: al massimo una leggendaria a persona in ogni serie (una persona può averne in più serie).</p>
+    <h3>Persone, serie, rarità, tipo e versione Ultra</h3>
+    <p class="nota">Scegli per ogni carta chi è la persona, in che serie va e la rarità. Quando salvi, vale per tutti i giocatori. Regola: al massimo una leggendaria a persona in ogni serie (una persona può averne in più serie).</p>
     ${Archivio.modo !== "cloud" ? `<p class="nota"><b class="errore">Serve la pagina online: senza account le modifiche non si possono salvare per tutti.</b></p>` : ""}
     <div id="ed-regola">${htmlRegola()}</div>
     <div class="ed-filtri">
@@ -3434,9 +2990,7 @@ function htmlEditorCarte() {
           <label><span>Serie</span><select data-ed="${c.id}" data-campo="serie">${Object.keys(SERIE).map(id => `<option value="${id}" ${b.serie === id ? "selected" : ""}>${esc(SERIE[id].nome)}</option>`).join("")}</select></label>
           <label><span>Rarità</span><select data-ed="${c.id}" data-campo="rarita" class="sel-r-${b.rarita}">${ORDINE_RARITA.map(id => `<option value="${id}" ${b.rarita === id ? "selected" : ""}>${RARITA[id].nome}</option>`).join("")}</select></label>
           <label><span>Tipo</span><select data-ed="${c.id}" data-campo="stile">${Object.keys(STILI).map(id => `<option value="${id}" ${b.stile === id ? "selected" : ""}>${STILI[id].icona} ${esc(STILI[id].nome)}</option>`).join("")}</select></label>
-          <label><span>Ruolo</span><select data-ed="${c.id}" data-campo="ruolo" title="${esc(RUOLI[b.ruolo || c.ruolo].passiva)}">${Object.keys(RUOLI).map(id => `<option value="${id}" ${(b.ruolo || c.ruolo) === id ? "selected" : ""}>${esc(RUOLI[id].nome)}</option>`).join("")}</select></label>
           <label class="ed-ultra" title="Ha anche una versione Ultra da trovare"><input type="checkbox" data-ed="${c.id}" data-campo="ultra" ${b.ultra ? "checked" : ""}><span>Ultra</span></label>
-          <div class="ed-mosse">${c.mosse.map((mo, i) => `<label><span>Mossa ${i + 1} · ${mo.costo ? "⚡".repeat(mo.costo) : "gratis"}</span><input maxlength="40" data-ed="${c.id}" data-campo="m${i}" value="${esc(b["m" + i])}" placeholder="${esc(CARTE_ORIGINALI[c.id].mosse[i])}"></label>`).join("")}</div>
         </div>`; }).join("") || `<p class="nota">Nessuna carta corrisponde.</p>`}
     </div>`;
 }
@@ -3465,11 +3019,8 @@ async function salvaEditor(el) {
     if (b.serie !== o.serie) d.serie = b.serie;
     if (b.rarita !== o.rarita) d.rarita = b.rarita;
     if (b.stile !== o.stile) d.stile = b.stile;
-    if (b.ruolo && b.ruolo !== o.ruolo) d.ruolo = b.ruolo;
     if (!!b.ultra !== !!o.ultra) d.ultra = !!b.ultra;
     if (b.persona.trim() !== o.persona) d.persona = b.persona.trim();
-    const mosse = [0, 1, 2].map(i => { const v = (b["m" + i] || "").trim().slice(0, 40); return v && v !== o.mosse[i] ? v : null; });
-    if (mosse.some(Boolean)) d.mosse = mosse;
     if (c.foto) d.foto = c.foto;   // la versione della foto resta (la cambia solo il caricamento delle foto)
     if (Object.keys(d).length) cfg.carte[c.id] = d;
   }
@@ -3482,113 +3033,17 @@ async function salvaEditor(el) {
   disegna();
 }
 
-// dic 2026: LABORATORIO EFFETTI 3D (solo admin). Una piccola arena con due squadre di prova: ogni tasto lancia un effetto,
-// nella versione "di adesso" o in quella nuova (bagliore, particelle sulla scheda grafica, fermo sul colpo), per confrontarle.
-const LabFX = (() => {
-  let ar = null, qualita0 = null, nuovo = true, bagliore = true, occupato = false, raf = 0, carte = null;
-  const EFFETTI = [["esplosione", "💥 Esplosione"], ["fuoco", "🔥 Fuoco"], ["fulmine", "⚡ Fulmine"], ["raggio", "🔆 Raggio"], ["cura", "💚 Cura"], ["combo", "✨ Combo"]];
-  const QUALITA = [["alta", "Alta"], ["media", "Media"], ["bassa", "Bassa"]];
-  function comandi() {
-    const q = Scena3D.impostazioni.qualita, b = (v, k, t, on) => `<button class="btn piccolo ${on ? "primario" : ""}" data-lab="${k}" data-v="${v}">${t}</button>`;
-    return `<div class="lab-riga"><span>Versione</span>${b("1", "nuovo", "Nuovi", nuovo)}${b("0", "nuovo", "Di adesso", !nuovo)}</div>
-      <div class="lab-riga lab-effetti">${EFFETTI.map(([k, t]) => `<button class="btn" data-lab="fx" data-v="${k}">${t}</button>`).join("")}</div>
-      <div class="lab-riga"><span>Qualità</span>${QUALITA.map(([k, t]) => b(k, "qualita", t, q === k)).join("")}
-        <span>Bagliore</span>${b("1", "bagliore", "Sì", bagliore)}${b("0", "bagliore", "No", !bagliore)}
-        ${b("", "carte", "🔀 Altre carte", false)}<button class="btn piccolo" data-lab="chiudi">✕ Chiudi</button></div>`;
-  }
-  async function crea() {
-    if (ar) { cancelAnimationFrame(raf); ar.distruggi(); ar = null; }
-    $("#lab-scena").innerHTML = ""; $("#lab-fx").innerHTML = "";
-    const mie = carte.slice(0, 3).map(id => ({ id, liv: LIVELLO_MAX, lode: false, olo: false, ultra: false, asc: 0 }));
-    const loro = carte.slice(3, 6).map(id => ({ id, liv: LIVELLO_MAX, lode: false, olo: false, ultra: false, asc: 0 }));
-    const B0 = new Battaglia(mie, loro, "Tu", "Prova", Math.random);
-    ar = new Scena3D.Arena($("#lab-scena"), { schermo: $("#lab-fx"), onTocco: () => {} });
-    await ar.sincronizza(B0);
-    if (nuovo) ar.attivaNuovi(true, bagliore);
-    // contatore dei fotogrammi al secondo, per capire quanto pesa sul telefono
-    let n = 0, t0 = performance.now();
-    const conta = () => { n++; const ora = performance.now(); if (ora - t0 > 1000) { const el = $("#lab-fps"); if (el) el.textContent = Math.round(n * 1000 / (ora - t0)) + " fps · " + (nuovo ? (ar.bagliore && ar.bagliore.on ? "nuovi + bagliore" : "nuovi") : "di adesso"); n = 0; t0 = ora; } raf = requestAnimationFrame(conta); };
-    raf = requestAnimationFrame(conta);
-  }
-  const rinfresca = () => { const c = $("#lab-comandi"); if (c) c.innerHTML = comandi(); };
-  async function lancia(k) {
-    if (!ar || occupato) return;
-    occupato = true;
-    const da = ar.pos(0), a = ar.pos(1), col = { esplosione: 0xff7a45, fuoco: 0xff6a1a, fulmine: 0x8fd0ff, raggio: 0x5ad0ff, cura: 0x4fd38a, combo: 0xc86eff }[k];
-    const colpo = () => ar.colpito(1, { danno: 0, crit: false, efficace: 1, stile: "" });
-    try {
-      if (!nuovo) {
-        if (k === "esplosione") { await ar.proiettile(da, a, { colore: col, dim: .7 }); ar.esplosione(a, col, 60, { velocita: 3.4 }); ar.scossa = .2; await colpo(); }
-        if (k === "fuoco") { await ar.getto(da, a, { colore: col }); await colpo(); }
-        if (k === "fulmine") { await ar.fulmine(da, a, { colore: col }); await colpo(); }
-        if (k === "raggio") { await ar.raggio(da, a, { colore: col, dur: 900 }); await colpo(); }
-        if (k === "cura") await ar.cura(0, 25);
-        if (k === "combo") { await ar.colonna(da, col); await ar.raggio(da, a, { colore: col, dur: 700 }); ar.esplosione(a, col, 80, { velocita: 4 }); ar.scossa = .3; await colpo(); }
-      } else {
-        if (k === "esplosione") { await ar.nCarica(0, { colore: col, dur: 450 }); await ar.proiettile(da, a, { colore: col, dim: .7 }); ar.nEsplosione(a, col, 1.1); await colpo(); }
-        if (k === "fuoco") { await ar.nGetto(da, a, { colore: col }); await colpo(); }
-        if (k === "fulmine") { await ar.nFulmine(da.clone().add(new THREE.Vector3(0, 2.6, 0)), a, { colore: col }); await colpo(); }
-        if (k === "raggio") { await ar.nRaggio(da, a, { colore: col }); await colpo(); }
-        if (k === "cura") await ar.nCura(0, 25);
-        if (k === "combo") { await ar.nCarica(0, { colore: col, dur: 750 }); await ar.nRaggio(da, a, { colore: col, dur: 750, spessore: 1.4 }); ar.nEsplosione(a, col, 1.2); ar.nFulmine(a.clone().add(new THREE.Vector3(0, 3.2, 0)), a, { colore: 0xffffff, volte: 2, spessore: .7 }); await colpo(); }
-      }
-    } catch (e) { console.error("laboratorio:", e); }
-    // i PV tornano pieni, così si può provare all'infinito
-    for (const l of [0, 1]) { const u = ar.attiva(l); if (u) { u.pv = u.pvMax; ar._barra(u); } }
-    occupato = false;
-  }
-  async function azione(k, v) {
-    if (k === "fx") return lancia(v);
-    if (k === "chiudi") return chiudiModale();
-    if (occupato) return;
-    if (k === "nuovo") nuovo = v === "1";
-    if (k === "bagliore") bagliore = v === "1";
-    if (k === "qualita") Scena3D.imposta({ qualita: v });
-    if (k === "carte") carte = scegliCarte();
-    rinfresca(); await crea();
-  }
-  function scegliCarte() {
-    const conFoto = CARTE.filter(c => !eJolly(c)).map(c => c.id).sort(() => Math.random() - .5);
-    return conFoto.slice(0, 6);
-  }
-  async function apri() {
-    if (!Scena3D.disponibile) { mostraAvviso("Il 3D non è disponibile su questo dispositivo"); return; }
-    qualita0 = Scena3D.impostazioni.qualita; carte = carte || scegliCarte();
-    apriModale(`<div class="lab3d"><div class="lab-palco"><div class="scena3d" id="lab-scena"></div><div class="fx-livello" id="lab-fx"></div><span class="lab-fps" id="lab-fps"></span></div>
-      <div class="lab-comandi" id="lab-comandi">${comandi()}</div></div>`, { tipo: "mini" });
-    $(".lab3d").addEventListener("click", e => { const b = e.target.closest("[data-lab]"); if (b) azione(b.dataset.lab, b.dataset.v); });
-    schermoIntero(true);
-    try { await crea(); } catch (e) { console.error(e); mostraAvviso("Laboratorio: errore nel 3D (" + e.message + ")"); }
-  }
-  function chiudi() {
-    cancelAnimationFrame(raf);
-    if (ar) { try { ar.distruggi(); } catch (e) {} ar = null; }
-    if (qualita0) { Scena3D.imposta({ qualita: qualita0 }); qualita0 = null; }
-    occupato = false;
-    if (typeof B === "undefined" || !B) schermoIntero(false);
-  }
-  return { apri, chiudi, get arena() { return ar; }, lancia };
-})();
 
 async function azioneAdmin(cosa, el) {
   if (!S.admin) return;
   if (cosa === "ed-salva") { salvaEditor(el); return; }
   if (cosa === "img-trasferisci") { trasferisciImmagini(); return; }
   if (cosa === "img-esporta") { esportaImmagini(); return; }
-  if (cosa === "lab3d") { LabFX.apri(); return; }
   if (cosa.startsWith("stat-")) { StatCarte.azione(cosa.slice(5), el); return; }
   if (cosa.startsWith("cod-")) { azioneCodici(cosa, el); return; }
   if (cosa.startsWith("ctl-")) { azioneControlli(cosa, el); return; }
   if (cosa.startsWith("reaz-")) { Reazioni.azioneAdmin(cosa, el); return; }
   if (cosa.startsWith("torneo-")) { Torneo.admin(cosa, el); return; }
-  if (cosa === "sinergie-base") {
-    if (el.dataset.conferma !== "1") { el.dataset.conferma = "1"; el.textContent = "Sicuro? Tocca di nuovo"; return; }
-    Sinergie.salvaAdmin(null, true); return;
-  }
-  if (cosa === "zaino-base") {
-    if (el.dataset.conferma !== "1") { el.dataset.conferma = "1"; el.textContent = "Sicuro? Tocca di nuovo"; return; }
-    Zaino.salvaAdmin(null, true); return;
-  }
   if (cosa === "azzera-classifica") {
     apriModale(`<div class="conferma"><h2>Azzerare la classifica?</h2><p>Tutti ripartono da 0 punti e 0 partite giocate. Il podio di adesso viene salvato nell'albo d'oro. Non si può tornare indietro.</p>
       <div class="azioni centro"><button class="btn" data-azione="chiudi">No</button><button class="btn primario" data-admin="azzera-classifica-si">Sì, azzera</button></div></div>`);
@@ -3602,7 +3057,7 @@ async function azioneAdmin(cosa, el) {
   }
   if (cosa.startsWith("graffit")) { Graffiti.azioneAdmin(cosa, el); return; }
   if (cosa === "ed-annulla") { bozza = nuovaBozza(); aggiornaEditor(true); return; }
-  if (cosa === "ed-originali") { bozza = Object.fromEntries(CARTE.map(c => { const o = CARTE_ORIGINALI[c.id]; return [c.id, { serie: o.serie, rarita: o.rarita, stile: o.stile, ruolo: o.ruolo, persona: o.persona, ultra: o.ultra, m0: o.mosse[0], m1: o.mosse[1], m2: o.mosse[2] }]; })); aggiornaEditor(true); mostraAvviso("Valori di partenza caricati: premi Salva per applicarli a tutti."); return; }
+  if (cosa === "ed-originali") { bozza = Object.fromEntries(CARTE.map(c => { const o = CARTE_ORIGINALI[c.id]; return [c.id, { serie: o.serie, rarita: o.rarita, stile: o.stile, persona: o.persona, ultra: o.ultra }]; })); aggiornaEditor(true); mostraAvviso("Valori di partenza caricati: premi Salva per applicarli a tutti."); return; }
   const metti = (L, lx = 0) => CARTE.forEach(c => { S.carte[c.id] = Math.max(1, S.carte[c.id] || 0); S.liv[c.id] = L; S.lodeXp[c.id] = lx; });
   if (cosa === "carte-lode") metti(LIVELLO_MAX, XP_LODE);
   if (cosa === "carte-max") metti(LIVELLO_MAX);
@@ -3617,7 +3072,6 @@ async function azioneAdmin(cosa, el) {
   if (cosa === "pass") { S.pass.xp = +$("#admin-pass").value * PASS.xpLivello; }
   if (cosa === "pass-reset") { S.pass.riscossi = []; S.pass.scelte = {}; S.pass.bonus = 0; S.pass.potInSospeso = 0; }
   if (cosa === "pass-bonus") S.pass.xp = Math.max(S.pass.xp, PASS.livelli * PASS.xpLivello) + PASS.xpBonus * 3;
-  if (cosa === "prova") { const id = $("#prova-carta").value, i = +$("#prova-mossa").value; schermoIntero(true); avviaProva(id, i); return; }
   if (cosa === "reset-normale") {
     apriModale(`<div class="conferma"><h2>Azzerare il tuo profilo normale?</h2><p>Perdi carte, monete e pass del profilo da giocatore. Il profilo admin resta com'è.</p>
       <div class="azioni centro"><button class="btn primario" data-fx="scuoti" data-admin="reset-conferma">Azzera</button><button class="btn" data-azione="chiudi">Annulla</button></div></div>`);
@@ -3641,15 +3095,6 @@ async function azioneAdmin(cosa, el) {
   salva(); disegna();
 }
 
-async function avviaProva(id, i) {
-  const altri = CARTE.filter(c => c.id !== id).map(c => c.id).slice(0, 4);
-  await avviaSfida("recluta", [id, ...altri]);
-  if (!B) return;
-  B.lati[0].energia = ENERGIA_MAX;
-  aggiornaBattaglia();
-  await attesa(500);
-  turnoGiocatore({ tipo: "mossa", i });
-}
 
 // ============================================================
 //  MODALITÀ STORIA (schermata)
@@ -3780,9 +3225,9 @@ function centraMappa(modo = "smooth") {
 let scriviTimer = null;
 function apriTappa(k, i) {
   const leg = inLeggenda(), cap = STORIA[k], t = datiTappa(k, i, leg), chi = PER_ID[t.parla], st = stelleTappa(k, i, leg), rg = leg ? Leggenda.regola(k) : null;
-  const n = carteBattaglia();
-  const premio = st ? `Rigiocando: ${Math.round(t.monete * .25)} monete · 20 XP` :
-    `Prima vittoria: ${t.monete} monete · ${Math.round(t.monete * .8)} XP${t.framm ? ` · ${t.framm} frammenti ◈` : ""}${t.potU ? ` · ${t.potU} ✪` : ""}${t.bustina ? ` · ${t.bustine > 1 ? t.bustine + " × " : ""}${TIPI_BUSTINA[t.bustina].nome}` : ""}`;
+  const mazzo = mazzoTappa(k, i, leg), n = t.nemici.length;
+  const premio = st ? `Rigiocando: ${Math.round(t.monete * .25)} monete · ${ridXP(20)} XP` :
+    `Prima vittoria: ${t.monete} monete · ${ridXP(Math.round(t.monete * .8))} XP${t.framm ? ` · ${t.framm} frammenti ◈` : ""}${t.potU ? ` · ${t.potU} ✪` : ""}${t.bustina ? ` · ${t.bustine > 1 ? t.bustine + " × " : ""}${TIPI_BUSTINA[t.bustina].nome}` : ""}`;
   apriModale(`
     <div class="tappa-modale ${leg ? "leggenda" : ""}" style="--c:${cap.colore}">
       <div class="scena">
@@ -3792,11 +3237,12 @@ function apriTappa(k, i) {
       <p class="serie-nome">Capitolo ${k + 1}${leg ? " · Leggenda" : ""} · ${t.boss ? "Boss" : `Tappa ${i + 1}`}</p>
       <h2>${esc(t.titolo)}</h2>
       ${rg ? `<div class="regola-leggenda piccola"><span class="rl-ico" aria-hidden="true">${rg.ico}</span><div><small>Regola del capitolo</small><b>${esc(rg.nome)}</b><span>${esc(rg.desc)}</span>${rg.consiglio ? `<em class="rl-consiglio">💡 ${esc(rg.consiglio)}</em>` : ""}</div></div>` : ""}
-      <p class="nota">${leg ? `Avversari al livello 30 con la lode${t.nemici[0].olo ? ", olografici" : ""}${t.nemici[0].ultra ? " e in versione Ultra se ce l'hanno" : ""}${t.forza > 0 ? ` · più forti del ${t.forza}%` : ""}` : `Avversari al livello ${t.liv[0] === t.liv[1] ? t.liv[0] : `${t.liv[0]}–${t.liv[1]}`}`} · Difficoltà ${"★".repeat(Math.max(1, Math.round(t.abilita * 5)))}${n === 3 ? " · Modalità rapida: primi 3 avversari" : ""}</p>
-      <div class="tappa-nemici">${t.nemici.slice(0, n).map(e => typeof e === "object" ? htmlCarta(PER_ID[e.id], { piccola: true, liv: e.liv, lode: e.lode, olo: e.olo, ultra: e.ultra && !!PER_ID[e.id].ultra }) : htmlCarta(PER_ID[e], { piccola: true, liv: t.liv[1], lode: false })).join("")}</div>
+      <p class="nota">${leg ? "Carte al livello 30 con la lode (+3 a testa)" : `Carte al livello ${t.liv[0] === t.liv[1] ? t.liv[0] : `${t.liv[0]}–${t.liv[1]}`}`} · Gioca ${["come un principiante", "con attenzione", "bene", "da campione"][iaTappa(k, t, leg)]} · Prima zona: <b>${esc(ZM.CAMPI_Z[STORIA[k].campo].nome)}</b>${t.boss ? ` · ${esc(chi.nome)} parte con +3` : ""}</p>
+      <p class="serie-nome">Il suo mazzo <small>· tocca una carta per leggerla</small></p>
+      <div class="zp-fila tappa-mazzo">${mazzo.slice().sort((a, b) => Zone.dati()[a].c - Zone.dati()[b].c).map(id => `<button class="zc" data-zona="info" data-id="${id}" data-l="nemico" aria-label="${esc(PER_ID[id].nome)}: apri">${Zone.htmlCartaZ(id)}</button>`).join("")}</div>
       <p class="tappa-premio">${premio}</p>
-      <p class="nota piccola">${testoStelle(n, leg)}${st ? ` · Il tuo record: ${htmlStelle(st)}` : ""}</p>
-      <div class="tappa-scelta" id="tappa-scelta" data-luogo="${k}:${i}">${htmlSceltaTappa(k, i, -1)}</div>
+      <p class="nota piccola">${testoStelle()}${st ? ` · Il tuo record: ${htmlStelle(st)}` : ""}</p>
+      <div class="tappa-scelta" id="tappa-scelta" data-luogo="${k}:${i}">${htmlSceltaTappa(k, i)}</div>
     </div>`);
   const el = $("#fumetto-testo"), testo = el.dataset.testo;
   clearInterval(scriviTimer);
@@ -3805,42 +3251,32 @@ function apriTappa(k, i) {
   scriviTimer = setInterval(() => { j += 2; el.textContent = testo.slice(0, j); if (j >= testo.length || !el.isConnected) clearInterval(scriviTimer); }, 28);
 }
 
-// In fondo alla tappa: prima scegli la squadra, poi compare "Combatti con …"
-// una tua carta come entra in battaglia (livello, lode, olografica, Ultra, ascese, maestria, cornice; il Jolly con la sua modalità)
-function voceMia(id, conJolly = true) {
-  const sq = squadraAttiva();
-  return { id, ...(PER_ID[id] && PER_ID[id].rarita === "jolly" && conJolly ? { js: sq.jolly || "", jm: sq.jollyModo || "rinforzo", jt: sq.jollyTipo || "" } : {}), liv: livello(id) || 1, lode: haLode(id), olo: haOlo(id), ultra: haUltra(id), asc: (S.asc || {})[id] || 0, stelle: S.admin ? 0 : Maestria.stelle(id), cc: S.admin ? "" : Cosmetici.corniceCarta(id) };
+function htmlSceltaTappa(k, i) {
+  return `${Zone.htmlScelta()}
+    <button class="btn primario grande" data-fx="spinta" data-tappa-via="${k}:${i}">Combatti</button>`;
 }
-function htmlSceltaTappa(k, i, scelta) {
-  const n = carteBattaglia(), pronte = (S.squadre || []).some(q => q.carte.length >= n);
-  if (!pronte) return `<p class="consiglio forte">Ti serve una squadra da ${n} per combattere.</p><button class="btn primario" data-azione="vai-squadra">Prepara la squadra</button>`;
-  const q = S.squadre[scelta];
-  return `<p class="tappa-scegli-titolo">${q ? "Squadra scelta:" : "Scegli con quale squadra combattere:"}</p>
-    ${htmlListaSquadre("data-tappa-squadra", scelta)}
-    ${q ? `<button class="btn primario grande" data-fx="spinta" data-tappa-via="${k}:${i}">Combatti con ${esc(q.nome || `Squadra ${scelta + 1}`)}</button>` : ""}
-    <button class="btn piccolo sm-tasto" data-fx="stelle" data-sm-tappa="${k}:${i}">✨ Trova la squadra migliore per questa tappa</button>`;
-}
+// quanto gioca bene il nemico di una tappa. Nei primi capitoli sbaglia di più, perché chi comincia ha un mazzo ancora misto.
+// Esempio: capitolo 7, tappa normale → al massimo «con attenzione»; il boss dello stesso capitolo → «bene»
+const iaTappa = (k, t, leg) => Math.min(iaDa(t.abilita), leg ? 3 : k < 3 ? (t.boss ? 1 : 0) : k < 12 ? (t.boss ? 2 : 1) : 3);
 function avviaStoria(k, i, leg = inLeggenda()) {
-  const cap = STORIA[k], t = datiTappa(k, i, leg);
-  chiudiModale();
-  // la squadra l'hai già scelta nella tappa: niente seconda finestra
-  avviaSfida({ id: "storia", nome: t.titolo, abilita: t.abilita, liv: t.liv, premio: 0, punti: 0, xp: 0, storia: { k, i, leg }, campo: STORIA[k].campo, graffitoNemico: t.boss ? Graffiti.aCaso(leg ? 5 : k + 1) : null }, null, t.nemici.map(e => typeof e === "object" ? Object.assign({}, e) : e), true)
-    .then(() => { if (B) aggiungiRegistro({ testo: `${PER_ID[t.parla].nome}: «${t.frase}»`, avviso: true }); });
+  const t = datiTappa(k, i, leg), rg = leg ? Leggenda.regola(k) : null;
+  avviaSfida({ id: "storia", nome: t.titolo, sotto: leg ? "Leggenda" : t.boss ? "Boss" : `Capitolo ${k + 1}`, volto: t.parla, abilita: t.abilita, ia: iaTappa(k, t, leg), premio: 0, punti: 0, xp: 0, storia: { k, i, leg }, campo: STORIA[k].campo,
+    mazzoNemico: mazzoTappa(k, i, leg), regole: { mio: rg && rg.mio, ne: Object.assign({}, rg && rg.ne, { bonus: id => (rg && rg.ne && rg.ne.bonus ? rg.ne.bonus(id) : 0) + (t.boss && id === t.parla ? 3 : 0) }) } }, t.nemici.map(e => typeof e === "object" ? Object.assign({}, e) : { id: e, liv: t.liv[1], lode: t.liv[1] >= LIVELLO_MAX && !!t.boss }));
 }
+// il mazzo di una tappa è sempre lo stesso: i nemici della mappa più altre carte che stanno bene con loro
+function mazzoTappa(k, i, leg) { const t = datiTappa(k, i, leg); return Zone.nemico(t.nemici.map(e => typeof e === "object" ? e.id : e), Zone.semeDi(`${STORIA[k].id}-${i}`), STORIA[k].serie || undefined); }
 
-// stelle di una tappa vinta. Storia: 3 senza KO, 2 con almeno il 60% in piedi (3 su 5). Leggenda (nov 2026, più umana):
-// 3 con al massimo un KO, 2 con almeno 2 in piedi. Esempio Leggenda in 5: 4 in piedi → 3 stelle, 2 in piedi → 2, 1 → 1.
-const stelleVittoria = (n, vivi, leg) => leg ? (vivi >= Math.max(1, n - 1) ? 3 : vivi >= 2 ? 2 : 1) : (vivi === n ? 3 : vivi >= Math.ceil(n * .6) ? 2 : 1);
-const testoStelle = (n, leg) => leg ? `★ vinci · ★★ vinci con almeno 2 personaggi in piedi · ★★★ vinci con al massimo un KO`
-  : `★ vinci · ★★ vinci con almeno ${Math.ceil(n * .6)} personaggi in piedi · ★★★ vinci senza KO`;
+// stelle di una tappa vinta: 3 se prendi tutte e tre le zone (o vinci con 15 di potenza in più), 2 con almeno 6 in più, se no 1.
+// Esempio: 30 a 21 in totale, due zone su tre → 9 in più → 2 stelle.
+function stelleVittoria() { const d = B.potenza[0] - B.potenza[1]; return B.zone.every(z => z > 0) || d >= 15 ? 3 : d >= 6 ? 2 : 1; }
+const testoStelle = () => "★ vinci · ★★ vinci con almeno 6 di potenza in più in tutto · ★★★ prendi tutte e 3 le zone, o vinci con 15 in più";
 function chiudiStoria() {
   const { k, i, leg } = livelloAttuale.storia, t = datiTappa(k, i, leg), key = chiaveTappa(k, i), P = progStoria(leg);
   const prima = !P.stelle[key];
   const esito = { vinto: B.vincitore === 0, stelle: 0, monete: 0, xp: 0, bustina: "", prima };
   livelloAttuale.espCarte = premiaCarte((1 + (leg ? 179 : t.indice) * .06) * (t.boss ? 1.3 : 1), esito.vinto);
   if (esito.vinto) {
-    const n = B.lati[0].squadra.length, vivi = B.vivi(0).length;
-    esito.stelle = stelleVittoria(n, vivi, leg);
+    esito.stelle = stelleVittoria();
     if (prima) {
       esito.monete = t.monete; esito.xp = ridXP(Math.round(t.monete * .8));
       if (t.bustina) { S.inventario[t.bustina] = (S.inventario[t.bustina] || 0) + (t.bustine || 1); esito.bustina = `${t.bustine > 1 ? t.bustine + " × " : ""}${TIPI_BUSTINA[t.bustina].nome}`; }
@@ -3860,7 +3296,6 @@ function chiudiStoria() {
     S.stats.vittorie++;
     Missioni.evento("vittoria", { squadra: B.lati[0].squadra.map(x => x.id) });
     if (!leg) Missioni.evento("storia", { tre: esito.stelle === 3, nuove });
-    if (arena) arena.vittoria(0);
     setTimeout(() => { const el = $(".fine b"); if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 70, forma: "stella", colori: ["#f2c14e", "#fff3c4", STORIA[k].colore], velocita: 8, dimensione: 7, durata: 1600 }); } }, 50);
   } else { esito.xp = ridXP(10); S.stats.sconfitte++; }
   S.monete += esito.monete;
@@ -3878,11 +3313,11 @@ function htmlFineStoria() {
   const prossima = i + 1 < STORIA[k].tappe.length ? { k, i: i + 1 } : k + 1 < STORIA.length ? { k: k + 1, i: 0 } : null;
   const avanti = e.vinto && prossima && tappaSbloccata(prossima.k, prossima.i, leg);
   return `<div class="fine storia-fine ${e.vinto ? "vinto" : "perso"}" style="--c:${STORIA[k].colore}">
-    <b>${e.vinto ? (t.boss ? "Boss sconfitto!" : "Tappa superata!") : "Sconfitta"}</b>
+    <b>${e.vinto ? (t.boss ? "Boss sconfitto!" : "Tappa superata!") : titoloFine()}</b>
     ${e.vinto ? `<div class="stelle-grandi">${htmlStelle(e.stelle)}</div>` : ""}
     ${e.vinto && t.vittoria ? `<p class="storia-frase">${esc(t.vittoria)}</p>` : ""}
     ${htmlEspCarte()}
-    <span>${e.vinto ? `${e.prima ? "Prima vittoria" : "Rigiocata"}: +${e.monete} monete · +${e.xp} XP${e.framm ? ` · +${e.framm} ◈` : ""}${e.potU ? ` · +${e.potU} ✪` : ""}${e.bustina ? ` · ${esc(e.bustina)}` : ""}` : `+${e.xp} XP · Riprova: puoi cambiare squadra dalla mappa.`}</span>
+    <span>${e.vinto ? `${e.prima ? "Prima vittoria" : "Rigiocata"}: +${e.monete} monete · +${e.xp} XP${e.framm ? ` · +${e.framm} ◈` : ""}${e.potU ? ` · +${e.potU} ✪` : ""}${e.bustina ? ` · ${esc(e.bustina)}` : ""}` : `+${e.xp} XP · Riprova: puoi cambiare mazzo dalla mappa.`}</span>
     ${e.cornice ? `<p class="storia-frase">👑 Hai finito il Livello Leggenda: la cornice delle carte «Leggenda» è tua.</p>` : ""}
     <div class="azioni centro">
       ${avanti ? `<button class="btn primario" data-fx="onda" data-azione="storia-avanti">${prossima.k !== k ? "Capitolo successivo" : "Prossima tappa"}</button>` : ""}
@@ -3907,14 +3342,10 @@ async function riscuotiScrigno(k, id, el) {
 }
 
 // ============================================================
-//  BATTAGLIA (schermata a tutto schermo)
+//  LA PARTITA: avvio, fine e premi (il tavolo è in zone.js)
 // ============================================================
-let B = null, livelloAttuale = null, animazione = false, arena = null;
+let B = null, livelloAttuale = null;
 
-function squadraCPU(L, n = CARTE_SQUADRA) {
-  const pool = CARTE.filter(c => L.rarita.includes(c.rarita)).map(c => c.id).sort(() => Math.random() - 0.5);
-  return pool.slice(0, n).map(id => ({ id, liv: L.liv[0] + Math.floor(Math.random() * (L.liv[1] - L.liv[0] + 1)), lode: !!L.lode }));
-}
 
 function schermoIntero(entra) {
   try {
@@ -3923,499 +3354,69 @@ function schermoIntero(entra) {
   } catch (e) { /* il riquadro può rifiutare lo schermo intero: resta comunque a tutta pagina */ }
 }
 
-// Prima di ogni battaglia scegli quale delle tue squadre usare (e la squadra deve rispettare i punti)
-// Le 3 squadre come bottoni: attr è l'attributo del click, scelta la squadra evidenziata (-1 = nessuna)
-function htmlListaSquadre(attr, scelta) {
-  return `<div class="ss-lista">${(S.squadre || []).map((q, i) => {
-      const ok = q.carte.length >= Math.min(CARTE_SQUADRA, carteBattaglia());
-      const sin = sinergieDi(q.carte), icone = [...sin.serie.filter(s => s.liv).map(s => `<span class="sin-mini" style="--c:${SERIE[s.serie].colore}">${SERIE[s.serie].simbolo}${s.n}</span>`), ...sin.multiverso.map(m => `<span class="sin-mini multiverso">∞${m.n}</span>`)].join("");
-      return `<button class="ss-squadra ${i === scelta ? "attiva" : ""}" ${attr}="${i}" ${ok ? "" : "disabled"}>
-        <div class="ss-testa"><b>${esc(q.nome || `Squadra ${i + 1}`)}</b><span class="ss-icone">${icone}</span></div>
-        <div class="ss-carte">${q.carte.length ? q.carte.map(id => `<img src="${imgCarta(id)}" alt="${esc(PER_ID[id] ? PER_ID[id].nome : "")}" title="${esc(PER_ID[id] ? PER_ID[id].nome : "")} · Lv ${livello(id) || 1}">`).join("") : `<span class="nota">vuota</span>`}</div>
-        ${ok ? "" : `<small class="ss-no">${q.carte.length < CARTE_SQUADRA ? "Squadra incompleta" : ""}</small>`}</button>`; }).join("")}</div>`;
-}
-// Dopo aver scelto la squadra: l'ordine in cui le carte entrano in campo (si trascinano o si toccano due carte per scambiarle).
-// L'ordine resta salvato nella squadra.
-const Ordine = (() => {
-  let poi = null, titolo = "", sel = -1;
-  let tornaIndietro = null;   // nella storia «Cambia squadra» torna alla tappa (la squadra si sceglie lì)
-  function apri(f, t, indietroFn = null) { poi = f; titolo = t || titolo; tornaIndietro = indietroFn; sel = -1; disegnaOrdine(); }
-  function disegnaOrdine() {
-    const sq = squadraAttiva(), n = carteBattaglia();
-    apriModale(`<div class="ordine-entrata"><span class="codice-tag">${esc(sq.nome || `Squadra ${(S.attiva || 0) + 1}`)}</span><h3>Ordine di entrata</h3>
-      <p class="nota">La prima carta entra subito in campo, le altre aspettano in panchina. Trascina una carta su un'altra per scambiarle (col dito: tieni premuto), oppure tocca due carte.</p>
-      <div class="ordine-lista">${sq.carte.map((id, i) => { const c = PER_ID[id], st = statistiche(c, livello(id) || 1, haLode(id), rarCarta(id));
-        return `<div class="ord-riga ${i >= n ? "fuori" : ""} ${sel === i ? "sel" : ""}" data-rilascia="ord:${i}" data-trascina="ord:${i}" data-ord-tocca="${i}" role="button" tabindex="0" aria-label="${esc(c.nome)}, posto ${i + 1}">
-          <span class="ord-n">${i + 1}</span>
-          <img src="${imgMini(id)}" alt="">
-          <span class="ord-testo"><b>${esc(c.nome)}${i === 0 ? ` <em class="ord-primo">in campo</em>` : i >= n ? ` <em>non gioca</em>` : ""}</b><small>${(() => { const t = c.rarita === "jolly" && sq.jollyModo === "camaleonte" && STILI[sq.jollyTipo] ? sq.jollyTipo : c.stile; return `<span class="stile s-${t} ord-stile">${STILI[t].icona} ${STILI[t].nome}</span>`; })()} ${esc(RUOLI[c.ruolo].nome)} · Lv ${livello(id) || 1} · PV ${Math.round(st.pv)} · Att ${Math.round(st.att)}</small></span>
-          <span class="ord-maniglia" aria-hidden="true">⠿</span></div>`; }).join("")}</div>
-      ${n < sq.carte.length ? `<p class="nota">In modalità rapida giocano solo le prime ${n}.</p>` : ""}
-      ${(() => { const h = htmlSceltaJolly(sq.carte.slice(0, n), sq); return h ? `<div class="ord-jolly sin-jolly">${h}</div>` : ""; })()}
-      <div class="azioni centro"><button class="btn" data-azione="ordine-indietro">Cambia squadra</button><button class="btn primario" data-fx="onda" data-azione="ordine-via">Combatti!</button></div></div>`);
+// 29 dic 2026: tutte le modalità passano da qui e si giocano sul tavolo a zone (zone.js).
+// chi = id di un livello contro il computer, oppure la modalità: { id, nome, abilita (0-1), campo, regole, … }
+// nemici = [{ id, liv, lode }]: le carte che il nemico ha di sicuro; il resto del suo mazzo da 12 lo compone Zone.nemico
+//   (con L.seme è sempre lo stesso). L.mazzoMio e L.mazzoNemico: mazzi già decisi. L.pari: il livello delle carte non conta.
+// L.regole = { mio: { bonus(id), en, da, mano }, ne: { … }, campi: [tre zone] }
+const iaDa = a => a < .55 ? 0 : a < .75 ? 1 : a < .93 ? 2 : 3;
+async function avviaSfida(chi, nemici) {
+  if (Zone.attiva) return;
+  const i = typeof chi === "string" ? LIVELLI_SFIDA.findIndex(l => l.id === chi) : -1, L = i >= 0 ? Object.assign({}, LIVELLI_SFIDA[i], { rifai: () => avviaSfida(chi) }) : chi;
+  if (!L) return;
+  L.da = L.da || (VISTE.includes(vista) ? vista : "sfida");   // dopo la partita si torna da dove si era partiti
+  let o;
+  if (i >= 0) o = Zone.controComputer(i);
+  else {
+    const perId = Object.fromEntries((nemici || []).map(x => [x.id, x])), liv = (nemici || []).map(x => x.liv || 1), medio = liv.length ? Math.round(liv.reduce((a, b) => a + b, 0) / liv.length) : 1, lodi = (nemici || []).length && nemici.every(x => x.lode);
+    const mio = L.mazzoMio || L.mazzoGia || Zone.daGioco(), ne = L.mazzoNemico || Zone.nemico((nemici || []).map(x => x.id), L.seme ?? Math.floor(Math.random() * 2 ** 31), L.serieNemico), R = L.regole || {}, q = (r, id) => r && r.bonus ? r.bonus(id) : 0;
+    const suo = id => { const x = perId[id]; return x ? Zone.bonusLivello(x.liv || 1, x.lode) : Zone.bonusLivello(medio, lodi); };
+    const altre = Object.keys(ZM.CAMPI_Z).filter(z => z !== L.campo).sort(() => Math.random() - .5);
+    o = { mio, ne, nome: L.nome, sotto: L.sotto || "", volto: L.volto, ia: L.ia ?? iaDa(L.abilita || 0), regole: R.mio || R.ne ? [R.mio || {}, R.ne || {}] : null, seme: L.semePartita, caso: L.caso,
+      campi: R.campi || (L.campo && ZM.CAMPI_Z[L.campo] ? [L.campo, altre[0], altre[1]] : undefined), sottoMio: L.sottoMio,
+      bonus: [Zone.bonusMazzo(mio, id => (L.pari || L.mazzoMio ? 0 : Zone.mioBonus(id)) + q(R.mio, id)), Zone.bonusMazzo(ne, id => (L.pari ? 0 : suo(id)) + q(R.ne, id))], vivo: L.vivo || null, ordine: L.ordine };
   }
-  function scambia(i, j) {
-    const c = squadraAttiva().carte; if (i === j || !c[i] || !c[j]) return;
-    [c[i], c[j]] = [c[j], c[i]]; sel = -1; salva(); disegnaOrdine();
-  }
-  function tocca(i) { if (sel < 0) { sel = i; disegnaOrdine(); } else if (sel === i) { sel = -1; disegnaOrdine(); } else scambia(sel, i); }
-  async function via() {
-    const f = poi; poi = null; chiudiModale();
-    // dal vivo la squadra la legge il server: aspetto che l'ordine nuovo sia salvato
-    for (let k = 0; k < 20 && Archivio._inScrittura; k++) await attesa(100);
-    if (f) f();
-  }
-  function indietro() { const f = poi; poi = null; if (tornaIndietro) { tornaIndietro(); return; } scegliSquadra(f, titolo || undefined); }
-  return { apri, scambia, tocca, via, indietro, ridisegna: disegnaOrdine };
-})();
-function scegliSquadra(poi, titolo = "Con quale squadra combatti?") {
-  if (B && $("#azioni")) return;
-  apriModale(`<div class="scelta-squadra"><h3>${esc(titolo)}</h3>
-    ${htmlListaSquadre("data-scegli-squadra", S.attiva || 0)}
-    <div class="azioni"><button class="btn" data-azione="vai-squadre">Modifica le squadre</button></div></div>`);
-  scegliSquadra.poi = poi;
+  o.L = L; livelloAttuale = L;
+  // B = il riassunto della partita: lo leggono premi, missioni, maestria e classifiche. vincitore: -1 in corso, 0 tu, 1 l'altro
+  const voci = ids => ids.map(id => ({ id, c: PER_ID[id], liv: livello(id) || 1, usata: false }));
+  B = { turno: 0, vincitore: -1, pari: false, grosse: 0, distrutte: 0, zone: [0, 0, 0], potenza: [0, 0], lati: [{ nome: "Tu", squadra: voci(o.mio) }, { nome: L.nome, squadra: voci(o.ne) }] };
+  chiudiModale();
+  document.body.classList.add("in-battaglia"); $("#app").classList.add("in-battaglia");
+  Zone.parti(o);
 }
-async function avviaSfida(idLivello, carteForzate, nemiciForzati, giaScelta) {
-  const Lp = typeof idLivello === "object" ? idLivello : LIVELLI_SFIDA.find(l => l.id === idLivello);
-  // prima: scegli la squadra (non serve se guardi, se sei dal vivo, o se le carte sono già decise)
-  if (!giaScelta && !carteForzate && Lp && !Lp.spettatore && !Lp.vivo) { scegliSquadra(() => avviaSfida(idLivello, carteForzate, nemiciForzati, true)); return; }
-  livelloAttuale = Lp;
-  // nov 2026: mi segno da quale pagina parte la battaglia (il boss della settimana si avvia sia dalla Strada sia
-  // dalle Sfide): alla fine si torna lì, non sempre alle Sfide. La rivincita parte da dentro la battaglia e lo tiene.
-  if (Lp && !B) Lp.da = VISTE.includes(vista) ? vista : "sfida";
-  const n = Lp && Lp.modo ? 99 : carteForzate ? CARTE_SQUADRA : carteBattaglia();   // le modalità a corsa hanno squadre di misura variabile
-  const mia = livelloAttuale.spettatore ? livelloAttuale.spettatore.sqA.map(x => Object.assign({}, x))   // spettatore: le squadre dei due amici
-    : livelloAttuale.vivo ? livelloAttuale.vivo.mia.map(x => Object.assign({}, x))   // dal vivo: la squadra letta dal server
-    : Lp && Lp.squadraMia ? Lp.squadraMia.map(x => Object.assign({}, x))   // Lunga Notte e Scalata: la squadra della modalità, non della collezione
-    : Lp && Lp.arena ? carteForzate.slice(0, n).map(id => ({ id, liv: 20, lode: false, olo: false, ultra: false, asc: 0 }))   // Arena: tutti uguali al livello 20
-    : (carteForzate || squadraAttiva().carte).slice(0, n).map(id => voceMia(id, !carteForzate));
-  const L = livelloAttuale;
-  const tS = L.storia && STORIA[L.storia.k].tappe[L.storia.i], ex = (tS && tS.extra) || 0;   // storia: in fondo i nemici possono avere lode, olografica, Ultra
-  const nemici = nemiciForzati ? nemiciForzati.slice(0, n).map(id => { if (typeof id === "object") return id; const liv = L.liv[0] + Math.floor(Math.random() * (L.liv[1] - L.liv[0] + 1));
-    return { id, liv, lode: liv >= LIVELLO_MAX && !!tS && (tS.boss || ex >= 1), olo: ex >= 2, ultra: ex >= 3 }; }) : squadraCPU(L, n);
-  // contro il computer: battaglia con un seme, così gli amici possono guardarla in diretta (le scelte del computer restano a caso)
-  const seme = L.seme || Math.floor(Math.random() * 2 ** 31);   // le modalità a corsa salvano il seme per poter riprendere dopo un F5
-  if (!L.spettatore) avvisoFineConsigli();
-  B = L.spettatore ? Online.creaGuarda(mia, nemici) : L.vivo ? Online.creaBattaglia(mia, nemici) : new Battaglia(mia, nemici, "Tu", L.nome, mulberry32(seme));
-  if (!L.spettatore && !L.vivo) B.rngIA = Math.random;
-  const gMio = L.modo ? null : L.spettatore ? L.spettatore.gA : L.vivo ? L.vivo.graffitoMio : Graffiti.mio(), gNem = L.modo ? null : Graffiti.nemico(L);   // una volta sola: per i bot può essere a caso
-  B.impostaGraffiti(gMio, gNem);
-  const campoFisso = L.spettatore ? L.spettatore.campo : L.campo;   // storia: il campo della mappa (e chi guarda lo riceve)
-  if (campoFisso) { B.impostaCampo(campoFisso); B.campoBloccato = true; }   // storia: il campo della mappa resta tutta la partita
-  const bossG = L.spettatore ? L.spettatore.bossGiorno : L.bossGiorno;   // boss del giorno: corazza e punto debole
-  if (bossG) BossGiorno.prepara(B, bossG);
-  B.zaino = L.spettatore || L.arena || L.modo ? null : Zaino.perBattaglia();
-  const legB = L.spettatore ? L.spettatore.leggenda : L.storia && L.storia.leg ? { k: L.storia.k, i: L.storia.i } : null;
-  if (legB) Leggenda.prepara(B, legB.k, legB.i);
-  if (L.modo) {
-    L.modo.prepara(B);
-    // ripresa dopo un F5: rigioco le mosse già fatte (stesso seme = stessi risultati), così non si può ricaricare per riprovare
-    for (const e of L.rigioca || []) { if (B.vincitore >= 0) break; if (e.o === "turno") B.risolviTurno(e.a, e.b); else if (e.o === "sost") B.sostituisci(e.l, e.i); }
-  }
-  if (L.spettatore) Online.rigioca(B);   // porta la battaglia al punto in cui è adesso, prima di disegnare l'arena
-  if (L.bossGruppo) Boss.prepara(B);
-  if (!L.spettatore && !L.vivo && !L.provaAdmin && !S.admin && !L.modo)
-    Online.iniziaDiretta({ seme, sqA: mia, sqB: nemici, gA: gMio, gB: gNem, nomeA: (S.profilo.nome || "Giocatore").slice(0, 22), nomeB: `${L.nome} (computer)`,
-      bossPv: L.bossGruppo ? B.lati[1].squadra[0].pvMax : null, campo: campoFisso || null, bossGiorno: L.bossGiorno || null, leggenda: legB });
-  document.body.classList.add("in-battaglia");
-  $("#app").classList.add("in-battaglia");
-  const main = $("#vista");
-  main.innerHTML = `
-    <section class="arena" id="arena">
-      <div class="arena-testa">
-        <button class="btn piccolo" data-fx="scuoti" data-azione="abbandona">${L.spettatore ? "Esci" : "Abbandona"}</button>
-        <div class="neon-turno" id="neon-turno" aria-live="polite"><b id="neon-chi">Tocca a te</b><small id="turno"></small></div>
-        ${S.admin ? `<span class="admin-barra"><button class="btn piccolo oro" data-fx="carica" data-azione="admin-energia">⚡ Piena</button><button class="btn piccolo oro" data-fx="coriandoli" data-azione="admin-vinci">Vinci</button></span>` : `<span class="arena-vs">contro <b>${esc(livelloAttuale.nome)}</b></span>`}
-      </div>
-      <div class="hud hud-1" id="hud-1"></div>
-      <div class="lato-mio">
-        <div class="hud hud-0" id="hud-0"></div>
-        <div class="pannello" id="azioni"></div>
-      </div>
-    </section>`;
-  Reazioni.monta();
-  // il palco va per primo: sta sotto a tutto il resto
-  $("#arena").insertAdjacentHTML("afterbegin", `<div class="palco" id="palco"><div class="scena3d" id="scena3d"></div><div class="fx-livello" id="fx-livello"></div><ol class="registro" id="registro" aria-live="polite"></ol></div>`);
-  chiudiArena();
-  if (usa3D()) {
-    try {
-      arena = new Scena3D.Arena($("#scena3d"), { schermo: $("#fx-livello"), onTocco: (l, i) => toccoPanchina(i) });
-      if (Scena3D.impostazioni.effetti) arena.attivaNuovi(true);   // dic 2026: effetti nuovi (bagliore, particelle, fermo sul colpo)
-      // sul telefono i comandi coprono la parte bassa del campo: le carte si spostano nella parte libera
-      const lm = $(".lato-mio"), pc = $("#palco");
-      const copri = () => {
-        if (!arena || !lm || !pc) return;
-        const larghi = lm.offsetWidth > pc.clientWidth * .9;
-        $("#arena").style.setProperty("--basso", (larghi ? lm.offsetHeight : 0) + "px");
-        arena.impostaCopertura(larghi ? lm.offsetHeight / Math.max(1, pc.clientHeight) : 0);
-      };
-      if (window.ResizeObserver && lm) { const ro = new ResizeObserver(copri); ro.observe(lm); ro.observe(pc); arena._roCopertura = ro; }
-      copri();
-      await arena.sincronizza(B);
-    } catch (e) { console.error("3D non disponibile:", e); if (arena) arena.distruggi(); arena = null; }
-  }
-  $("#palco").classList.toggle("senza3d", !arena);
-  aggiornaBattaglia();
-  aggiungiRegistro({ testo: `Sfida contro ${livelloAttuale.nome}. Tocca una mossa per iniziare.`, avviso: true });
-  Graffiti.annunciaInBattaglia(B);
-}
-
-function toccoPanchina(i) {
-  if (!B || animazione || B.vincitore >= 0 || livelloAttuale.spettatore) return;
-  const x = B.lati[0].squadra[i];
-  if (!x || x.pv <= 0 || i === B.lati[0].attivo) return;
-  if (B.serveSostituzione(0)) sostituisciGiocatore(i);
-  else turnoGiocatore({ tipo: "cambio", i });
-}
-
-// ---------- Stime e consigli ----------
-function stimaMossa(i) {
-  const a = B.attivo(0), d = B.attivo(1), m = a.c.mosse[i];
-  const eff = multStile(a.c.stile, d.c.stile);
-  if (!m.pot) return { danno: 0, eff, ko: false, vuoto: false };
-  let danno = B.calcolaDanno(0, a, d, m, false).danno;
-  const primo = d.scudo ? Math.max(1, Math.round(danno * (1 - d.scudo / 100))) : danno;
-  danno = primo + danno * ((m.colpi || 1) - 1);
-  return { danno, eff, ko: !d.nebbia && danno >= d.pv, vuoto: d.nebbia };
-}
-
-// Indicazioni su chi batte chi ("▲ batte il nemico", "efficace"): solo all'inizio, si spengono da sole
-// quando hai battuto il boss del capitolo 1 della storia (poi resta la legenda dei tipi).
-const consigliAttivi = () => !(S && S.storia && STORIA[0] && stelleTappa(0, STORIA[0].tappe.length - 1) > 0);
-// Mossa consigliata: si accende o si spegne dal profilo e vale solo contro il computer (mai dal vivo né quando guardi)
-const mossaConsigliataAttiva = () => imp().consigli !== false && !(livelloAttuale && (livelloAttuale.vivo || livelloAttuale.spettatore));
-function avvisoFineConsigli() {
-  if (consigliAttivi() || S.consigliFiniti || S.admin) return;
-  S.consigliFiniti = true; salva();
-  setTimeout(() => mostraAvviso("Hai finito il capitolo 1: da ora in battaglia non ti dico più chi batte chi. Guarda la legenda dei tipi!"), 1200);
-}
-// Promemoria sempre visibile in battaglia: chi batte chi (e cosa vuol dire)
-function htmlLegendaTipi() {
-  const t = k => `<span class="lt-tipo s-${k}">${STILI[k].icona} ${STILI[k].nome}</span>`;
-  return `<div class="legenda-tipi" aria-label="Chi batte chi" title="La freccia vuol dire «batte»: chi è in vantaggio fa +30% di danni, chi è in svantaggio −20% e niente critici.">${t("FOR")}<i>batte</i>${t("DIF")}<i>batte</i>${t("VEL")}<i>batte</i>${t("FOR")}
-    <small>La freccia vuol dire «batte»: chi è in vantaggio fa +30% di danni, chi è in svantaggio −20% e niente critici.</small></div>`;
-}
-function consiglio() {
-  const L = B.lati[0], a = B.attivo(0), d = B.attivo(1), tipi = consigliAttivi();
-  const usabili = a.c.mosse.map((m, i) => i).filter(i => B.puoUsare(0, i));
-  const nome = i => a.c.mosse[i].nome;
-  const ko = usabili.find(i => stimaMossa(i).ko);
-  if (ko !== undefined) return { mossa: ko, testo: `Puoi mandare KO ${d.c.nome} con <b>${esc(nome(ko))}</b>!` };
-  if (tipi && multStile(d.c.stile, a.c.stile) > 1 && a.pv / a.pvMax < 0.55) {
-    const r = L.squadra.findIndex((x, k) => k !== L.attivo && x.pv > 0 && multStile(x.c.stile, d.c.stile) > 1);
-    if (r >= 0) return { cambio: r, testo: `${esc(d.c.nome)} ti batte: cambia con <b>${esc(L.squadra[r].c.nome)}</b> <span class="tipo-nota su">▲ ${L.squadra[r].c.stile}</span>` };
-  }
-  if (d.nebbia) return { carica: true, testo: `${esc(d.c.nome)} è invisibile: il prossimo attacco va a vuoto. Meglio <b>Carica</b> o una mossa di supporto.` };
-  let meglio = usabili[0], punti = -1;
-  for (const i of usabili) { const p = B._valuta(0, a, d, a.c.mosse[i]); if (p > punti) { punti = p; meglio = i; } }
-  const fin = a.c.mosse.findIndex(m => m.costo >= 5);
-  if (fin >= 0 && L.energia < 5 && L.energia + 2 + BONUS_CARICA_UI >= 5 && a.c.mosse[meglio].costo === 0 && a.pv / a.pvMax > 0.35) {
-    return { carica: true, testo: `Usa <b>Carica</b>: al prossimo turno avrai ${Math.min(ENERGIA_MAX, L.energia + 2 + BONUS_CARICA_UI)} energia per <b>${esc(nome(fin))}</b>.` };
-  }
-  const s = stimaMossa(meglio), e = s.eff;
-  const nota = !tipi ? "" : e > 1 ? ` <span class="tipo-nota su" title="Il tuo stile batte il suo: +30% di danni">▲ ×1,3</span>` : e < 1 ? ` <span class="tipo-nota giu" title="Il suo stile batte il tuo: −20% di danni">▼ ×0,8</span>` : "";
-  return { mossa: meglio, testo: `<b>${esc(nome(meglio))}</b>${s.danno ? ` fa circa ${s.danno} danni` : " è la mossa più utile adesso"}.${nota}` };
-}
-const BONUS_CARICA_UI = 2;
-
-// ---------- Disegno ----------
-function htmlHud(l) {
-  const L = B.lati[l], a = B.attivo(l);
-  const pct = Math.max(0, a.pv / a.pvMax * 100);
-  const stato = [];
-  if (a.stati.brucia) stato.push(`<span class="tag brucia">Brucia ${a.stati.brucia.turni}</span>`);
-  if (a.stordito) stato.push(`<span class="tag">Stordito</span>`);
-  else if (a.immuneFino >= B.turno) stato.push(`<span class="tag su" title="Si è appena ripreso: per questo turno non si può stordire">🛡 Resiste</span>`);
-  if (a.scudo) stato.push(`<span class="tag">Scudo ${a.scudo}%</span>`);
-  if (a.nebbia) stato.push(`<span class="tag">Invisibile</span>`);
-  if (a.buff.att) stato.push(`<span class="tag su">Att +${a.buff.att.val}%</span>`);
-  if (a.carica_el && a.sin && a.sin.accumulo) stato.push(`<span class="tag su" title="Carica elementale: cresce a ogni fine turno in campo, si perde uscendo">❖ +${String(Math.round(a.carica_el * a.sin.accumulo * 10) / 10).replace(".", ",")}%</span>`);
-  if (a.buff.debole) stato.push(`<span class="tag giu">Att −${a.buff.debole.val}%</span>`);
-  const vivi = L.squadra.filter(x => x.pv > 0).length;
-  return `
-    ${arena ? "" : `<div class="hud-carta">${htmlCarta(a.c, { liv: a.liv, lode: a.lode, mini: true })}</div>`}
-    <div class="hud-info">
-      <div class="lato-nome"><span class="hud-chi">${livelloAttuale && livelloAttuale.spettatore ? esc(String(L.nome).slice(0, 14)) : l ? "Nemico" : "Tu"}</span><b>${esc(a.c.nome)}</b>${a.stelle ? `<span class="hud-stelle" title="Maestria: ${a.stelle} stelle su 5">${"★".repeat(a.stelle)}</span>` : ""}<span class="stile s-${a.c.stile}">${a.c.stile}</span><small>${a.lode ? "30 e lode" : `Lv ${a.liv}`} · ${esc(RUOLI[a.c.ruolo].nome)}</small>
-        <span class="hud-squadra" title="Personaggi ancora in piedi">${L.squadra.map((x, i) => `<i class="${x.pv <= 0 ? "ko" : ""} ${i === L.attivo ? "attiva" : ""}"></i>`).join("")}<small>${vivi}/${L.squadra.length}</small></span>
-        ${l ? `<span class="hud-energia" title="Energia del nemico">⚡ ${L.energia}</span>` : ""}${Sinergie.htmlBattaglia(L)}</div>
-      <div class="pv"><div class="pv-barra ${pct < 25 ? "basso" : pct < 55 ? "medio" : ""}"><i style="width:${pct}%"></i></div><span class="pv-num">${a.pv}/${a.pvMax}</span></div>
-      ${htmlStatBattaglia(a)}
-      ${stato.length ? `<div class="hud-riga">${stato.join("")}</div>` : ""}
-    </div>`;
-}
-
-// Attacco (con livello e potenziamenti), difesa e velocità di un personaggio in battaglia
-function statBattaglia(x) {
-  const el = x.carica_el && x.sin && x.sin.accumulo ? x.carica_el * x.sin.accumulo : 0;
-  const su = (x.buff.att ? x.buff.att.val : 0) + el, giu = x.buff.debole ? x.buff.debole.val : 0;
-  return { att: Math.round(x.att * (x.f || 1) * (1 + su / 100) * (1 - giu / 100) * 10) / 10, dif: Math.round(x.dif * 10) / 10, vel: x.vel, mod: su - giu };
-}
-function htmlStatBattaglia(x, corto) {
-  const s = statBattaglia(x);
-  return `<span class="stat-bat${corto ? " corto" : ""}">
-    <span class="sb att ${s.mod > 0 ? "su" : s.mod < 0 ? "giu" : ""}" title="Attacco"><i></i>${corto ? "" : "<small>ATT</small>"}<b>${s.att}</b></span>
-    <span class="sb dif" title="Difesa"><i></i>${corto ? "" : "<small>DIF</small>"}<b>${s.dif}</b></span>
-    <span class="sb vel" title="Velocità"><i></i>${corto ? "" : "<small>VEL</small>"}<b>${s.vel}</b></span>
-  </span>`;
-}
-
-function htmlCristalli(energia, prossimo) {
-  return Array.from({ length: ENERGIA_MAX }, (_, i) => `<i class="${i < energia ? "piena" : i < Math.min(ENERGIA_MAX, energia + prossimo) ? "arriva" : ""}" data-n="${i}"></i>`).join("");
-}
-
-function htmlPanchina(perSostituire) {
-  const L = B.lati[0], d = B.attivo(1);
-  return L.squadra.map((x, i) => {
-    if (i === L.attivo && !perSostituire) return "";
-    if (i === L.attivo) return "";
-    const ko = x.pv <= 0, e = consigliAttivi() ? multStile(x.c.stile, d.c.stile) : 1, pct = Math.max(0, x.pv / x.pvMax * 100);
-    return `<button class="riserva-btn ${ko ? "ko" : ""} ${e > 1 ? "vantaggio" : e < 1 ? "svantaggio" : ""}" data-fx="salto" ${ko ? "disabled" : `data-${perSostituire ? "sostituisci" : "cambia"}="${i}"`} ${animazione ? "disabled" : ""}>
-      <img src="${imgCarta(x.c.id)}" alt="">
-      <span class="riserva-testo"><b>${esc(x.c.nome)}${x.stelle ? `<i class="hud-stelle">${"★".repeat(x.stelle)}</i>` : ""}</b><span class="stile s-${x.c.stile}">${x.c.stile}${!ko && e > 1 ? `<i class="tipo-bollino su" title="Batte il nemico in campo">▲</i>` : !ko && e < 1 ? `<i class="tipo-bollino giu" title="In svantaggio contro il nemico in campo">▼</i>` : ""}</span>${ko ? "<small>KO</small>" : ""}${ko ? "" : htmlStatBattaglia(x, true)}</span>
-      <span class="mini-pv"><i style="width:${pct}%"></i></span>
-    </button>`;
-  }).join("");
-}
-
-function htmlAzioni() {
-  const finita = B.vincitore >= 0 && !animazione;   // il risultato si vede solo dopo l'ultima animazione
-  if (finita && livelloAttuale.storia) return htmlFineStoria();
-  if (finita && livelloAttuale.modo) return livelloAttuale.modo.htmlFine();
-  if (finita && livelloAttuale.amico) return Amici.htmlFine();
-  if (finita && livelloAttuale.bossGruppo) return Boss.htmlFine();
-  if (finita && livelloAttuale.vivo) return Online.htmlFine();
-  if (livelloAttuale.spettatore) return finita ? Online.htmlFineGuarda() : Online.htmlGuarda();
-  const vivo = livelloAttuale.vivo ? Online.htmlBanner() : "";
-  const diretta = !livelloAttuale.vivo && Online.inDiretta ? Online.htmlDiretta() : "";
-  if (vivo && !animazione && B.vincitore < 0 && (Online.inAttesa() || (B.serveSostituzione(1) && !B.serveSostituzione(0)))) {
-    return `${vivo}${htmlCampo()}${Graffiti.htmlBattaglia(B)}<div class="vivo-attesa"><span class="vivo-puntini"><i></i><i></i><i></i></span>
-      <p>${Online.inAttesa() ? `Hai scelto <b>${esc(Online.scelta())}</b>.` : ""} ${esc(livelloAttuale.nome)} sta scegliendo…</p></div>`;
-  }
-  if (finita) {
-    const vinto = B.vincitore === 0;
-    return `<div class="fine ${vinto ? "vinto" : "perso"}">
-      <b>${vinto ? "Vittoria!" : "Sconfitta"}</b>
-      <span>${(() => { const pr = premiSfida(livelloAttuale); return livelloAttuale.arena ? (vinto ? `+${pr.xp} XP · le monete arrivano tutte insieme alla fine dell'Arena` : `+${piuMonete(10)} monete · +${XP_SCONFITTA} XP`) : vinto ? `+${pr.monete} monete · +${pr.xp} XP` : `+${piuMonete(10)} monete · +${XP_SCONFITTA} XP`; })()}</span>
-      ${(vinto || livelloAttuale.arena) && livelloAttuale.extraFine ? `<span class="punti-amico">${livelloAttuale.extraFine}</span>` : ""}
-      ${htmlEspCarte()}
-      <div class="azioni centro">${livelloAttuale.arena && (!Arena.stato() || Arena.stato().finita) ? "" : `<button class="btn primario" data-fx="onda" data-azione="rivincita">${livelloAttuale.arena ? "Prossima partita" : "Rivincita"}</button>`}<button class="btn" data-fx="salto" data-azione="esci-battaglia">${livelloAttuale.arena && Arena.stato() && Arena.stato().finita ? "Riscuoti il premio" : livelloAttuale.bossGiorno ? "Torna al boss del giorno" : livelloAttuale.da === "strada" ? "Torna in strada" : "Torna alle sfide"}</button></div>
-    </div>`;
-  }
-  if (!animazione && B.serveSostituzione(0)) {
-    return `${vivo}${diretta}<p class="consiglio forte"><b>${esc(B.attivo(0).c.nome)} è KO.</b> Scegli chi mandare in campo (puoi anche toccare la carta nell'arena).</p>
-    <div class="panchina grande">${htmlPanchina(true)}</div>`;
-  }
-  const L = B.lati[0], a = B.attivo(0);
-  const prossimo = 2 + (a.c.ruolo === "stratega" ? 1 : 0);
-  const aiuti = consigliAttivi(), consOn = mossaConsigliataAttiva();
-  const cons = animazione || !consOn ? null : consiglio();
-  const primo = B.chiPrimo(), d = B.attivo(1);
-  const perche = a.vel === d.vel ? `velocità pari, ${a.vel}: si tiene l'ordine così nessuno attacca due volte di fila` : `velocità ${Math.max(a.vel, d.vel)} contro ${Math.min(a.vel, d.vel)}`;
-  const ordine = primo === 0 ? `<b>Attacchi per primo</b> (${perche})`
-    : primo === 1 ? `<b>${esc(d.c.nome)} attacca per primo</b> (${perche})`
-    : `Velocità pari (${a.vel}): il primo attacco si decide a sorte, poi si va a turno`;
-  return `${vivo}${diretta}${htmlCampo()}${Graffiti.htmlBattaglia(B)}
-  <p class="ordine-turno ${primo === 0 ? "mio" : primo === 1 ? "suo" : ""}">💨 ${ordine}</p>
-  ${htmlLegendaTipi()}
-  <div class="mana-riga">
-    <span class="mana-etichetta">Energia</span>
-    <div class="cristalli" id="cristalli">${htmlCristalli(L.energia, prossimo)}</div>
-    <b class="mana-num">${L.energia}<small>/${ENERGIA_MAX}</small></b>
-    <span class="mana-prossimo" title="Energia che arriva a fine turno">+${prossimo}/turno</span>
-  </div>
-  ${animazione ? `<p class="consiglio"><span class="attendi">Turno in corso…</span></p>` : cons ? `<p class="consiglio"><b class="consiglio-tit">Consiglio</b> ${cons.testo}</p>` : ""}
-  ${Zaino.htmlBattaglia()}
-  <div class="mosse">
-    ${a.c.mosse.map((mo, i) => {
-      const puo = B.puoUsare(0, i), s = stimaMossa(i), manca = mo.costo - L.energia;
-      const tag = !puo ? `<span class="mossa-tag manca">Mancano ${manca} ⚡</span>` : consOn && s.ko ? `<span class="mossa-tag ko">KO!</span>` : cons && cons.mossa === i ? `<span class="mossa-tag cons">Consigliata</span>` : "";
-      const stima = mo.pot ? (s.vuoto ? "Andrà a vuoto" : `≈ ${s.danno} danni${!aiuti ? "" : s.eff > 1 ? ' <i class="tipo-bollino su" title="Efficace: il tuo stile batte il suo">▲</i>' : s.eff < 1 ? ' <i class="tipo-bollino giu" title="Poco efficace: il suo stile batte il tuo">▼</i>' : ""}`) : esc(descrMossa(mo));
-      return `<button class="mossa${mo.costo >= 5 ? " finale" : ""}${cons && cons.mossa === i ? " consigliata" : ""}" data-fx="scintille" data-stile="${a.c.stile}" data-mossa="${i}" data-costo="${mo.costo}" ${puo && !animazione ? "" : "disabled"}>
-        <span class="mossa-costo">${mo.costo ? "⚡".repeat(mo.costo) : "Gratis"}</span>
-        <b>${esc(mo.nome)}</b>
-        <small>${stima}</small>
-        ${mo.pot ? etichetteMossa(mo) : ""}
-        ${tag}
-      </button>`;
-    }).join("")}
-    <button class="mossa secondaria${cons && cons.carica ? " consigliata" : ""}" data-fx="carica" data-azione="carica" data-costo="-2" ${animazione ? "disabled" : ""}>
-      <span class="mossa-costo carica">+⚡⚡</span><b>Carica</b><small>+2 energia subito e −30% danni subiti</small>
-      ${cons && cons.carica ? `<span class="mossa-tag cons">Consigliata</span>` : ""}
-    </button>
-  </div>
-  <div class="panchina${cons && cons.cambio !== undefined ? " suggerita" : ""}">${htmlPanchina(false)}</div>`;
-}
-
-// Neon in alto: a chi tocca adesso (tu = azzurro, nemico = rosso)
-function segnaTurno(lato, testo, sotto) {
-  const n = $("#neon-turno");
-  if (!n) return;
-  const cls = lato === 0 ? "tu" : lato === 1 ? "nemico" : "fine";
-  if (!n.classList.contains(cls) || $("#neon-chi").textContent !== testo) { n.className = "neon-turno " + cls; void n.offsetWidth; n.classList.add("cambia"); }
-  $("#neon-chi").textContent = testo;
-  $("#turno").textContent = sotto || testoTurno();
-  if (arena) arena.turnoDi = lato === 0 || lato === 1 ? lato : null;
-}
-// "Turno 23 · 🚨 sirene tra 7": dal turno 20 si vede quanto manca alle sirene
-function testoTurno() {
-  if (!B) return "";
-  const mancano = TURNO_SIRENE - B.turno;
-  return `Turno ${B.turno}${mancano > 0 && mancano <= 10 ? ` · 🚨 sirene tra ${mancano}` : mancano <= 0 ? " · 🚨 sirene" : ""}`;
-}
-function segnaTurnoAttesa() {
+// la chiama il tavolo quando la partita è decisa: r = { v, come, turno, posta, zone: [1, 0, -1], potenza: [mia, sua], giocate: [id], grosse, distrutte }
+function finePartita(r) {
   if (!B) return;
-  if (livelloAttuale && livelloAttuale.spettatore) return segnaTurno(null, B.vincitore >= 0 ? `Vince ${B.lati[B.vincitore].nome}` : "👀 Dal vivo", testoTurno());
-  if (B.vincitore >= 0) return segnaTurno(null, B.vincitore === 0 ? "Vittoria!" : "Sconfitta", testoTurno());
-  if (livelloAttuale && livelloAttuale.vivo && (Online.inAttesa() || (B.serveSostituzione(1) && !B.serveSostituzione(0))))
-    return segnaTurno(1, `Tocca a ${livelloAttuale.nome}`, `${testoTurno()} · sta scegliendo`);
-  segnaTurno(0, "Tocca a te", B.serveSostituzione(0) ? "Scegli chi mandare in campo" : `${testoTurno()} · scegli una mossa`);
+  Object.assign(B, { turno: r.turno, vincitore: r.v === 0 ? 0 : 1, pari: r.v < 0, zone: r.zone, potenza: r.potenza, grosse: r.grosse, distrutte: r.distrutte });
+  for (const x of B.lati[0].squadra) { x.usata = r.giocate.includes(x.id); x.st = r.carte[x.id] || { p: 0, z: 0 }; }
+  if (r.come === "ritiro") livelloAttuale.resa = true;
+  if (r.posta) livelloAttuale.puntiZona = r.v === 0 ? r.posta : r.v > 0 ? -r.posta : 0;
+  Missioni.evento("zone", { n: r.zone.filter(x => x > 0).length });
+  chiudiSfida();
 }
-
-// Il campo di battaglia: riquadro nel pannello e colore dell'arena
-function htmlCampo() {
-  const c = B && CAMPI[B.campo]; if (!c) return "";
-  return `<p class="campo-banner" style="--c:${c.colore}" title="${c.desc}" role="button" data-azione="campo-info"><span class="campo-ico">${c.icona}</span><span><b>Campo: ${c.nome}</b><small>${c.desc}</small></span></p>`;
-}
-function aggiornaBattaglia() {
-  if (!B || !$("#arena")) return;
-  // il campo: in 3D lo disegna la scena (pioggia, stelle, fari, lava, colonne), senza 3D un velo colorato
-  if (arena && arena.impostaCampo) { arena.impostaCampo(B.campo); delete $("#arena").dataset.campo; }
-  else { const ar = $("#arena"), u = Ambienti.url(`${B.campo}-${innerWidth < innerHeight ? "alto" : "largo"}`); ar.dataset.campo = B.campo || ""; if (u) ar.style.background = `center / cover url(${u})`; }
-  if (!animazione) segnaTurnoAttesa();
-  $("#hud-1").innerHTML = htmlHud(1);
-  $("#hud-0").innerHTML = htmlHud(0);
-  $("#azioni").innerHTML = htmlAzioni();
-}
-function aggiungiRegistro(e) {
-  const reg = $("#registro");
-  if (!reg || e.separatore) return;
-  const li = document.createElement("li");
-  li.textContent = e.testo;
-  if (e.avviso || e.fine) li.className = "forte";
-  else if (e.lato === 1) li.className = "nemico";
-  reg.appendChild(li);
-  while (reg.children.length > 4) reg.firstChild.remove();
-}
-
-// Anteprima: passando su una mossa si illuminano i cristalli che consuma
-function anteprimaCosto(costo) {
-  const c = $("#cristalli");
-  if (!c || !B) return;
-  const en = B.lati[0].energia;
-  $$("i", c).forEach((el, i) => {
-    el.classList.toggle("spesa", costo > 0 && i >= en - costo && i < en);
-    el.classList.toggle("guadagno", costo < 0 && i >= en && i < Math.min(ENERGIA_MAX, en - costo));
-  });
-}
-document.addEventListener("pointerover", e => { const m = e.target.closest && e.target.closest(".mossa"); anteprimaCosto(m && !m.disabled ? +m.dataset.costo : 0); });
-document.addEventListener("focusin", e => { const m = e.target.closest && e.target.closest(".mossa"); if (m) anteprimaCosto(+m.dataset.costo); });
-
-function applicaFoto(f) {
-  B.lati.forEach((L, l) => { L.squadra.forEach((x, i) => { x.pv = f.pv[l][i]; }); L.energia = f.en[l]; L.attivo = f.att[l]; });
+// il risultato con i premi: sotto il punteggio delle tre zone. Si richiama quando arriva una risposta dal server
+function aggiornaBattaglia() { if (B && B.vincitore >= 0) Zone.mostraFine(htmlFinePartita()); }
+const titoloFine = () => B.vincitore === 0 ? "Vittoria!" : B.pari ? "Pareggio" : "Sconfitta";
+function htmlFinePartita() {
+  const L = livelloAttuale;
+  if (L.storia) return htmlFineStoria();
+  if (L.modo) return L.modo.htmlFine();
+  if (L.amico) return Amici.htmlFine();
+  if (L.bossGruppo) return Boss.htmlFine();
+  if (L.vivo) return Online.htmlFine();
+  const vinto = B.vincitore === 0, pr = premiSfida(L), finita = L.arena && Arena.stato() && Arena.stato().finita;
+  return `<div class="fine ${vinto ? "vinto" : "perso"}">
+    <b>${titoloFine()}</b>
+    <span>${L.arena ? (vinto ? `+${pr.xp} XP · le monete arrivano tutte insieme alla fine dell'Arena` : `+${piuMonete(10)} monete · +${XP_SCONFITTA} XP`) : vinto ? `+${pr.monete} monete · +${pr.xp} XP` : `+${piuMonete(10)} monete · +${XP_SCONFITTA} XP`}${L.puntiZona ? ` · ${L.puntiZona > 0 ? "+" : "−"}${Math.abs(L.puntiZona)} ${Math.abs(L.puntiZona) === 1 ? "punto" : "punti"} zona` : ""}</span>
+    ${(vinto || L.arena) && L.extraFine ? `<span class="punti-amico">${L.extraFine}</span>` : ""}
+    ${htmlEspCarte()}
+    <div class="azioni centro">${finita || (L.arena && !Arena.stato()) ? "" : `<button class="btn primario" data-fx="onda" data-azione="rivincita">${L.arena ? "Prossima partita" : "Rivincita"}</button>`}<button class="btn" data-fx="salto" data-azione="esci-battaglia">${finita ? "Riscuoti il premio" : L.bossGiorno ? "Torna al boss del giorno" : L.da === "strada" ? "Torna alla home" : "Torna indietro"}</button></div>
+  </div>`;
 }
 
 // ---------- Suoni e musica ----------
 // il browser accende l'audio solo dopo un gesto: al primo tocco (o tasto) si sblocca tutto
 ["pointerdown", "keydown", "touchend"].forEach(t => document.addEventListener(t, () => Suoni.sblocca(), { capture: true, passive: true }));
-// un "tic" per i bottoni (più squillante per quelli importanti); le mosse in battaglia hanno già il loro suono
-// ---------- Trascinare le carte (dito o mouse) ----------
-// Col mouse basta trascinare; col dito si tiene premuto un attimo (così lo scorrimento della pagina resta normale).
-// [data-trascina]="tipo:valore" si prende, [data-rilascia]="tipo:valore" lo riceve; Trascina.lascia decide cosa fare.
-const Trascina = (() => {
-  let p = null, bloccaFino = 0;
-  const SOGLIA = 8, TIENI = 230;
-  function pulisci() {
-    if (!p) return;
-    clearTimeout(p.timer);
-    if (p.fantasma) p.fantasma.remove();
-    cancelAnimationFrame(p.giro);
-    if (p.el) p.el.classList.remove("trascinata");
-    if (p.sopra) p.sopra.classList.remove("sopra");
-    document.body.classList.remove("trascinando");
-    p = null;
-  }
-  function avvia(x, y) {
-    const r = p.el.getBoundingClientRect(), f = p.el.cloneNode(true);
-    f.className += " trascina-fantasma"; f.removeAttribute("data-trascina"); f.removeAttribute("id");
-    Object.assign(f.style, { width: r.width + "px", height: r.height + "px", left: "0", top: "0" });
-    p.dx = x - r.left; p.dy = y - r.top;
-    document.body.appendChild(f); p.fantasma = f; p.attivo = true;
-    p.el.classList.add("trascinata"); document.body.classList.add("trascinando");
-    sposta(x, y);
-    // vicino al bordo alto o basso dello schermo la pagina scorre da sola (sul telefono la squadra e la lista non stanno insieme)
-    const ciclo = () => {
-      if (!p || !p.attivo) return;
-      const m = 90, h = innerHeight; let v = 0;
-      if (p.ly < m) v = -Math.ceil((m - p.ly) / 5); else if (p.ly > h - m) v = Math.ceil((p.ly - (h - m)) / 5);
-      if (v) { const prima = scrollY; scrollBy(0, v); if (scrollY !== prima) segnaSotto(p.lx, p.ly); }
-      p.giro = requestAnimationFrame(ciclo);
-    };
-    p.giro = requestAnimationFrame(ciclo);
-  }
-  function sposta(x, y) {
-    p.lx = x; p.ly = y;
-    p.fantasma.style.transform = `translate(${x - p.dx}px, ${y - p.dy}px) rotate(-4deg) scale(1.08)`;
-    segnaSotto(x, y);
-  }
-  function segnaSotto(x, y) {
-    const sotto = document.elementFromPoint(x, y), t = sotto && sotto.closest("[data-rilascia]");
-    if (t !== p.sopra) { if (p.sopra) p.sopra.classList.remove("sopra"); p.sopra = t; if (t) t.classList.add("sopra"); }
-  }
-  document.addEventListener("pointerdown", e => {
-    const el = e.target.closest && e.target.closest("[data-trascina]");
-    if (!el || e.button > 0 || p) return;
-    p = { el, val: el.dataset.trascina, x0: e.clientX, y0: e.clientY, id: e.pointerId, tocco: e.pointerType !== "mouse", attivo: false };
-    if (p.tocco) p.timer = setTimeout(() => { if (p && !p.attivo) { avvia(p.x0, p.y0); try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } }, TIENI);
-  });
-  document.addEventListener("pointermove", e => {
-    if (!p || e.pointerId !== p.id) return;
-    if (!p.attivo) {
-      const d = Math.hypot(e.clientX - p.x0, e.clientY - p.y0);
-      if (p.tocco) { if (d > SOGLIA) pulisci(); return; }   // il dito si è mosso subito: sta scorrendo la pagina
-      if (d < SOGLIA) return;
-      avvia(e.clientX, e.clientY);
-    }
-    e.preventDefault(); sposta(e.clientX, e.clientY);
-  });
-  const fine = e => {
-    if (!p || (e.pointerId !== undefined && e.pointerId !== p.id)) return;
-    if (p.attivo) {
-      bloccaFino = Date.now() + 400;   // il "click" che segue il rilascio non deve aprire niente
-      const da = p.val, a = p.sopra && p.sopra.dataset.rilascia;
-      pulisci();
-      if (a && e.type === "pointerup") lascia(da, a);
-    } else pulisci();
-  };
-  document.addEventListener("pointerup", fine);
-  document.addEventListener("pointercancel", fine);
-  // mentre trascini col dito la pagina non deve scorrere
-  document.addEventListener("touchmove", e => { if (p && p.attivo) e.preventDefault(); }, { passive: false });
-  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-trascina]")) e.preventDefault(); });
-  function lascia(da, a) {
-    const [td, vd] = da.split(/:(.*)/), [ta, va] = a.split(/:(.*)/);
-    if (ta === "sq") SquadraTrascina(td, vd, +va);
-    else if (ta === "ord" && td === "ord") Ordine.scambia(+vd, +va);
-  }
-  return { appena: () => Date.now() < bloccaFino };
-})();
-// Squadre: trascini una carta della squadra su un altro posto (si scambiano) o una carta della collezione su un posto
-function SquadraTrascina(tipo, valore, j) {
-  const sq = squadraAttiva();
-  if (tipo === "sq") {
-    const i = +valore; if (i === j || !sq.carte[i]) return;
-    if (j >= sq.carte.length) { const [c] = sq.carte.splice(i, 1); sq.carte.push(c); }
-    else [sq.carte[i], sq.carte[j]] = [sq.carte[j], sq.carte[i]];
-  } else if (tipo === "lista") {
-    const id = valore; if (!PER_ID[id] || !S.carte[id]) return;
-    const i = sq.carte.indexOf(id);
-    if (i >= 0) { if (j >= sq.carte.length || i === j) return; [sq.carte[i], sq.carte[j]] = [sq.carte[j], sq.carte[i]]; }
-    else if (dueJolly(sq, id, j < sq.carte.length ? sq.carte[j] : null)) return;
-    else if (j < sq.carte.length) { mostraAvviso(`${PER_ID[sq.carte[j]].nome} esce, entra ${PER_ID[id].nome}.`); sq.carte[j] = id; }
-    else if (sq.carte.length < CARTE_SQUADRA) sq.carte.push(id);
-    else return;
-  } else return;
-  selSq = null; salva(); ridisegnaSquadra();
-}
 
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("button, a.btn, [role=button]");
@@ -4429,89 +3430,22 @@ setInterval(() => {
   if (B || (ap && !ap.hidden)) { if (Musica.attiva) Musica.ferma(); }
   else if (!Musica.attiva) Musica.avvia();
 }, 700);
-// Il suono di ogni momento della battaglia (mossa, colpo, cura, KO…)
-function suonoEvento(e) {
-  try {
-    if (e.anim === "attacco") Suoni.mossa(e);
-    else if (e.colpo !== undefined) Suoni.colpo(e);
-    else if (e.cura !== undefined) Suoni.cura();
-    else if (e.anim === "schiva") Suoni.schiva();
-    else if (e.entra !== undefined) Suoni.entra();
-    else if (e.ko !== undefined) Suoni.ko();
-    else if (e.su !== undefined) Suoni.effetto(e.anim);
-  } catch (err) { /* i suoni non devono mai bloccare la battaglia */ }
-}
-// Riproduce gli eventi del turno uno alla volta, con le animazioni 3D
-async function riproduci(eventi) {
-  animazione = true;
-  const finale = { pv: B.lati.map(L => L.squadra.map(x => x.pv)), en: B.lati.map(L => L.energia), att: B.lati.map(L => L.attivo) };
-  aggiornaBattaglia();
-  for (const e of eventi) {
-    if (e.foto && e.anim !== "attacco") applicaFoto(e.foto);
-    aggiungiRegistro(e);
-    if (e.lato === 0 || e.lato === 1) {
-      const chi = e.foto && e.foto.att ? B.lati[e.lato].squadra[e.foto.att[e.lato]] : B.attivo(e.lato);
-      if (e.anim === "attacco") segnaTurno(e.lato, chi.c.nome, e.lato ? `Attacco nemico · ${e.nome}` : `Il tuo attacco · ${e.nome}`);
-      else if (e.anim === "energia") segnaTurno(e.lato, chi.c.nome, "Carica energia");
-    }
-    suonoEvento(e);
-    if (arena) {
-      try {
-        if (e.anim === "attacco") { await arena.attacco(e.lato, e); applicaFoto(e.foto); }
-        else if (e.colpo !== undefined) { aggiornaBattaglia(); await arena.colpito(e.colpo, e); }
-        else if (e.cura !== undefined) { aggiornaBattaglia(); await arena.cura(e.cura, e.quanto); }
-        else if (e.anim === "schiva") await arena.schiva(e.bersaglio);
-        else if (e.entra !== undefined) { aggiornaBattaglia(); await arena.entra(e.entra, e.foto.att[e.entra]); }
-        else if (e.ko !== undefined) { aggiornaBattaglia(); await arena.ko(e.ko); }
-        else if (e.su !== undefined) { aggiornaBattaglia(); await arena.effetto(e.su, e.anim, B); }
-        else await attesa((e.separatore ? 150 : 300) / (VELOCITA[imp().velocita] || 1));
-      } catch (err) { await attesa(200); }
-    } else {
-      if (e.colpo !== undefined) { const el = $(`#hud-${e.colpo} .hud-carta`); if (el) FX.riavvia(el, "colpito"); }
-      await attesa((ridotto ? 100 : e.separatore ? 200 : 450) / (VELOCITA[imp().velocita] || 1));
-    }
-    aggiornaBattaglia();
-  }
-  applicaFoto(finale);
-  if (arena) await arena.sincronizza(B);
-  if (B.vincitore >= 0) { Suoni.fine(B.vincitore === 0); await attesa(ridotto ? 100 : 700); }   // un attimo di pausa prima del risultato
-  animazione = false;
-  aggiornaBattaglia();
-}
 
-// Lunga Notte e Scalata: ogni mossa si salva subito (prima delle animazioni), per riprendere dopo un F5
-function passoModo(e) { if (livelloAttuale && livelloAttuale.modo && livelloAttuale.modo.passo) livelloAttuale.modo.passo(e); }
-async function turnoGiocatore(az) {
-  if (animazione || !B || B.vincitore >= 0 || livelloAttuale.spettatore) return;
-  if (livelloAttuale.vivo) return Online.scegli(az);
-  const azC = B.scegliAzione(1, livelloAttuale.abilita);
-  let ev = B.risolviTurno(az, azC);
-  Online.loggaDiretta({ o: "turno", a: az, b: azC }); passoModo({ o: "turno", a: az, b: azC });
-  if (B.serveSostituzione(1)) { const i = B.scegliSostituto(1); ev = ev.concat(B.sostituisci(1, i)); Online.loggaDiretta({ o: "sost", l: 1, i }); passoModo({ o: "sost", l: 1, i }); }
-  await riproduci(ev);
-  if (B.vincitore >= 0) chiudiSfida();
-}
-async function sostituisciGiocatore(i) {
-  if (animazione || (livelloAttuale && livelloAttuale.spettatore)) return;
-  if (livelloAttuale && livelloAttuale.vivo) return Online.sostituisci(i);
-  const ev = B.sostituisci(0, i); Online.loggaDiretta({ o: "sost", l: 0, i }); passoModo({ o: "sost", l: 0, i });
-  await riproduci(ev);
-}
 
 // Dopo una battaglia: le carte al 30 fanno esperienza verso la lode, le altre mostrano i potenziatori
 // Dopo ogni battaglia: le carte al 30 prendono punti lode; se hai VINTO, le carte che sono scese in campo
 // prendono anche potenziatori (1 contro la Recluta, fino a 5 nelle sfide e nelle tappe più difficili).
 // I doppioni restano il modo principale per averne tanti.
-const JOLLY_MONETE = 15;   // dic 2026: torna a 15 (era 23 dopo il +50% di novembre)   // monete per ogni carta 30 e lode che vince
-const potVittoria = mult => Math.max(1, Math.min(5, Math.round(mult)));
+const JOLLY_MONETE = 10;   // monete per ogni carta 30 e lode che vince
+const potVittoria = mult => Math.max(1, Math.min(4, Math.round(mult * .7)));   // 29 dic: ×0,7, perché in una partita si giocano 7-8 carte e non più 5
 // potSempre: le carte scese in campo prendono potenziatori anche se si perde.
 // comeVinta (boss della settimana, nov 2026): le carte vengono premiate come in una vittoria (potenziatori, XP verso la
 // lode, potenziatori universali per le carte 30 e lode) anche se la squadra cade: il boss non si batte da soli.
 // Statistiche, pass e maestria contano invece il risultato vero.
 function premiaCarte(mult, vinto, potSempre, comeVinta) {
-  if (livelloAttuale && !livelloAttuale.spettatore && !livelloAttuale.arena) StatCarte.registra(vinto, livelloAttuale.vivo ? "vivo" : "pc");
+  if (livelloAttuale && !livelloAttuale.arena) StatCarte.registra(vinto, livelloAttuale.vivo ? "vivo" : "pc");
   const reale = vinto; vinto = vinto || !!comeVinta;
-  const xp = Math.round((vinto ? 50 : 20) * mult * (carteBattaglia() === 3 ? .6 : 1));
+  const xp = Math.round((vinto ? 50 : 20) * mult * .7);
   // sconfitta: 1 potenziatore a ogni carta scesa in campo, se la battaglia è durata almeno 3 turni e non ti sei arreso
   // (così non si possono fare potenziatori arrendendosi subito una battaglia dopo l'altra)
   const perso = !vinto && !potSempre ? (B.turno >= 3 && !(livelloAttuale && livelloAttuale.resa) ? 1 : 0) : 0;
@@ -4538,7 +3472,7 @@ function htmlEspCarte() {
   const lista = livelloAttuale && livelloAttuale.espCarte;
   if (!lista || !lista.length) return Riepilogo.html();
   const totPot = lista.reduce((n, r) => n + (r.pot || 0), 0), totJ = lista.reduce((n, r) => n + (r.jolly || 0), 0), carteJ = lista.filter(r => r.jolly).length;
-  return `${totJ ? `<p class="esp-pot-nota jolly-nota">Le carte 30 e lode hanno guadagnato <b>✪ ${totJ} potenziator${totJ > 1 ? "i" : "e"} universal${totJ > 1 ? "i" : "e"}</b>${livelloAttuale.arena ? "" : ` e <b>${carteJ * JOLLY_MONETE} monete</b>`}: li usi su qualsiasi carta da Squadre.</p>` : ""}${totPot ? `<p class="esp-pot-nota">Le carte scese in campo hanno guadagnato <b>potenziatori</b> ▲${lista.some(r => r.prontaNuova) ? " — qualcuna ora si può potenziare!" : ""}</p>` : ""}<div class="esp-carte">${lista.map((r, j) => {
+  return `${totJ ? `<p class="esp-pot-nota jolly-nota">Le carte 30 e lode hanno guadagnato <b>✪ ${totJ} potenziator${totJ > 1 ? "i" : "e"} universal${totJ > 1 ? "i" : "e"}</b>${livelloAttuale.arena ? "" : ` e <b>${carteJ * JOLLY_MONETE} monete</b>`}: li usi su qualsiasi carta da Album o Mazzi.</p>` : ""}${totPot ? `<p class="esp-pot-nota">Le carte che hai giocato hanno guadagnato <b>potenziatori</b> ▲${lista.some(r => r.prontaNuova) ? " — qualcuna ora si può potenziare!" : ""}</p>` : ""}<div class="esp-carte">${lista.map((r, j) => {
     const ora = infoCarta(r.id), pct = ora.lode ? 100 : Math.round(ora.dentro / ora.serve * 100);
     return `<div class="esp-carta ${ora.puoi ? "su" : ""} ${r.lodeNuova ? "lode" : ""}" style="--i:${j}">
     <img src="${imgCarta(r.id)}" alt="${esc(PER_ID[r.id].nome)}">
@@ -4550,13 +3484,11 @@ function htmlEspCarte() {
 }
 
 function chiudiSfida() {
-  if (livelloAttuale && !livelloAttuale.vivo && !livelloAttuale.spettatore) Online.fineDiretta(B.vincitore);
   if (livelloAttuale && livelloAttuale.storia) return chiudiStoria();
   if (livelloAttuale && livelloAttuale.modo) return livelloAttuale.modo.chiudi();   // niente XP alle carte, missioni o classifica
   if (livelloAttuale && livelloAttuale.amico) return Amici.chiudi();
   if (livelloAttuale && livelloAttuale.bossGruppo) return Boss.chiudi();
   if (livelloAttuale && livelloAttuale.vivo) return Online.chiudi();
-  if (livelloAttuale && livelloAttuale.spettatore) return Online.chiudiGuarda();
   livelloAttuale.espCarte = premiaCarte(livelloAttuale.xpCarte || 1, B.vincitore === 0);
   let su = 0;
   const pr = premiSfida(livelloAttuale);
@@ -4565,7 +3497,6 @@ function chiudiSfida() {
     su = aggiungiXP(pr.xp);
     Missioni.evento("vittoria", { squadra: B.lati[0].squadra.map(x => x.id) });
     livelloAttuale.extraFine = livelloAttuale.dopoVittoria ? livelloAttuale.dopoVittoria() : "";
-    if (arena) arena.vittoria(0);
     setTimeout(() => { const el = $(".fine b"); if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 60, forma: "coriandolo", colori: ["#f2c14e", "#ff2e46", "#3fd8ff", "#ffffff"], velocita: 8, dimensione: 5, durata: 1500 }); } }, 50);
   } else { S.monete += piuMonete(10); S.stats.sconfitte++; su = aggiungiXP(XP_SCONFITTA); livelloAttuale.extraFine = livelloAttuale.dopoSconfitta ? livelloAttuale.dopoSconfitta() : ""; }
   salva();
@@ -4575,17 +3506,12 @@ function chiudiSfida() {
   if (su) setTimeout(() => mostraAvviso(`Pass: livello ${su} raggiunto! Vai al pass per riscuotere il premio.`), 600);
 }
 
-function chiudiArena() { if (arena) { if (arena._roCopertura) arena._roCopertura.disconnect(); arena.distruggi(); arena = null; } }
 function esciBattaglia() {
-  if (livelloAttuale && livelloAttuale.vivo && Online.inPartita) Online.esci();
-  if (livelloAttuale && livelloAttuale.spettatore && Online.inGuarda) Online.esciGuarda();
-  Online.chiudiDiretta();
-  chiudiArena();
-  B = null; animazione = false;
-  document.body.classList.remove("in-battaglia");
-  $("#app").classList.remove("in-battaglia");
-  schermoIntero(false);
   const L = livelloAttuale, daStoria = L && L.storia;
+  if (L && L.vivo && Online.inPartita) Online.esci();
+  Zone.chiudi(); B = null;
+  document.body.classList.remove("in-battaglia"); $("#app").classList.remove("in-battaglia");
+  schermoIntero(false);
   if (daStoria) { if (daStoria.leg) capLeggenda = daStoria.k; else capStoria = daStoria.k; }
   vai(daStoria ? (daStoria.leg ? "leggenda" : "storia") : L && L.modo ? L.modo.vista : (L && L.da) || "sfida");
   // i due boss sono separati: si torna al riquadro di quello appena combattuto
@@ -4616,10 +3542,9 @@ document.addEventListener("change", e => { if (e.target.dataset && e.target.data
 document.addEventListener("change", e => { if (e.target.id === "img-file" && e.target.files.length) caricaFileImmagini(e.target.files); });
 document.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.vetrina !== undefined) { Vetrina.metti(+e.target.dataset.vetrina, e.target.value); return; } if (e.target.dataset && e.target.dataset.reazImg !== undefined && e.target.files.length) Reazioni.immagine(+e.target.dataset.reazImg, e.target.files[0]); });
 document.addEventListener("click", e => {
-  if (Trascina.appena()) { e.preventDefault(); e.stopPropagation(); return; }
   if (e.target.closest && e.target.closest('#mondo[data-trascinato]')) return;
   if (e.target.id === "avviso") { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
-  const t = e.target.closest("[data-album-amico],[data-sm-tappa],[data-regalo],[data-negozio-scheda],[data-notte-partenza],[data-notte-bivio],[data-notte-premio],[data-notte-lascia],[data-notte-compra-carta],[data-notte-compra-cim],[data-notte-imp],[data-notte-carta],[data-cimelio-info],[data-scalata-scegli],[data-scalata-pot],[data-scalata-carta],[data-scalata-nuova],[data-scalata-info],[data-titolo-profilo],[data-rb-carta],[data-jolly-serie],[data-jolly-modo],[data-jolly-tipo],[data-cosm-compra],[data-cc-usa],[data-ord-tocca],[data-arena-info],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-tappa-squadra],[data-compra-oggetto],[data-sfida-vivo],[data-zaino-posto],[data-zaino-metti],[data-usa-oggetto],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-guarda],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-mossa],[data-cambia],[data-sostituisci],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-foto],[data-squadra],[data-squadra-sfida],[data-sposta],[data-togli],.gira,.carta[role=button],[data-campo-scelto],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
+  const t = e.target.closest("[data-album-amico],[data-regalo],[data-negozio-scheda],[data-titolo-profilo],[data-rb-carta],[data-cosm-compra],[data-cc-usa],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-sfida-vivo],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-foto],[data-squadra],[data-sposta],[data-togli],.gira,.carta[role=button],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
   if (!t) {
     if (e.target.id === "modale" && !$("#modale").dataset.bloccata) chiudiModale();
     return;
@@ -4629,10 +3554,6 @@ document.addEventListener("click", e => {
   if (t.dataset.rbCarta && ultimaBustina) { const es = ultimaBustina.esiti[+t.dataset.rbCarta]; if (es) apriSchedaCarta(es); return; }
   if (t.dataset.mistero) { Frammenti.apriMistero(t.dataset.mistero); return; }
   if (t.dataset.arenaScegli) { Arena.scegli(t.dataset.arenaScegli); return; }
-  if (t.dataset.arenaInfo) { Arena.info(t.dataset.arenaInfo); return; }
-  if (t.dataset.jollySerie !== undefined) { cambiaJolly("jolly", t.dataset.jollySerie); return; }
-  if (t.dataset.jollyModo) { cambiaJolly("jollyModo", t.dataset.jollyModo); return; }
-  if (t.dataset.jollyTipo) { cambiaJolly("jollyTipo", t.dataset.jollyTipo); return; }
   if (t.dataset.cosmCompra) { Cosmetici.compra(t.dataset.cosmCompra, t); return; }
   if (t.dataset.ccUsa !== undefined) { const [c, cc] = t.dataset.ccUsa.split(":"); Cosmetici.usaCarta(c, cc); return; }
   if (t.dataset.offertaSp) { Offerte.compra(t.dataset.offertaSp, t); return; }
@@ -4657,23 +3578,14 @@ document.addEventListener("click", e => {
   if (t.dataset.admin) { azioneAdmin(t.dataset.admin, t); return; }
   if (t.dataset.capitolo !== undefined) { if (inLeggenda()) capLeggenda = +t.dataset.capitolo; else capStoria = +t.dataset.capitolo; disegna(); scorriA("#vista .cap-testa"); return; }
   if (t.dataset.tappa) { const [k, i] = t.dataset.tappa.split(":").map(Number); apriTappa(k, i); return; }
-  if (t.dataset.smTappa) { const [k, i] = t.dataset.smTappa.split(":").map(Number); SquadraMigliore.apri({ k, i, leg: inLeggenda() }); return; }
   if (t.dataset.regalo) { Regali.manda(t.dataset.regalo, t.dataset.regaloNome || "il tuo amico"); return; }
-  if (t.dataset.tappaSquadra !== undefined) {
-    const q = +t.dataset.tappaSquadra, box = $("#tappa-scelta");
-    S.attiva = q; salva();
-    const [k, i] = (box && box.dataset.luogo || "").split(":").map(Number);
-    if (box) { box.innerHTML = htmlSceltaTappa(k, i, q); const b = box.querySelector("[data-tappa-via]"); if (b) { FX.riavvia(b, "entra"); b.scrollIntoView({ block: "nearest", behavior: ridotto ? "auto" : "smooth" }); } }
-    return;
-  }
-  if (t.dataset.tappaVia) { const [k, i] = t.dataset.tappaVia.split(":").map(Number); schermoIntero(true); Ordine.apri(() => setTimeout(() => avviaStoria(k, i), ridotto ? 0 : 200), "", () => { schermoIntero(false); apriTappa(k, i); }); return; }
+  if (t.dataset.tappaVia) { const [k, i] = t.dataset.tappaVia.split(":").map(Number); schermoIntero(true); avviaStoria(k, i); return; }
   if (t.dataset.scrigno) { const [k, id] = t.dataset.scrigno.split(":"); riscuotiScrigno(+k, id, t); return; }
   if (t.dataset.edFiltro) { edFiltro = t.dataset.edFiltro; aggiornaEditor(true); return; }
   if (t.dataset.negozioScheda) { negozioScheda = t.dataset.negozioScheda; disegna(); return; }
   if (t.dataset.albumAmico) { Vetrina.apriAlbumAmico(t.dataset.albumAmico); return; }
   if (t.dataset.vista) { if (B) return; vai(t.dataset.vista); return; }
   if (t.dataset.filtro) { filtroAlbum = t.dataset.filtro; limSerieAlb = PASSO_ALB; disegnaQuieto(); scorriAlleCarteAlbum(); return; }
-  if (t.dataset.filtroSq) { filtroSquadra = t.dataset.filtroSq; disegna(); return; }
   if (t.dataset.filtra) {
     const [dove, campo, val] = t.dataset.filtra.split(":"), f = filtri[dove];
     if (campo === "azzera") Object.assign(f, { tipo: "", ruolo: "", cerca: "" }, "serie" in f ? { serie: "", pot: false } : {}, "rar" in f ? { rar: "" } : {});
@@ -4682,30 +3594,13 @@ document.addEventListener("click", e => {
     else f[campo] = f[campo] === val ? "" : val;
     disegnaQuieto(); return;
   }
-  if (t.dataset.squadra !== undefined) { S.attiva = +t.dataset.squadra; salva(); disegna(); return; }
-  if (t.dataset.squadraSfida !== undefined) { S.attiva = +t.dataset.squadraSfida; salva(); disegna(); return; }
-  if (t.dataset.scegli) { toccoCartaSquadra(t.dataset.scegli); return; }
-  if (t.dataset.slot !== undefined) { const id = squadraAttiva().carte[+t.dataset.slot]; if (id) toccoCartaSquadra(id); return; }
-  if (t.dataset.sqAz) { azioneCartaSquadra(t.dataset.sqAz); return; }
-  if (t.dataset.sposta) {
-    const [i, d] = t.dataset.sposta.split(":").map(Number), c = squadraAttiva().carte, j = i + d;
-    if (j < 0 || j >= c.length) return;
-    [c[i], c[j]] = [c[j], c[i]];
-    salva(); disegnaQuieto(); return;
-  }
-  if (t.dataset.togli !== undefined) { squadraAttiva().carte.splice(+t.dataset.togli, 1); salva(); setTimeout(disegnaQuieto, ridotto ? 0 : 150); return; }
   if (t.dataset.apri) { apriBustinaAggiornata(t.dataset.apri); return; }
   if (t.dataset.apriBlocco) { apriBustinaAggiornata(t.dataset.apriBlocco, true); return; }
   if (t.dataset.compra) { compraBustina(t.dataset.compra, t); return; }
-  if (t.dataset.compraOggetto) { const [id, n] = t.dataset.compraOggetto.split(":"); Zaino.compra(id, +n || 1, t); return; }
-  if (t.dataset.zainoPosto !== undefined) { Zaino.apriPosto(+t.dataset.zainoPosto); return; }
-  if (t.dataset.zainoMetti !== undefined) { Zaino.metti(t.dataset.zainoMetti); return; }
-  if (t.dataset.usaOggetto !== undefined) { Zaino.usa(+t.dataset.usaOggetto); return; }
   if (t.dataset.torneo) { Torneo.iscriviti(t.dataset.torneo === "iscriviti"); return; }
   if (t.dataset.sfidaSettimana !== undefined) { Settimana.avvia(+t.dataset.sfidaSettimana); return; }
   if (t.dataset.riscuotiSettimana) { Settimana.riscuoti(t.dataset.riscuotiSettimana); return; }
   if (t.dataset.adminEvidenza !== undefined) { Settimana.salvaAdmin(t.dataset.adminEvidenza); return; }
-  if (t.dataset.campoScelto) { const [i, k] = t.dataset.campoScelto.split(":"); Zaino.usa(+i, k); return; }
   if (t.dataset.compraGraffito) { Graffiti.compraUno(t.dataset.compraGraffito, t); return; }
   if (t.dataset.emojiPer) { Graffiti.apriEmoji(t.dataset.emojiPer); return; }
   if (t.dataset.bomboletta) { Graffiti.compra(+t.dataset.bomboletta, t); return; }
@@ -4713,22 +3608,6 @@ document.addEventListener("click", e => {
   if (t.dataset.schedaAlbum) { albumScheda = t.dataset.schedaAlbum; if (albumScheda === "scambi") Scambi.carica(); disegna(); return; }
   if (t.dataset.trofeo) { Trofei.riscuoti(t.dataset.trofeo, t); return; }
   if (t.dataset.titolo !== undefined) { Trofei.scegliTitolo(t.dataset.titolo); return; }
-  // Lunga Notte e Scalata
-  const d = t.dataset;
-  if (d.nottePartenza !== undefined) { Notte.scegliPartenza(+d.nottePartenza); return; }
-  if (d.notteBivio !== undefined) { Notte.scegliBivio(+d.notteBivio); return; }
-  if (d.nottePremio !== undefined) { Notte.scegliPremio(+d.nottePremio); return; }
-  if (d.notteLascia !== undefined) { Notte.lascia(+d.notteLascia); return; }
-  if (d.notteCompraCarta !== undefined) { Notte.compra("carta", +d.notteCompraCarta); return; }
-  if (d.notteCompraCim !== undefined) { Notte.compra("cim", +d.notteCompraCim); return; }
-  if (d.notteImp !== undefined) { Notte.imprevisto(d.notteImp); return; }
-  if (d.notteCarta !== undefined) { Notte.infoCarta(+d.notteCarta); return; }
-  if (d.cimelioInfo !== undefined) { Notte.infoCimelio(d.cimelioInfo); return; }
-  if (d.scalataScegli !== undefined) { Scalata.scegli(d.scalataScegli); return; }
-  if (d.scalataPot !== undefined) { Scalata.scegliPot(+d.scalataPot); return; }
-  if (d.scalataCarta !== undefined) { Scalata.suCarta(+d.scalataCarta); return; }
-  if (d.scalataNuova !== undefined) { Scalata.nuovaCarta(d.scalataNuova); return; }
-  if (d.scalataInfo !== undefined) { Scalata.info(+d.scalataInfo); return; }
   if (t.dataset.titoloProfilo !== undefined) {
     const corpo = $("#modale-corpo"), su = corpo ? corpo.scrollTop : 0, aperto = !!$(".profilo-modifica[open]");
     Trofei.scegliTitolo(t.dataset.titoloProfilo); apriProfilo();
@@ -4744,9 +3623,8 @@ document.addEventListener("click", e => {
   if (t.dataset.scambioAnnulla) { Scambi.annulla(t.dataset.scambioAnnulla); return; }
   if (t.dataset.scambioRitira) { Scambi.ritira(true, t); return; }
   if (t.dataset.reazione !== undefined) { Reazioni.manda(t.dataset.reazione); return; }
-  if (t.dataset.guarda) { Online.guarda(t.dataset.guarda); return; }
   if (t.dataset.reazioni) { Reazioni.clic(t.dataset.reazioni); return; }
-  if (t.dataset.sfidaAmico) { if (B) { chiudiArena(); B = null; animazione = false; } Amici.sfida(t.dataset.sfidaAmico); return; }
+  if (t.dataset.sfidaAmico) { if (B) esciBattaglia(); Amici.sfida(t.dataset.sfidaAmico); return; }
   if (t.dataset.missione) { Missioni.riscuoti(t.dataset.missione, t); return; }
   if (t.dataset.bossPremio) { t.disabled = true; Boss.riscatta(t.dataset.bossPremio, t); return; }
   if (t.dataset.riapriCodice) { riapriCodice(t.dataset.riapriCodice); return; }
@@ -4754,12 +3632,7 @@ document.addEventListener("click", e => {
   if (t.dataset.passScelta) { const [l, j] = t.dataset.passScelta.split(":").map(Number); scegliPremioPass(l, j, t); return; }
   if (t.dataset.potCarta) { datiPotenziatori(t.dataset.potCarta, t); return; }
   if (t.dataset.sfida) { schermoIntero(true); setTimeout(() => avviaSfida(t.dataset.sfida), ridotto ? 0 : 220); return; }
-  if (t.dataset.mossa !== undefined) { turnoGiocatore({ tipo: "mossa", i: +t.dataset.mossa }); return; }
-  if (t.dataset.cambia !== undefined) { turnoGiocatore({ tipo: "cambio", i: +t.dataset.cambia }); return; }
-  if (t.dataset.sostituisci !== undefined) { sostituisciGiocatore(+t.dataset.sostituisci); return; }
-  if (t.dataset.sfidaVivo !== undefined) { const id = t.dataset.sfidaVivo; if (B) { Online.esci(); esciBattaglia(); } scegliSquadra(() => Online.sfida(id), "Con quale squadra sfidi il tuo amico?"); return; }
-  if (t.dataset.scegliSquadra !== undefined) { S.attiva = +t.dataset.scegliSquadra; salva(); const f = scegliSquadra.poi; scegliSquadra.poi = null; Ordine.apri(f, $(".scelta-squadra h3") ? $(".scelta-squadra h3").textContent : ""); return; }
-  if (t.dataset.ordTocca !== undefined) { Ordine.tocca(+t.dataset.ordTocca); return; }
+  if (t.dataset.sfidaVivo !== undefined) { const id = t.dataset.sfidaVivo; if (B) esciBattaglia(); Online.sfida(id); return; }
   if (t.classList.contains("gira")) { if (t.classList.contains("girata")) apriSchedaCarta(esitiAperti[+t.dataset.i]); else { t.classList.add("girata"); SerieCompleta.scoperta(+t.dataset.i); const e = esitiAperti[+t.dataset.i]; Suoni.gira(e.ultra ? "ultra" : PER_ID[e.id].rarita); } return; }
   if (confrontoAlbum && vista === "album" && (t.matches(".carta[role=button]") || t.dataset.dettaglio)) {
     const id = t.dataset.id || t.dataset.dettaglio;
@@ -4779,8 +3652,6 @@ document.addEventListener("click", e => {
     case "torna-accesso": mostraAccesso(); break;
     case "vai-accesso": try { sessionStorage.removeItem("nv-dentro"); } catch (e) {} vaiAccesso(); break;
     case "vai-strada": vai("strada"); break;
-    case "admin-energia": if (B && S.admin && !animazione) { B.lati[0].energia = ENERGIA_MAX; aggiornaBattaglia(); } break;
-    case "admin-vinci": if (B && S.admin && !animazione && B.vincitore < 0) { B.lati[1].squadra.forEach(x => { x.pv = 0; }); B.vincitore = 0; if (arena) arena.sincronizza(B); chiudiSfida(); } break;
     case "vai-bustine": vai("bustine"); break;
     case "vai-sfida": vai("sfida"); break;
     case "vai-classifica": vai("classifica"); break;
@@ -4790,45 +3661,15 @@ document.addEventListener("click", e => {
     case "framm-info": Frammenti.apriInfo(); break;
     case "vai-trofei": chiudiModale(); albumScheda = "trofei"; vai("album"); break;
     case "vai-missioni": Lobby.apri("missioni"); break;
-    case "campo-info": { const c = B && CAMPI[B.campo]; if (c) mostraAvviso(`${c.nome}: ${c.desc}`); break; }
-    case "consiglio-calcola": Consiglio.calcola(); break;
-    case "sm-usa": SquadraMigliore.usa(); break;
-    case "sm-torna": SquadraMigliore.torna(); break;
     case "enigma-gioca": { const era = !!B; if (era) esciBattaglia(); setTimeout(() => Enigma.gioca(), era ? 150 : 0); break; }
     case "framm-cambia": Frammenti.cambia(t.dataset.n, t); break;
     case "regali-riscuoti": Regali.riscuoti(); break;
     case "vai-enigma": vai("modo-enigma"); break;
-    case "altre-squadra": altreCarteSquadra(); break;
     case "jolly-apri": Jolly.apri(); break;
-    case "adesso-potenzia": filtri.squadra.pot = true; vai("squadra"); break;
+    case "adesso-potenzia": Zone.daPotenziare(); vai("squadra"); break;
     case "vai-admin": chiudiModale(); vai("admin"); break;
-    case "notte-entra": case "notte-vai": Notte.entra(); break;
-    case "notte-conferma": Notte.entra(true); break;
-    case "notte-regole": Notte.regole(); break;
-    case "scalata-conferma": Scalata.entra(true); break;
-    case "scalata-regole": Scalata.regole(); break;
-    case "notte-riprendi": Notte.riprendi(); break;
-    case "notte-salta": Notte.salta(); break;
-    case "notte-annulla-lascia": Notte.annullaLascia(); break;
-    case "notte-bar-riposo": Notte.bar("riposo"); break;
-    case "notte-bar-allena": Notte.bar("allena"); break;
-    case "notte-compra-cura": Notte.compra("cura"); break;
-    case "notte-compra-livello": Notte.compra("livello"); break;
-    case "notte-avanti": Notte.avanti(); break;
-    case "notte-abbandona": Notte.abbandona(t); break;
-    case "notte-riscuoti": Notte.riscuoti(t); break;
-    case "scalata-entra": case "scalata-vai": Scalata.entra(); break;
-    case "scalata-riprendi": Scalata.riprendi(); break;
-    case "scalata-combatti": Scalata.combatti(); break;
-    case "scalata-fermati": Scalata.fermati(t); break;
-    case "scalata-annulla-carta": Scalata.annullaCarta(); break;
-    case "scalata-no-cambio": Scalata.noCambio(); break;
-    case "scalata-riscuoti": Scalata.riscuoti(t); break;
     case "vai-bilancio": vai("admin"); setTimeout(() => { const b = $("#admin-stat"); if (b) { b.scrollIntoView({ block: "start" }); const c = b.querySelector('[data-admin="stat-carica"]'); if (c && !b.querySelector(".st-bilancio")) c.click(); } }, 300); break;
     case "ricontrolla-server": StatoServer.controlla(true); break;
-    case "consiglio-usa": Consiglio.usa(); break;
-    case "ordine-via": Ordine.via(); break;
-    case "ordine-indietro": Ordine.indietro(); break;
     case "novita-avanti": Novita.avanti(); break;
     case "novita-indietro": Novita.indietro(); break;
     case "novita-fine": Novita.fine(); break;
@@ -4862,21 +3703,11 @@ document.addEventListener("click", e => {
     case "altra-bustina": { const tipo = ultimaBustina && ultimaBustina.tipo; chiudiRiepilogoBustina(() => { if (tipo && S.inventario[tipo] > 0) apriBustinaAggiornata(tipo); }); break; }
     case "pass-bonus": apriScrignoBonus(t); break;
     case "riscuoti-tutto": riscuoti(Array.from({ length: livelloPass() }, (_, i) => i + 1), t); break;
-    case "carica": turnoGiocatore({ tipo: "carica" }); break;
-    case "abbandona":
-      if (livelloAttuale && livelloAttuale.spettatore) { Online.esciGuarda(); esciBattaglia(); break; }
-      if (animazione) break;
-      apriModale(`<div class="conferma"><h2>Abbandonare la sfida?</h2><p>${livelloAttuale.vivo ? `Conta come una sconfitta e ${esc(livelloAttuale.nome)} vince.` : "Conta come una sconfitta."}</p>
-        <div class="azioni centro"><button class="btn primario" data-fx="scuoti" data-azione="conferma-abbandono">Abbandona</button><button class="btn" data-fx="onda" data-azione="chiudi">Continua a giocare</button></div></div>`);
-      break;
-    case "conferma-abbandono": chiudiModale(); if (livelloAttuale.vivo) Online.resa(); livelloAttuale.resa = true; B.vincitore = 1; chiudiSfida(); if (livelloAttuale.vivo) Online.esci(); esciBattaglia(); break;
     case "esci-vivo": chiudiModale(); Online.esci(); if (B) esciBattaglia(); break;
-    case "esci-guarda": chiudiModale(); Online.esciGuarda(); if (B) esciBattaglia(); break;
     case "annulla-invito": Online.annullaInvito(); break;
-    case "accetta-invito": scegliSquadra(() => Online.rispondi(true), "Con quale squadra accetti la sfida?"); break;
-    case "vai-squadre": { const c = scegliSquadra.poi; scegliSquadra.poi = null; chiudiModale(); if (c && Online.rifiutaSeInvito) Online.rifiutaSeInvito(); if (!B) schermoIntero(false); vai("squadra"); break; }
+    case "accetta-invito": Online.rispondi(true); break;
     case "rifiuta-invito": Online.rispondi(false); break;
-    case "rivincita": chiudiArena(); if (livelloAttuale.storia) avviaStoria(livelloAttuale.storia.k, livelloAttuale.storia.i, !!livelloAttuale.storia.leg); else if (livelloAttuale.rifai) livelloAttuale.rifai(); else avviaSfida(livelloAttuale.id); break;
+    case "rivincita": { const L = livelloAttuale; Zone.chiudi(); B = null; if (L.storia) avviaStoria(L.storia.k, L.storia.i, !!L.storia.leg); else if (L.rifai) L.rifai(); break; }
     case "boss-giorno": BossGiorno.avvia(); break;
     case "storia-avanti": {
       const { k, i, leg } = livelloAttuale.storia, p = i + 1 < STORIA[k].tappe.length ? { k, i: i + 1 } : { k: k + 1, i: 0 };
@@ -4884,6 +3715,7 @@ document.addEventListener("click", e => {
     }
     case "vai-storia": vai("storia"); break;
     case "centra-mappa": centraMappa(); break;
+    case "potenzia-qui": potenziaCarta(t.dataset.id, t, true); break;
     case "potenzia": potenziaCarta(t.dataset.id, t); break;
     case "potenzia-max": potenziaAlMassimo(t.dataset.id, t); break;
     case "ascesa": ascendiCarta(t.dataset.id, false); break;
@@ -4907,8 +3739,6 @@ document.addEventListener("submit", e => {
   if (e.target.id === "form-codice-promo") usaCodice();
   if (e.target.id === "form-codice") salvaCodiceAdmin(e.target);
   if (e.target.id === "form-titolo-classifica") salvaTitoloClassifica(e.target);
-  if (e.target.id === "form-zaino") Zaino.salvaAdmin(e.target);
-  if (e.target.id === "form-sinergie") Sinergie.salvaAdmin(e.target);
   if (e.target.id === "form-torneo") Torneo.crea(e.target);
   if (e.target.id === "form-graffiti") Graffiti.pubblica();
   if (e.target.id === "form-modifica") {
@@ -4928,12 +3758,6 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   if (e.target.dataset && e.target.dataset.ed && bozza) { bozza[e.target.dataset.ed][e.target.dataset.campo] = e.target.type === "checkbox" ? e.target.checked : e.target.value; aggiornaEditor(false); return; }
   if (e.target.dataset && e.target.dataset.reazTesto !== undefined) { Reazioni.testo(+e.target.dataset.reazTesto, e.target.value); return; }
-  if (e.target.id === "prova-carta") { const c = PER_ID[e.target.value]; $("#prova-mossa").innerHTML = c.mosse.map((m, i) => `<option value="${i}">${esc(m.nome)} (${m.costo}⚡)</option>`).join(""); }
-  if (e.target.id === "nome-squadra") {
-    const v = e.target.value.trim().slice(0, 22);
-    squadraAttiva().nome = v || `Squadra ${S.attiva + 1}`;
-    salva(); disegna();
-  }
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#modale").hidden && !$("#modale").dataset.bloccata) chiudiModale();
@@ -4973,7 +3797,7 @@ async function caricaStato() {
 // subito (invece di sovrascriverlo più tardi con i miei dati vecchi).
 function ascoltaAltriDispositivi() {
   Archivio.ascoltaMio((dati, slot) => {
-    if (slot !== Archivio.slot || (dati.rev || 0) <= (S.rev || 0) || B || animazione || !$("#accesso").hidden) return;
+    if (slot !== Archivio.slot || (dati.rev || 0) <= (S.rev || 0) || B || !$("#accesso").hidden) return;
     const eraAdmin = S.admin;
     applicaSalvataggio(migra(dati));
     S.admin = eraAdmin;
@@ -5069,13 +3893,24 @@ function applicaSalvataggio(salvato) {
     const q = (S.squadre || [])[i] || { nome: `Squadra ${i + 1}`, carte: [] };
     // il graffito della squadra (prima del cambio era uno solo per tutte: lo do alla squadra attiva)
     const graffito = q.graffito || (i === (S.attiva || 0) && S.graffito ? S.graffito : null);
-    const jolly = typeof q.jolly === "string" && SERIE[q.jolly] ? { jolly: q.jolly } : {};
-    if (MODI_JOLLY.includes(q.jollyModo)) jolly.jollyModo = q.jollyModo;
-    if (STILI[q.jollyTipo]) jolly.jollyTipo = q.jollyTipo;
-    return { nome: q.nome || `Squadra ${i + 1}`, carte: [...new Set(q.carte || [])].filter(id => PER_ID[id] && S.carte[id] > 0).slice(0, CARTE_SQUADRA), graffito, ...jolly };
+    return { nome: q.nome || `Squadra ${i + 1}`, carte: [...new Set(q.carte || [])].filter(id => PER_ID[id] && S.carte[id] > 0).slice(0, CARTE_SQUADRA), graffito };
   });
+  passaAllaBattagliaNuova();
 }
 
+// 29 dic 2026: chi arriva dalla battaglia vecchia. Una volta sola: il primo mazzo da 12 parte dalla sua squadra, gli oggetti dello
+// zaino tornano monete, e chi aveva una Lunga Notte o una Scalata a metà riceve indietro l'ingresso.
+function passaAllaBattagliaNuova() {
+  const z = Zone.stato();
+  if (!z.m.some(m => m.length) && Object.keys(S.carte || {}).filter(id => S.carte[id] && PER_ID[id]).length >= 12) { z.m[0] = Zone.completa((S.squadre[S.attiva || 0] || S.squadre[0]).carte.slice()); z.a = 0; }
+  if (S.attiva && S.squadre[S.attiva] && S.squadre[S.attiva].graffito) S.squadre[0].graffito = S.squadre[S.attiva].graffito;
+  S.attiva = 0; Zone.allinea();
+  let m = 0; const t = [];
+  if (S.zaino) { const v = valoreOggetti(S.zaino.oggetti); if (v) { m += v; t.push("gli oggetti dello zaino"); } delete S.zaino; }
+  if (S.notte) { if (!S.admin) { m += 300; t.push("l'ingresso della Lunga Notte"); } delete S.notte; }
+  if (S.scalata) { if (!S.admin) { m += 300; t.push("l'ingresso della Scalata"); } delete S.scalata; }
+  if (m && !S.admin) { S.monete += m; setTimeout(() => mostraAvviso(`Ti ho ridato ${m.toLocaleString("it-IT")} monete per ${t.join(" e ")}: con la battaglia nuova non servono più.`), 2500); }
+}
 function configCambiata(cfg) {
   const primaFoto = CARTE.map(c => ImmaginiCarte.file(c.id)).join();
   applicaConfigCarte(cfg);
@@ -5093,9 +3928,7 @@ function schermataAccount() {
     const el = $("#accesso");
     el.hidden = false; document.body.classList.add("in-accesso");
     const disegnaForm = (msg) => {
-      el.innerHTML = `<div class="accesso-sfondo" aria-hidden="true">${CARTE.slice(0, 12).map((c, i) => `<img src="${imgCarta(c.id)}" alt="" style="--i:${i}">`).join("")}</div>
-      <div class="accesso-box">
-        <h1 class="neon">Noiverso</h1>
+      el.innerHTML = `<div class="accesso-box">
         <h2>${registra ? "Crea il tuo account" : "Bentornato"}</h2>
         <div class="segmenti scelta-account" role="tablist">
           <button type="button" class="seg ${registra ? "sel" : ""}" data-account="registra" role="tab" aria-selected="${registra}">Sono nuovo</button>
@@ -5128,27 +3961,29 @@ function schermataAccount() {
       $$("[data-account]", el).forEach(b => b.onclick = () => { const n = $("#acc-nick").value; registra = b.dataset.account === "registra"; disegnaForm(); $("#acc-nick").value = n; });
     };
     disegnaForm();
-    $("#caricamento").hidden = true;
+    Soglia.caricamento(false); Soglia.mostra(true);
   });
 }
 
 async function avvia() {
   if (window.NOIVERSO_SUPABASE && !(await window.NoiversoAccesso.sessione())) await schermataAccount();
-  $("#caricamento").hidden = false;
-  await Archivio.init();
+  Soglia.caricamento(true);
+  await Archivio.init(); Soglia.passo(.3, "Preparo le carte…");
   let cfg = await Archivio.ascoltaConfig(configCambiata);
   if (cfg === undefined) cfg = Archivio._cache !== undefined ? Archivio._cache : await Archivio.caricaConfig();
   applicaConfigCarte(cfg);
-  await ImmaginiCarte.prepara(CARTE.map(c => c.id));   // link alle immagini private (solo dopo l'accesso)
+  Soglia.passo(.5);
+  await ImmaginiCarte.prepara(CARTE.map(c => c.id)); Soglia.passo(.75, "Carico i tuoi progressi…");   // link alle immagini private (solo dopo l'accesso)
   setTimeout(() => ImmaginiCarte.preparaMiniature(typeof S !== "undefined" && S && S.carte ? possedute().map(c => c.id) : []), 3000);   // copie piccole per le liste
   if (Archivio.modo === "cloud") await caricaStato();
   applicaImpostazioni();
   aggiornaSalvataggio();
-  $("#caricamento").hidden = true;
+  Soglia.passo(1, "Pronti!");
   // nov 2026: dopo un F5 (o un aggiornamento del gioco) si rientra direttamente, senza la schermata «Bentornato»
   let dentro = null; try { dentro = sessionStorage.getItem("nv-dentro"); } catch (e) {}
   if (Archivio.modo === "cloud" && dentro === "partita" && S.profilo && S.profilo.nome) { entra("partita", null, true); return; }
   if (Archivio.modo === "cloud" && dentro === "admin" && Archivio.proprietario) { entra("admin", null, true); return; }
+  Soglia.caricamento(false);
   mostraAccesso();
 }
 

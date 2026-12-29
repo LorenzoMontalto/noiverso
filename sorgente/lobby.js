@@ -22,8 +22,6 @@ const ICONE = {
   leggenda: '<path d="M4 18.500 3 7.500l5 4L12 4l4 7.500 5-4-1 11z"/><path d="M4 21.500h16"/>',
   computer: '<path d="M6 8h12a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 18 19H6a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 6 8zM12 8V4.500M2.500 12v3.500M21.500 12v3.500"/><circle cx="12" cy="3.500" r="1"/><path d="M8.500 12v1.500M15.500 12v1.500M9 16.300h6"/>',
   arena: '<path d="M12 3l8 3v5.500c0 5-3.500 8-8 9.500-4.500-1.500-8-4.500-8-9.500V6z"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>',
-  notte: '<path d="M19.500 14.500A8 8 0 1 1 10 4.500a6.500 6.500 0 0 0 9.500 10z"/><path d="M17 4v3.400M15.300 5.700h3.400"/>',
-  scalata: '<path d="M3 20h18M6 20V14.500h4V10h4V5.500h4V20"/><path d="M16 2.500v3"/>',
   settimana: '<path d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800 6.600 19.700l1.100-6.100L3.200 9.400l6.100-.8z"/>',
   boss: '<path d="M6.500 9 4 3.500l5 2.300M17.500 9 20 3.500l-5 2.300"/><path d="M5.500 12c0-4 2.800-6.500 6.500-6.500s6.500 2.500 6.500 6.500c0 5-3 8.500-6.500 8.500S5.500 17 5.500 12z"/><path d="M8.500 11l2.500 1.300M15.500 11 13 12.300M9 16.500c2-1.300 4-1.300 6 0"/>',
   bossgiorno: '<path d="M5 11.500C5 7 8 4 12 4s7 3 7 7.500c0 2.500-1 4-2.500 5V19h-9v-2.500C6 15.500 5 14 5 11.500z"/><circle cx="9.200" cy="11.500" r="1.600"/><circle cx="14.800" cy="11.500" r="1.600"/><path d="M10.500 19v-2M13.500 19v-2"/>',
@@ -53,7 +51,7 @@ const Lobby = (() => {
 
   // ---------- la carta sulla pedana ----------
   function schiera() { // prima la tua squadra, poi le altre dalla più rara
-    const R = ["ultra", "leggendaria", "epica", "rara", "comune"], sq = (squadraAttiva().carte || []).filter(id => PER_ID[id] && S.carte[id]);
+    const R = ["ultra", "leggendaria", "epica", "rara", "comune"], sq = Zone.mazzoMio(Zone.stato().a).slice().sort((a, b) => R.indexOf(haUltra(a) ? "ultra" : PER_ID[a].rarita) - R.indexOf(haUltra(b) ? "ultra" : PER_ID[b].rarita));
     const altre = possedute().map(c => c.id).filter(id => !sq.includes(id)).sort((a, b) => R.indexOf(rarCarta(a)) - R.indexOf(rarCarta(b)) || livello(b) - livello(a));
     return [...sq, ...altre];
   }
@@ -94,7 +92,7 @@ const Lobby = (() => {
 
   // ---------- GIOCA: riparte dall'ultima modalità che hai aperto ----------
   function modo() { const t = tessereGioca().filter(x => !x.chiusa), v = leggi(KM); return t.find(x => x.id === v) || t.find(x => x.id === "storia") || t[0]; }
-  function ricorda(v) { if (!/^(modo-|notte|scalata|storia|leggenda)/.test(v)) return; const id = v.replace(/^modo-/, ""); if (id !== leggi(KM)) scrivi(KM, id); }
+  function ricorda(v) { if (!/^(modo-|storia|leggenda)/.test(v)) return; const id = v.replace(/^modo-/, ""); if (id !== leggi(KM)) scrivi(KM, id); }
   // il cartellone di Noidoku. Sul telefono sta in fila sopra «Gioca», così la carta gli lascia posto; sui grandi schermi sta da solo in basso a sinistra.
   // Dal browser si apre in un'altra scheda, dall'app installata nella stessa finestra (lì una scheda nuova uscirebbe dal gioco)
   const laterale = () => matchMedia("(min-width: 860px) and (min-aspect-ratio: 1/1), (max-height: 480px) and (min-aspect-ratio: 1/1)").matches;
