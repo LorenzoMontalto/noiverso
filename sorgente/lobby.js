@@ -95,10 +95,15 @@ const Lobby = (() => {
   // ---------- GIOCA: riparte dall'ultima modalità che hai aperto ----------
   function modo() { const t = tessereGioca().filter(x => !x.chiusa), v = leggi(KM); return t.find(x => x.id === v) || t.find(x => x.id === "storia") || t[0]; }
   function ricorda(v) { if (!/^(modo-|notte|scalata|storia|leggenda)/.test(v)) return; const id = v.replace(/^modo-/, ""); if (id !== leggi(KM)) scrivi(KM, id); }
+  // il cartellone di Noidoku. Sul telefono sta in fila sopra «Gioca», così la carta gli lascia posto; sui grandi schermi sta da solo in basso a sinistra.
+  // Dal browser si apre in un'altra scheda, dall'app installata nella stessa finestra (lì una scheda nuova uscirebbe dal gioco)
+  const laterale = () => matchMedia("(min-width: 860px) and (min-aspect-ratio: 1/1), (max-height: 480px) and (min-aspect-ratio: 1/1)").matches;
+  const daApp = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
+  const cartellone = () => `<a class="lb-noidoku" href="noidoku/"${daApp() ? "" : ' target="_blank" rel="noopener"'} aria-label="Noidoku, il rompicapo di Noiverso: gioca">${Ambienti.ha("noidoku") ? `<img src="${Ambienti.url("noidoku")}" alt="" width="360" height="342">` : "<i></i>"}<span><b>Noidoku</b><small>Il rompicapo della banda</small></span><em>Gioca</em></a>`;
   function htmlGioca() {
-    if (possedute().length < CARTE_SQUADRA && bustineTotali()) return `<div class="lb-giu"><button class="lb-gioca" data-azione="vai-bustine" data-fx="spinta"><b>Apri le bustine</b><small>Ti servono ${CARTE_SQUADRA} carte per giocare</small></button></div>`;
+    if (possedute().length < CARTE_SQUADRA && bustineTotali()) return `<div class="lb-giu">${laterale() ? "" : cartellone()}<button class="lb-gioca" data-azione="vai-bustine" data-fx="spinta"><b>Apri le bustine</b><small>Ti servono ${CARTE_SQUADRA} carte per giocare</small></button></div>`;
     const m = modo(), p = m.id === "storia" ? prossimaTappa() : null;
-    return `<div class="lb-giu"><button class="lb-modo" data-vista="sfida" data-fx="salto">${ico("cambia")}<span><small>Modalità</small><b>${esc(m.nome)}</b></span></button>
+    return `<div class="lb-giu">${laterale() ? "" : cartellone()}<button class="lb-modo" data-vista="sfida" data-fx="salto">${ico("cambia")}<span><small>Modalità</small><b>${esc(m.nome)}</b></span></button>
       <button class="lb-gioca" data-lobby="gioca" data-fx="spinta"><b>Gioca</b><small>${p ? `Capitolo ${p.k + 1}: ${esc(STORIA[p.k].tappe[p.i].titolo)}` : esc(m.stato || m.desc)}</small></button></div>`;
   }
 
@@ -116,7 +121,7 @@ const Lobby = (() => {
   function apri(p) { if (!TITOLI[p]) return; pannello = p; if (vista !== "strada") return vai("strada"); const el = document.querySelector("#lb-pannello"); if (el) { el.innerHTML = htmlPannello(); el.classList.add("entra"); setTimeout(() => el.classList.remove("entra"), 450); const b = el.querySelector("header button"); if (b) b.focus({ preventScroll: true }); } }
   function chiudi() { if (!pannello) return; pannello = ""; const el = document.querySelector("#lb-pannello"); if (el) el.innerHTML = ""; }
 
-  function html() { const [sx, dx] = tasti(); return `<div class="lobby"><nav class="lb-lato sx" aria-label="Cose da fare">${sx}</nav>${htmlEroe()}<nav class="lb-lato dx" aria-label="Pass, eventi e amici">${dx}</nav>${htmlGioca()}</div><div id="lb-pannello">${htmlPannello()}</div>`; }
+  function html() { const [sx, dx] = tasti(); return `<div class="lobby"><nav class="lb-lato sx" aria-label="Cose da fare">${sx}</nav>${htmlEroe()}<nav class="lb-lato dx" aria-label="Pass, eventi e amici">${dx}</nav>${htmlGioca()}${laterale() ? cartellone() : ""}</div><div id="lb-pannello">${htmlPannello()}</div>`; }
 
   // ---------- lo sfondo: nitido nella home, sfocato e scuro nelle altre pagine ----------
   function sfondo() {
@@ -135,7 +140,7 @@ const Lobby = (() => {
     e.style.setProperty("--y", base + "px"); e.style.setProperty("--h", alt + "px"); e.style.setProperty("--r", r + "px");
   }
   function dopo() { sfondo(); }
-  addEventListener("resize", () => { if (document.body.classList.contains("in-lobby")) allinea(); });
+  addEventListener("resize", () => { if (!document.body.classList.contains("in-lobby")) return; const l = document.querySelector(".lobby"), c = l && l.querySelector(".lb-noidoku"); if (c) { if (laterale()) { if (c.parentNode !== l) l.append(c); } else { const g = l.querySelector(".lb-giu"); if (c.parentNode !== g) g.prepend(c); } } allinea(); });
   // sul computer lo sfondo segue appena il mouse
   if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) addEventListener("pointermove", e => { if (fondale && document.body.classList.contains("in-lobby")) { fondale.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); fondale.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); } }, { passive: true });
   document.addEventListener("click", e => {

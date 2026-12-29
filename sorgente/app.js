@@ -1026,10 +1026,8 @@ function vai(v, indietro = false) {
 }
 
 function spostaIndicatore() {
-  const b = $(`.nav button[data-vista="${VISTA_NAV(vista)}"]`), ind = $(".nav-indicatore");
-  if (!b || !ind) return;
-  ind.style.width = b.offsetWidth + "px";
-  ind.style.transform = `translateX(${b.offsetLeft}px)`;
+  // la linetta rossa è disegnata dentro il tasto acceso (CSS), così non può finire sotto un altro; qui si porta solo in vista il tasto
+  const b = $(`.nav button[data-vista="${VISTA_NAV(vista)}"]`); if (!b) return;
   if (b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 

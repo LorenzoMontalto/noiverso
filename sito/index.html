@@ -100,7 +100,6 @@ h2 { font-size: 1.35rem; }
 .torna-gioca:hover { color: var(--testo); }
 .nav button[aria-current="page"] { color: var(--testo); }
 .nav button:hover { color: var(--testo); }
-.nav-indicatore { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--neon); box-shadow: 0 0 10px var(--neon); border-radius: 3px 3px 0 0; transition: transform .45s var(--molla), width .35s ease; }
 .badge { position: absolute; top: 3px; right: 0; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--neon); color: #fff; font-size: .68rem; line-height: 17px; text-align: center; letter-spacing: 0; animation: pulsa-badge 2s infinite; }
 .badge[hidden] { display: none; }
 .nav [data-vista="amici"] .badge, .sotto-nav [data-vista="pass"] .badge { background: var(--oro); color: #1b1206; }
@@ -3247,7 +3246,7 @@ h1, h2, h3 { font-family: var(--titolo); font-weight: 400; letter-spacing: .03em
 .nav button { border-radius: 11px; color: #b4bfe2; font-family: var(--titolo); font-weight: 400; letter-spacing: .05em; padding: 10px 12px; }
 .nav button[aria-current="page"] { color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--neon) 34%, transparent), color-mix(in srgb, var(--neon) 12%, transparent)); }
 .nav-ico { filter: none; opacity: 1; display: block; font-size: 1.25rem; } .nav button[aria-current="page"] .nav-ico { transform: none; color: #ff8a98; }
-.nav-indicatore { border-radius: 3px; }
+.nav button { position: relative; } .nav button[aria-current="page"]::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--neon); box-shadow: 0 0 10px var(--neon); animation: nav-linea .32s cubic-bezier(.2, .9, .3, 1); } @keyframes nav-linea { from { transform: scaleX(0); } }
 
 @media (max-width: 640px) { /* una riga sola: logo, monete, frammenti, avatar */
   .testa { flex-wrap: nowrap; gap: 8px; padding: 10px 0 8px; } .logo { font-size: 1.12rem; } .salvataggio { font-size: 0; gap: 0; order: -1; margin-right: -2px; } .monete { padding: 3px 9px 3px 5px; } .profilo-testa-btn > span:not([class]) { display: none; } .profilo-testa-btn { padding: 3px; }
@@ -3319,6 +3318,13 @@ body.in-lobby { overflow: hidden; }
 .lb-modo small { display: block; font-size: .74rem; color: #b4bfe2; } .lb-modo b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 400 .82rem/1.15 var(--titolo); overflow: hidden; }
 .in-lobby:not(.in-battaglia) #chat-tasto { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
 
+/* Noidoku: il cartellone in basso a sinistra (29 dic 2026) */
+.lb-giu { flex-wrap: wrap; }
+.lb-noidoku { flex: 1 0 100%; order: -1; position: relative; display: grid; grid-template-columns: 66px 1fr auto; align-items: center; gap: 10px; height: 54px; padding-right: 12px; overflow: hidden; clip-path: var(--taglio); color: #fff; text-decoration: none; background: radial-gradient(circle at 88% 20%, #ff5a4e 0 26px, transparent 27px), linear-gradient(100deg, #7c0f2c, #3a0f28 62%, #1c0c1e); box-shadow: inset 0 0 0 1.5px rgba(255, 90, 110, .55); transition: filter .15s, transform .15s; }
+.lb-noidoku img { width: 74px; height: auto; margin: 2px 0 0 4px; } .lb-noidoku span { min-width: 0; } .lb-noidoku b { display: block; font: 400 1.12rem/1 var(--display); letter-spacing: .02em; text-shadow: 0 2px 0 #4a0616, 0 0 14px rgba(255, 46, 70, .9); } .lb-noidoku small { display: block; margin-top: 3px; font-size: .8rem; line-height: 1.15; color: #ffd9d4; } .lb-noidoku em { position: relative; padding: 8px 13px; font: 400 .84rem/1 var(--titolo); font-style: normal; color: #2a0b12; background: #ffd443; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+@media (max-width: 380px) { .lb-noidoku { grid-template-columns: 58px 1fr auto; gap: 8px; } .lb-noidoku img { width: 64px; } .lb-noidoku b { font-size: 1rem; } .lb-noidoku small { font-size: .74rem; white-space: nowrap; } .lb-noidoku em { padding: 8px 10px; font-size: .78rem; } }
+.lb-noidoku:hover { filter: brightness(1.14); } .lb-noidoku:active { transform: scale(.98); }
+
 /* pannello di lato */
 .lb-velo { position: fixed; inset: 0; z-index: 27; background: rgba(4, 5, 14, .55); }
 body:has(.lb-pannello) #chat-tasto { display: none; }
@@ -3344,7 +3350,8 @@ body:has(.lb-pannello) #chat-tasto { display: none; }
   .lb-giu { left: auto; right: 0; bottom: 24px; width: 330px; padding: 0; flex-direction: column; }
   .lb-gioca { flex: none; padding: 15px 18px 16px; } .lb-gioca b { font-size: 2.5rem; } .lb-gioca small { font-size: .95rem; }
   .lb-modo { max-width: none; padding: 10px 18px; } .lb-modo b { font-size: 1.05rem; } .lb-modo small { font-size: .8rem; }
-  .in-lobby:not(.in-battaglia) #chat-tasto { right: auto; left: 28px; bottom: 24px; }
+  .in-lobby:not(.in-battaglia) #chat-tasto { right: auto; left: 28px; bottom: 154px; }
+  .lobby > .lb-noidoku { position: absolute; left: 0; bottom: 24px; z-index: 4; width: 330px; height: 114px; grid-template-columns: 124px 1fr; grid-template-rows: 1fr auto; gap: 4px 12px; padding: 13px 14px 12px 0; background: radial-gradient(circle at 90% 14%, #ff5a4e 0 34px, transparent 35px), linear-gradient(100deg, #7c0f2c, #3a0f28 62%, #1c0c1e); } .lb-noidoku img { grid-row: 1 / 3; width: 134px; margin: 0 0 0 6px; } .lb-noidoku b { font-size: 1.5rem; } .lb-noidoku small { font-size: .88rem; } .lb-noidoku em { justify-self: start; padding: 9px 18px; font-size: .95rem; }
   .lb-nome b { font-size: 1.25rem; } .lb-nome small { font-size: .92rem; } .lb-nome { left: -190px; width: 380px; } .lb-nome > span { min-width: 210px; }
   .in-lobby .nav { max-width: 860px; width: 100%; margin: 0 auto; }
 }
@@ -3353,7 +3360,7 @@ body:has(.lb-pannello) #chat-tasto { display: none; }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .in-lobby .testa { padding: 6px 0 4px; } .in-lobby .nav button { padding: 5px 8px; flex-direction: row; }
   .lb-lato { top: 6px; gap: 6px; } .lb-t { width: 170px; grid-template-columns: 40px 1fr; padding: 4px 8px 4px 4px; gap: 8px; } .lb-ico { width: 38px; height: 38px; font-size: 1.3rem; } .lb-testo { justify-items: start; } .lb-testo small { display: none; }
-  .lb-giu { left: auto; right: 0; width: 230px; bottom: 8px; padding: 0; flex-direction: column; gap: 5px; } .lb-gioca { flex: none; padding: 6px 12px; } .lb-gioca b { font-size: 1.3rem; } .lb-gioca small, .lb-modo small { display: none; } .lb-modo { max-width: none; padding: 5px 12px; }
+  .lobby > .lb-noidoku { position: absolute; z-index: 4; left: 66px; bottom: 8px; width: 218px; height: 46px; grid-template-columns: 54px 1fr auto; grid-template-rows: 1fr; gap: 6px; padding: 0 8px 0 0; } .lb-noidoku img { grid-row: 1; width: 56px; margin: 0; } .lb-noidoku b { font-size: .92rem; } .lb-noidoku small { display: none; } .lb-noidoku em { justify-self: end; padding: 7px 10px; font-size: .78rem; } .lb-giu { left: auto; right: 0; width: 230px; bottom: 8px; padding: 0; flex-direction: column; gap: 5px; } .lb-gioca { flex: none; padding: 6px 12px; } .lb-gioca b { font-size: 1.3rem; } .lb-gioca small, .lb-modo small { display: none; } .lb-modo { max-width: none; padding: 5px 12px; }
   .in-lobby:not(.in-battaglia) #chat-tasto { right: auto; left: 12px; bottom: 8px; width: 44px; height: 44px; } .lb-nome small { display: none; } .lb-nome button { width: 34px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .lb-carta, .lb-raggio, .lb-scintille i, .lb-gioca::after, .entra .lb-pannello, .entra .lb-velo, .lb-eroe .lb-carta { animation: none !important; } }
@@ -3650,7 +3657,6 @@ body.in-zone { overflow: hidden; } body.in-zone #chat-tasto { display: none; }
     <button data-vista="negozio" data-fx="salto"><i class="nav-ico" data-ico="negozio" aria-hidden="true"></i>Negozio</button>
     <button data-vista="amici" data-fx="salto"><i class="nav-ico" data-ico="trofeo" aria-hidden="true"></i>Amici<span class="badge" hidden></span></button>
     <button data-vista="admin" data-fx="salto" class="nav-admin" hidden>Admin</button>
-    <span class="nav-indicatore" aria-hidden="true"></span>
   </nav>
   <main id="vista"></main>
 </div>
@@ -3688,7 +3694,7 @@ body.in-zone { overflow: hidden; } body.in-zone #chat-tasto { display: none; }
 <script src="progressi.0ca114b7.js"></script>
 <script src="extra.6a0e1517.js"></script>
 <script src="telaio.805ae76e.js"></script>
-<script src="lobby.bc1c20e1.js"></script>
+<script src="lobby.38c9139a.js"></script>
 <script src="stagioni.3f26c2ac.js"></script>
 <script src="notte.a4bbb3c7.js"></script>
 <script src="scalata.19826e99.js"></script>
@@ -3696,7 +3702,7 @@ body.in-zone { overflow: hidden; } body.in-zone #chat-tasto { display: none; }
 <script src="minigiochi.f609bd35.js"></script>
 <script src="zone.d3edabe3.js"></script>
 <script src="chat.bed96f6b.js"></script>
-<script src="app.f05505a7.js"></script>
+<script src="app.7fbe9b72.js"></script>
 <script>
   // app installabile: avvio veloce e immagini già in memoria
   if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

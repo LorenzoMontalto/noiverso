@@ -278,6 +278,7 @@
   $("b-negozio").onclick = () => negozio(); $("b-storia").onclick = () => vista("storia"); $("b-regole").onclick = () => regole(false); $("p-regole").onclick = () => regole(false); $("b-opz").onclick = opzioni; document.querySelectorAll("[data-casa]").forEach(b => b.onclick = () => vista("casa")); $("esci").onclick = () => { salva(); if (G.modo === "inf") manda(); vista(G.modo === "storia" ? "storia" : "casa"); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.fine) salva(); });
   $("ripasso").innerHTML = [["Uno per colore", 4, [0, 1, 2, 3, 6]], ["Uno per riga e colonna", 1, [0, 2, 4, 7]], ["Non si toccano", 4, [0, 1, 2, 3, 5, 6, 7, 8]]].map(([a, f, x]) => `<div><span>${[...Array(9).keys()].map(i => `<i class="${x.includes(i) ? "x" : ""}">${i === f ? faccia("rojo") : ""}</i>`).join("")}</span>${a}</div>`).join("");
+  if (/\/noidoku\/?(index\.html)?$/.test(location.pathname)) { $("a-noiverso").hidden = false; document.body.classList.add("con-noiverso"); }   // solo dentro il sito di Noiverso
   ticca(document); ticSi(); casa(); manda(); window.addEventListener("online", () => manda()); document.addEventListener("visibilitychange", () => { if (!document.hidden) { if ($("gara").classList.contains("on")) gara(); else if (!G || G.fine || !$("partita").classList.contains("on")) { ST = null; manda(); } } }); window.NOIDOKU = { stato: () => ({ G, sc, S, ST }) };
 
   /* ---------- progressi anche sugli altri dispositivi, quando la pagina lo permette ---------- */
