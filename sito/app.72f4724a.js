@@ -625,7 +625,7 @@ function potenziaCarta(id, el, restaQui) {
   Missioni.evento("potenzia", { id });
   salva();
   if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 40, forma: "stella", colori: ["#6fe3a0", "#3fd8ff", "#ffffff"], velocita: 7, dimensione: 5, durata: 1100 }); }
-  if (restaQui) { disegna(); mostraAvviso(`${PER_ID[id].nome} sale al livello ${S.liv[id]}!${traguardoTra(inf.liv, S.liv[id])}`); }
+  if (restaQui) { disegna(); mostraAvviso(`${PER_ID[id].nome} sale al livello ${S.liv[id]}!${traguardoTra(inf.liv, S.liv[id])}`, traguardoTra(inf.liv, S.liv[id]) ? undefined : "liv:" + id); }
   else { disegna(); apriDettaglio(id); const t = traguardoTra(inf.liv, S.liv[id]); if (t && S.liv[id] < LIVELLO_MAX) mostraAvviso(PER_ID[id].nome + "." + t); }
   const lb = $("#livello-box"); if (lb) FX.riavvia(lb, "sale");
   if (S.liv[id] === LIVELLO_MAX) mostraAvviso(`${PER_ID[id].nome} è al livello 30! Ora giocaci in battaglia per prendere la lode.`);
@@ -817,13 +817,19 @@ function chiudiModale() {
 
 // Avvisi in fila: uno alla volta (toccandolo passi al prossimo). A fine battaglia non escono come avvisi:
 // finiscono tutti nel riepilogo «Progressi di questa partita» sotto il risultato.
-function mostraAvviso(testo) {
+// chiave: gli avvisi con la stessa chiave si sostituiscono (dieci livelli di fila della stessa carta = un avviso solo, l'ultimo)
+function mostraAvviso(testo, chiave) {
   testo = String(testo == null ? "" : testo).trim(); if (!testo) return;
   if (Riepilogo.attivo()) { Riepilogo.aggiungi(testo); return; }
   // nov 2026: mentre apri una bustina gli avvisi (frammenti, monete, missioni, trofei…) aspettano: arrivano dopo le carte
   if (mostraAvviso.trattieni) { const t = mostraAvviso.trattenuti || (mostraAvviso.trattenuti = []); if (!t.includes(testo)) t.push(testo); return; }
   const c = mostraAvviso.coda || (mostraAvviso.coda = []);
   if (mostraAvviso.ora === testo || c.includes(testo)) return;
+  if (typeof chiave === "string") {
+    const K = mostraAvviso.chiavi || (mostraAvviso.chiavi = new Map()), v = K.get(chiave), i = c.indexOf(v); K.set(chiave, testo);
+    if (v && mostraAvviso.ora === v) { c.unshift(testo); mostraAvviso.prossimo(true); return; }
+    if (i >= 0) { c[i] = testo; return; }
+  }
   c.push(testo);
   if (!mostraAvviso.ora) mostraAvviso.prossimo(); else mostraAvviso.conta();
 }
@@ -834,25 +840,27 @@ mostraAvviso.libera = (dopo = 0) => {
   if (!mostraAvviso.trattieni) return;
   mostraAvviso.trattieni = false;
   const l = mostraAvviso.trattenuti || []; mostraAvviso.trattenuti = [];
-  if (l.length) setTimeout(() => l.forEach(mostraAvviso), dopo);
+  if (l.length) setTimeout(() => l.forEach(t => mostraAvviso(t)), dopo);
 };
 mostraAvviso.conta = () => { const el = $("#avviso"), n = (mostraAvviso.coda || []).length; if (el && mostraAvviso.ora) el.dataset.altri = n ? `+${n}` : ""; };
-mostraAvviso.prossimo = () => {
+// la × chiude quello che si vede e tutti quelli in coda
+mostraAvviso.chiudiTutti = () => { mostraAvviso.coda = []; mostraAvviso.prossimo(); };
+mostraAvviso.prossimo = fermo => {
   const el = $("#avviso"), c = mostraAvviso.coda || [];
   clearTimeout(mostraAvviso._t);
   const t = c.shift(); mostraAvviso.ora = t || null;
   if (!t) { el.hidden = true; return; }
   el.classList.remove("via"); el.style.removeProperty("--dx"); el.style.removeProperty("--dy"); el.style.opacity = "";
-  el.textContent = t; mostraAvviso.conta(); el.hidden = false; FX.riavvia(el, "entra");
+  $("#avviso-t").textContent = t; mostraAvviso.conta(); el.hidden = false; if (fermo !== true) FX.riavvia(el, "entra");
   // tempo per leggere: più lungo per i testi lunghi, più corto se ce ne sono altri in coda
   const leggi = Math.min(6500, 2600 + t.length * 35);
-  mostraAvviso._t = setTimeout(mostraAvviso.prossimo, c.length ? Math.min(leggi, 3500) : leggi);
+  mostraAvviso._t = setTimeout(() => mostraAvviso.prossimo(), c.length ? Math.min(leggi, 3500) : leggi);
 };
 // scorrendo l'avviso (in su o di lato) lo mandi via; un tocco lo chiude come prima
 (() => {
   let x0 = null, y0 = 0, spostato = false;
   const el = () => $("#avviso");
-  addEventListener("pointerdown", e => { if (e.target.id !== "avviso") return; x0 = e.clientX; y0 = e.clientY; spostato = false; clearTimeout(mostraAvviso._t); });
+  addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest("#avviso") || e.target.closest("#avviso-x")) return; x0 = e.clientX; y0 = e.clientY; spostato = false; clearTimeout(mostraAvviso._t); });
   addEventListener("pointermove", e => {
     if (x0 === null) return; const dx = e.clientX - x0, dy = Math.min(0, e.clientY - y0);
     if (Math.abs(dx) > 6 || dy < -6) spostato = true;
@@ -861,8 +869,8 @@ mostraAvviso.prossimo = () => {
   const fine = e => {
     if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; const a = el();
     setTimeout(() => { mostraAvviso._salta = false; }, 350);   // il "click" che segue uno scorrimento non deve chiudere anche il prossimo avviso
-    if (Math.abs(dx) > 70 || dy < -35) { a.classList.add("via"); a.style.setProperty("--dx", Math.sign(dx) * (Math.abs(dx) > 70 ? 400 : 0) + "px"); a.style.setProperty("--dy", (dy < -35 ? -120 : 0) + "px"); mostraAvviso._salta = true; setTimeout(mostraAvviso.prossimo, 220); }
-    else { a.style.removeProperty("--dx"); a.style.removeProperty("--dy"); a.style.opacity = ""; if (spostato) mostraAvviso._salta = true; mostraAvviso._t = setTimeout(mostraAvviso.prossimo, 2500); }
+    if (Math.abs(dx) > 70 || dy < -35) { a.classList.add("via"); a.style.setProperty("--dx", Math.sign(dx) * (Math.abs(dx) > 70 ? 400 : 0) + "px"); a.style.setProperty("--dy", (dy < -35 ? -120 : 0) + "px"); mostraAvviso._salta = true; setTimeout(() => mostraAvviso.prossimo(), 220); }
+    else { a.style.removeProperty("--dx"); a.style.removeProperty("--dy"); a.style.opacity = ""; if (spostato) mostraAvviso._salta = true; mostraAvviso._t = setTimeout(() => mostraAvviso.prossimo(), 2500); }
   };
   addEventListener("pointerup", fine); addEventListener("pointercancel", fine);
 })();
@@ -3580,7 +3588,8 @@ document.addEventListener("change", e => { if (e.target.id === "img-file" && e.t
 document.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.vetrina !== undefined) { Vetrina.metti(+e.target.dataset.vetrina, e.target.value); return; } if (e.target.dataset && e.target.dataset.reazImg !== undefined && e.target.files.length) Reazioni.immagine(+e.target.dataset.reazImg, e.target.files[0]); });
 document.addEventListener("click", e => {
   if (e.target.closest && e.target.closest('#mondo[data-trascinato]')) return;
-  if (e.target.id === "avviso") { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
+  if (e.target.closest("#avviso-x")) { mostraAvviso.chiudiTutti(); return; }
+  if (e.target.closest("#avviso")) { if (mostraAvviso._salta) { mostraAvviso._salta = false; return; } mostraAvviso.prossimo(); return; }
   const t = e.target.closest("[data-guarda-vivo],[data-album-amico],[data-regalo],[data-negozio-scheda],[data-titolo-profilo],[data-rb-carta],[data-cosm-compra],[data-cc-usa],[data-cosm-usa],[data-crea],[data-mistero],[data-arena-scegli],[data-offerta-sp],[data-profilo-amico],[data-sfida-vivo],[data-compra-graffito],[data-emoji-per],[data-bomboletta],[data-scegli-graffito],[data-scheda-album],[data-trofeo],[data-titolo],[data-scambio-amico],[data-scambio-chiedo],[data-scambio-offro],[data-scambio-indietro],[data-scambio-accetta],[data-scambio-rifiuta],[data-scambio-annulla],[data-scambio-ritira],[data-reazione],[data-reazioni],[data-slot],[data-sq-az],[data-sfida-amico],[data-missione],[data-boss-premio],[data-compra],[data-riapri-codice],[data-capitolo],[data-tappa],[data-tappa-via],[data-scrigno],[data-ed-filtro],[data-avatar],[data-imp],[data-profilo],[data-admin],#profilo-btn,[data-azione],[data-vista],[data-filtro],[data-filtro-sq],[data-filtra],[data-dettaglio],[data-scegli],[data-sfida],[data-apri],[data-riscuoti],[data-pass-scelta],[data-pot-carta],[data-apri-blocco],[data-dett-vai],[data-foto],[data-squadra],[data-sposta],[data-togli],.gira,.carta[role=button],[data-sfida-settimana],[data-riscuoti-settimana],[data-admin-evidenza],[data-torneo],[data-scegli-squadra]");
   if (!t) {
     if (e.target.id === "modale" && !$("#modale").dataset.bloccata) chiudiModale();
