@@ -121,8 +121,21 @@ const Telai = (() => {
   const st = document.createElement("style");
   st.textContent = `:root { --sagoma: polygon(${sagoma}); }\n` + Object.keys(RAR).map(k => `.tl-${k}{background-image:url("${url(k)}")}`).join("\n") + "\n" + Object.keys(CC).map(k => `.cc-telaio.${k}{background-image:url("${url(k)}")}`).join("\n");
   document.head.appendChild(st);
+  // cornici «Firma» (stili.js): solo di una carta, nei colori della sua serie, con lo stemma della serie in basso. Tre gradi sempre più ricchi.
+  // La regola CSS di ogni coppia serie+grado si scrive la prima volta che serve.
+  const scritte = new Set();
+  function svgFirma(serie, g) {
+    const q = (typeof SERIE !== "undefined" && SERIE[serie]) || { colore: "#ffd35a", simbolo: "★" }, c = /^#f{6}$/i.test(q.colore) ? "#ffd35a" : q.colore, oro = "#ffd76a";
+    const cols = g === 1 ? ["#0c0e20", c, "#0c0e20", c, "#0c0e20"] : g === 2 ? [c, "#0c0e20", oro, "#0c0e20", c] : ["#fff6cf", c, oro, "#ffffff", c, oro, "#fff6cf"], neon = g === 3 ? oro : c;
+    let s = corpo("fr", cols, neon, g === 1 ? 15 : 18) + quattro(g === 1 ? c : oro, 88 + g * 18, 48 + g * 10);
+    if (g > 1) s += tratto(via(punti(25)), c, 3) + ala(c, "#ffffff", 370, 66 + g * 14) + lati(rombo(4, 370, 15, c, "#ffffff"));
+    if (g > 2) s += ala(oro, "#ffffff", 220, 52) + ala(oro, "#ffffff", 520, 52) + cresta(oro, "#ffffff", 104) + lati(rombo(3, 220, 11, c, "#ffffff") + rombo(3, 520, 11, c, "#ffffff")) + stella(250, -4, 17, "#ffffff") + tratto(via(punti(30)), oro, 1.6);
+    s += `${g > 1 ? pieno(P([120, 690], [196, 676], [196, 716], [120, 712], [136, 701]), oro) + pieno(P([380, 690], [304, 676], [304, 716], [380, 712], [364, 701]), oro) : ""}${tondo(250, 688, 34, "#06070f")}<circle cx="250" cy="688" r="30" fill="${c}" stroke="${g > 1 ? oro : "#ffffff"}" stroke-width="6"/><text x="250" y="701" text-anchor="middle" font-size="36" font-family="Arial, sans-serif" fill="#fff" stroke="#06070f" stroke-width="5" paint-order="stroke">${q.simbolo}</text>`;
+    return fine(sfuma("fr", cols), s);
+  }
+  function classeFirma(serie, g) { const k = `fr-${serie}-${g}`; if (!scritte.has(k)) { scritte.add(k); st.appendChild(document.createTextNode(`\n.cc-telaio.${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(svgFirma(serie, g))}")}`)); } return k + (g > 1 ? " firma-viva" : "") + (g > 2 ? " firma-divina" : ""); }
   // la stessa cornice come immagine, per disegnarla sulle carte 3D
   const imm = {};
   const immagine = id => imm[id] || (imm[id] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url(id); }));
-  return { svg, url, immagine, immBusta, ha: id => !!(RAR[id] || CC[id]), colore: id => (CC[id] || [])[1], punti: punti(0), elenco: () => [...Object.keys(RAR), ...Object.keys(CC)] };
+  return { svg, url, classeFirma, immagine, immBusta, ha: id => !!(RAR[id] || CC[id]), colore: id => (CC[id] || [])[1], punti: punti(0), elenco: () => [...Object.keys(RAR), ...Object.keys(CC)] };
 })();

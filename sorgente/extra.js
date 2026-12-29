@@ -9,6 +9,7 @@ const num = x => Number(x) || 0;
 // ---------------- Cosmetici ----------------
 // Non cambiano la forza: cornici per l'avatar, colore del nome, sfondo della vetrina. Si vedono anche in classifica.
 const Cosmetici = (() => {
+  const capitoloFatto = k => STORIA.length > k && k >= 0 && stelleTappa(k, STORIA[k].tappe.length - 1) > 0;
   const CAT = {
     // cornici dell'avatar
     "cornice-neon":      { tipo: "cornice", nome: "Cornice Neon", prezzo: 800 },
@@ -77,6 +78,26 @@ const Cosmetici = (() => {
     "cc-galassia":       { tipo: "carta", nome: "Cornice carta Galassia", da: "Livello giocatore 55" },
     "cc-arcobaleno":     { tipo: "carta", nome: "Cornice carta Arcobaleno", da: "Livello giocatore 80" },
     "cc-diamante":       { tipo: "carta", nome: "Cornice carta Diamante", da: "Grado Platino in una stagione" },
+    // 29 dic 2026: i retri delle carte (disegni in stili.js). Mai nelle bustine: negozio, livelli del giocatore o un traguardo (se = quando si sblocca da solo)
+    "rt-griglia":        { tipo: "retro", nome: "Dorso Tramonto 8-bit", prezzo: 400 },
+    "rt-esagoni":        { tipo: "retro", nome: "Dorso Alveare", prezzo: 600 },
+    "rt-tigre":          { tipo: "retro", nome: "Dorso Tigre", prezzo: 800 },
+    "rt-onde":           { tipo: "retro", nome: "Dorso Onde", prezzo: 900 },
+    "rt-graffiti":       { tipo: "retro", nome: "Dorso Graffiti", prezzo: 1100 },
+    "rt-drago":          { tipo: "retro", nome: "Dorso Drago", prezzo: 1400 },
+    "rt-colosseo":       { tipo: "retro", nome: "Dorso Colosseo", prezzo: 1700 },
+    "rt-oro":            { tipo: "retro", nome: "Dorso Oro puro", prezzo: 2500 },
+    "rt-scintilla":      { tipo: "retro", nome: "Dorso Scintilla", da: "Livello giocatore 10" },
+    "rt-vortice":        { tipo: "retro", nome: "Dorso Vortice", da: "Livello giocatore 25" },
+    "rt-tempesta":       { tipo: "retro", nome: "Dorso Tempesta", da: "Livello giocatore 45" },
+    "rt-galassia":       { tipo: "retro", nome: "Dorso Galassia", da: "Livello giocatore 65" },
+    "rt-diamante":       { tipo: "retro", nome: "Dorso Diamante", da: "Livello giocatore 85" },
+    "rt-strada":         { tipo: "retro", nome: "Dorso Notte in città", da: "Finisci il capitolo 5 della storia", se: () => capitoloFatto(4) },
+    "rt-corona":         { tipo: "retro", nome: "Dorso Corona", da: "Finisci tutta la storia", se: () => capitoloFatto(STORIA.length - 1) },
+    "rt-duello":         { tipo: "retro", nome: "Dorso Duello", da: "Vinci 10 partite dal vivo", se: () => (S.stats.vinteVivo || 0) >= 10 },
+    "rt-boss":           { tipo: "retro", nome: "Dorso Teschio", da: "Batti 10 boss del giorno", se: () => (S.stats.bossGiorno || 0) >= 10 },
+    "rt-album":          { tipo: "retro", nome: "Dorso Collezionista", da: "Trova 300 carte diverse", se: () => possedute().length >= 300 },
+    "rt-firma":          { tipo: "retro", nome: "Dorso Firma", da: "Porta una carta allo stile 10", se: () => Object.values(S.stile || {}).some(x => x && x.n >= 10) },
   };
   // la Cornice del Maestro è unica: non si compra e non si trova, la ha solo la carta con 5 stelle di maestria
   const MAESTRO = "cc-maestro";
@@ -88,56 +109,62 @@ const Cosmetici = (() => {
     if (!CAT[id] || ha(id)) return false;
     const s = stato(); S.cosm = Object.assign({}, s, { have: Object.assign({}, s.have, { [id]: true }) });
     if (CAT[id].tipo !== "carta" && !S.cosm[CAT[id].tipo]) S.cosm[CAT[id].tipo] = id;   // il primo di un tipo si mette da solo
-    if (avvisa) setTimeout(() => mostraAvviso(CAT[id].tipo === "carta" ? `Nuova ${CAT[id].nome}! La metti dal dettaglio di ogni carta.` : `Nuovo cosmetico: ${CAT[id].nome}! Lo trovi nel profilo.`), 900);
+    if (avvisa) setTimeout(() => mostraAvviso(CAT[id].tipo === "carta" ? `Nuova ${CAT[id].nome}! La metti dal dettaglio di ogni carta.` : CAT[id].tipo === "retro" ? `Sbloccato: ${CAT[id].nome}! Lo metti aprendo un mazzo, tasto «Icona e dorso».` : `Nuovo cosmetico: ${CAT[id].nome}! Lo trovi nel profilo.`), 900);
     return true;
   }
-  function usa(tipo, id) { const s = stato(); if (id && (!ha(id) || CAT[id].tipo !== tipo)) return; S.cosm = Object.assign({}, s, { [tipo]: id || "" }); salva(); Archivio.pubblicaClassifica(); aggiornaTesta(); }
+  function usa(tipo, id) { const s = stato(); if (id && (!(ha(id) || S.admin) || !CAT[id] || CAT[id].tipo !== tipo)) return; S.cosm = Object.assign({}, s, { [tipo]: id || "" }); salva(); Archivio.pubblicaClassifica(); aggiornaTesta(); }
   // classi CSS (anche per gli altri giocatori, dai dati della classifica)
   const classeCornice = id => CAT[id] && CAT[id].tipo === "cornice" ? `cosm-${id}` : "";
   const classeNome = id => CAT[id] && CAT[id].tipo === "nome" ? `cosm-${id}` : "";
   const classeSfondo = id => CAT[id] && CAT[id].tipo === "sfondo" ? `cosm-${id}` : "";
   // cornice di una carta (solo se valida: quella del Maestro solo con 5 stelle su quella carta)
-  const valida = (cartaId, cc) => cc === MAESTRO ? typeof Maestria !== "undefined" && Maestria.stelle(cartaId) >= 5 : !!(CAT[cc] && CAT[cc].tipo === "carta" && ha(cc));
+  const valida = (cartaId, cc) => Stili.FIRMA[cc] ? Stili.ha(cartaId, cc) : S.admin ? !!NOMI_CARTA[cc] : cc === MAESTRO ? typeof Maestria !== "undefined" && Maestria.stelle(cartaId) >= 5 : !!(CAT[cc] && CAT[cc].tipo === "carta" && ha(cc));
   function corniceCarta(cartaId) { const cc = (stato().carte || {})[cartaId]; return cc && valida(cartaId, cc) ? cc : ""; }
-  function usaCarta(cartaId, cc) {
-    if (cc && !valida(cartaId, cc)) return;
+  function mettiCarta(cartaId, cc) {
     const s = stato(), carte = Object.assign({}, s.carte); if (cc) carte[cartaId] = cc; else delete carte[cartaId];
-    S.cosm = Object.assign({}, s, { carte }); salva(); apriDettaglio(cartaId); disegnaQuieto();
+    S.cosm = Object.assign({}, s, { carte });
   }
+  function usaCarta(cartaId, cc) { if (cc && !valida(cartaId, cc)) return; mettiCarta(cartaId, cc); salva(); apriDettaglio(cartaId); disegnaQuieto(); }
   // il "telaio" sopra l'immagine della carta (anche per le carte degli amici, con la loro cornice)
-  const htmlTelaio = cc => cc && NOMI_CARTA[cc] ? `<i class="cc-telaio ${cc}" aria-hidden="true"></i>${cc === MAESTRO ? `<i class="cc-deco" aria-hidden="true"><span>MAESTRO</span></i>` : ""}` : "";
+  const htmlTelaio = (cc, cartaId) => Stili.FIRMA[cc] ? cartaId && PER_ID[cartaId] ? `<i class="cc-telaio ${Telai.classeFirma(PER_ID[cartaId].serie, +cc.slice(-1))}" aria-hidden="true"></i>` : "" : cc && NOMI_CARTA[cc] ? `<i class="cc-telaio ${cc}" aria-hidden="true"></i>${cc === MAESTRO ? `<i class="cc-deco" aria-hidden="true"><span>MAESTRO</span></i>` : ""}` : "";
   function htmlSceltaCarta(cartaId) {
-    if (S.admin || !S.carte[cartaId]) return "";
-    const attuale = corniceCarta(cartaId), maestro = valida(cartaId, MAESTRO);
-    const mie = Object.keys(CAT).filter(id => CAT[id].tipo === "carta" && ha(id));
-    return `<div class="cc-scelta"><b>Cornice della carta</b><div class="filtri">
-      <button class="chip" data-cc-usa="${cartaId}:" aria-pressed="${!attuale}">Nessuna</button>
-      ${maestro ? `<button class="chip cc-chip-maestro" data-cc-usa="${cartaId}:${MAESTRO}" aria-pressed="${attuale === MAESTRO}">★ Maestro</button>` : ""}
-      ${mie.map(id => `<button class="chip" data-cc-usa="${cartaId}:${id}" aria-pressed="${attuale === id}">${esc(NOMI_CARTA[id])}</button>`).join("")}</div>
-      <p class="nota">${maestro ? "La Cornice del Maestro è solo di questa carta: l'ha guadagnata con 5 stelle di maestria." : "La Cornice del Maestro si sblocca solo per la carta che arriva a 5 stelle di maestria."}${mie.length ? "" : " Le altre cornici si trovano nel negozio e salendo di livello."}</p></div>`;
+    if (!S.carte[cartaId]) return "";
+    const attuale = corniceCarta(cartaId), maestro = valida(cartaId, MAESTRO), firme = Object.keys(Stili.FIRMA).filter(k => valida(cartaId, k));
+    const mie = Object.keys(CAT).filter(id => CAT[id].tipo === "carta" && valida(cartaId, id)), b = (k, n) => `<button class="st-b" data-cc-usa="${cartaId}:${k}" aria-pressed="${attuale === k}">${n}</button>`;
+    return `<div class="st-fila"><b>Cornice</b><div>${b("", "Nessuna")}${firme.map(k => b(k, Stili.FIRMA[k])).join("")}${maestro ? b(MAESTRO, "★ Maestro") : ""}${mie.map(id => b(id, esc(NOMI_CARTA[id]))).join("")}</div>
+      ${mie.length ? "" : `<p class="nota piccola">Le altre cornici si comprano nel negozio (Stile) o si prendono salendo di livello, e vanno su qualsiasi carta. Quella del Maestro arriva con 5 stelle di maestria.</p>`}</div>`;
   }
   // ---- negozio: tutte le cornici delle carte (e gli altri cosmetici in vendita), sempre lì ----
   function compra(id, el) {
     const x = CAT[id]; if (!attivoExtra() || !x || !x.prezzo || ha(id) || S.monete < x.prezzo) return;
     S.monete -= x.prezzo; sblocca(id, false); salva(); aggiornaTesta(); Archivio.pubblicaClassifica(); disegna();
     if (el) { const [px, py] = FX.centro(el); FX.esplosione(px, py, { n: 40, forma: "moneta", colori: ["#f2c14e", "#fff3c4"], velocita: 7, dimensione: 6 }); }
-    mostraAvviso(x.tipo === "carta" ? `Comprata: ${x.nome}! La metti dal dettaglio di ogni carta.` : `Comprato: ${x.nome}! Lo metti dal tuo profilo.`);
+    if (x.tipo === "retro") Zone.mettiRetro(id);
+    mostraAvviso(x.tipo === "carta" ? `Comprata: ${x.nome}! La metti dal dettaglio di ogni carta.` : x.tipo === "retro" ? `Comprato: ${x.nome}! È già sul mazzo in uso.` : `Comprato: ${x.nome}! Lo metti dal tuo profilo.`);
   }
+  // tutti i retri: in uso, tuoi, in vendita, da sbloccare. Si usa nel negozio e nel foglio dei Mazzi
+  function htmlRetri() {
+    const uso = Stili.mioRetro(), CR = id => CAT[id] || { nome: "Dorso Noiverso" }, mio = id => id === "rt-noi" || ha(id) || S.admin, ord = id => mio(id) ? 0 : CR(id).prezzo ? 1 : 2;
+    return `<div class="rt-griglia-lista">${Object.keys(Stili.RETRI).sort((a, b) => ord(a) - ord(b) || (CR(a).prezzo || 0) - (CR(b).prezzo || 0)).map(id => `<div class="rt-voce${id === uso ? " usa" : ""}${mio(id) ? "" : " no"}">${Stili.htmlRetro(id)}<b>${esc(CR(id).nome.replace("Dorso ", ""))}</b>${id === uso ? `<em>In uso</em>` : mio(id) ? `<button class="btn piccolo" data-retro="${id}">Usa</button>` : CR(id).prezzo ? `<button class="btn piccolo oro" data-fx="monete" data-retro="${id}" ${S.monete >= CR(id).prezzo ? "" : "disabled"}>${CR(id).prezzo} <i class="moneta-ico"></i></button>` : `<small>🔒 ${esc(CR(id).da)}</small>`}</div>`).join("")}</div>`;
+  }
+  addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-retro]"); if (!t || t.disabled) return; const id = t.dataset.retro; if (id !== "rt-noi" && !ha(id) && !S.admin) compra(id, t); else Zone.mettiRetro(id); Zone.aggiornaRetri(); });
   function htmlNegozio() {
     if (!attivoExtra()) return "";
     const sq = squadraAttiva().carte.filter(Boolean), prova = PER_ID[sq[0]] || possedute()[0] || CARTE[0];
     const carte = Object.keys(CAT).filter(id => CAT[id].tipo === "carta"), inVendita = carte.filter(id => CAT[id].prezzo).sort((a, b) => CAT[a].prezzo - CAT[b].prezzo), altre = carte.filter(id => !CAT[id].prezzo);
     const bottone = id => ha(id) ? `<span class="cc-tua">✓ Già tua</span>` : `<button class="btn primario" data-fx="monete" data-cosm-compra="${id}" ${S.monete >= CAT[id].prezzo ? "" : "disabled"}>${CAT[id].prezzo} <i class="moneta-ico"></i></button>`;
-    const profilo = Object.keys(CAT).filter(id => CAT[id].prezzo && CAT[id].tipo !== "carta");
+    const profilo = Object.keys(CAT).filter(id => CAT[id].prezzo && !["carta", "retro"].includes(CAT[id].tipo));
+    const zc = (cc) => `<div class="zc cc-prova">${Zone.htmlCartaZ(prova.id, { subito: 1, st: { c: cc } })}</div>`;
     const anteprima = id => CAT[id].tipo === "cornice" ? avatar(S.profilo.avatar, id, "grande") : CAT[id].tipo === "nome" ? `<b class="cosm-prova-nome ${classeNome(id)}">${esc(S.profilo.nome || "Nome")}</b>` : `<i class="cosm-prova-sfondo ${classeSfondo(id)}"></i>`;
-    return `<div class="titolo-riga piccola"><h3>Cornici delle carte</h3><p class="nota">Le compri una volta e le metti su tutte le carte che vuoi, dal dettaglio della carta. Le vedono anche gli amici, in classifica e in battaglia. Non cambiano la forza.</p></div>
+    return `<div class="titolo-riga piccola"><h3>Dorsi delle carte</h3><p class="nota">Il disegno dietro le carte coperte: lo vede anche l'avversario. «Usa» lo mette sul mazzo in uso; per gli altri apri il mazzo in Carte › Mazzi.</p></div>${htmlRetri()}
+      <div class="titolo-riga piccola"><h3>Cornici delle carte</h3><p class="nota">Le compri una volta e le metti su tutte le carte che vuoi, dal dettaglio della carta. Le vedono anche gli amici, in classifica e in battaglia. Non cambiano la forza.</p></div>
       <div class="vetrina cc-vetrina">${inVendita.map(id => `<div class="prodotto cc-prodotto ${ha(id) ? "cc-mia" : ""}">
-          ${htmlCarta(prova, { piccola: true, cc: id })}
+          ${zc(id)}
           <b>${esc(NOMI_CARTA[id])}</b><span class="nota">${esc(CAT[id].desc || "")}</span>
           <div class="prodotto-prezzi">${bottone(id)}</div></div>`).join("")}</div>
       <details class="cc-altre"><summary>Cornici che non si comprano (${altre.length + 1})</summary><div class="vetrina cc-vetrina">
-        ${altre.map(id => `<div class="prodotto cc-prodotto ${ha(id) ? "cc-mia" : "cc-chiusa"}">${htmlCarta(prova, { piccola: true, cc: id })}<b>${esc(NOMI_CARTA[id])}</b><span class="nota">${ha(id) ? "✓ Già tua" : "🔒 " + esc(CAT[id].da)}</span></div>`).join("")}
-        <div class="prodotto cc-prodotto cc-chiusa">${htmlCarta(prova, { piccola: true, cc: MAESTRO })}<b>Maestro</b><span class="nota">🔒 Solo sulla carta che arriva a 5 stelle di maestria (una per carta)</span></div>
+        ${altre.map(id => `<div class="prodotto cc-prodotto ${ha(id) ? "cc-mia" : "cc-chiusa"}">${zc(id)}<b>${esc(NOMI_CARTA[id])}</b><span class="nota">${ha(id) ? "✓ Già tua" : "🔒 " + esc(CAT[id].da)}</span></div>`).join("")}
+        <div class="prodotto cc-prodotto cc-chiusa">${zc(MAESTRO)}<b>Maestro</b><span class="nota">🔒 Solo sulla carta che arriva a 5 stelle di maestria (una per carta)</span></div>
       </div></details>
       <div class="titolo-riga piccola"><h3>Per il tuo profilo</h3><p class="nota">Cornice dell'avatar, colore del nome e sfondo della vetrina: li scegli dal tuo profilo e li vedono tutti in classifica.</p></div>
       <div class="vetrina cosm-vetrina">${profilo.map(id => `<div class="prodotto cosm-prodotto ${ha(id) ? "cc-mia" : ""}">
@@ -156,7 +183,7 @@ const Cosmetici = (() => {
     }).join("") + (() => { const n = Object.keys(CAT).filter(id => CAT[id].tipo === "carta" && ha(id)).length, m = possedute().filter(c => Maestria.stelle(c.id) >= 5).length;
       return `<div class="cosm-riga"><b>Cornici delle carte</b><p class="nota">Ne hai ${n}${m ? `, più ${m} ${m === 1 ? "Cornice del Maestro" : "Cornici del Maestro"} (una per ogni carta con 5 stelle)` : ""}. Si mettono dal dettaglio di ogni carta.</p></div>`; })();
   }
-  return { CAT, MAESTRO, compra, htmlNegozio, corniceCarta, usaCarta, htmlTelaio, htmlSceltaCarta, ha, sblocca, usa, stato, classeCornice, classeNome, classeSfondo, avatar, htmlProfilo };
+  return { CAT, MAESTRO, compra, htmlNegozio, htmlRetri, corniceCarta, usaCarta, mettiCarta, htmlTelaio, htmlSceltaCarta, ha, sblocca, usa, stato, classeCornice, classeNome, classeSfondo, avatar, htmlProfilo };
 })();
 
 // ---------------- Maestria delle carte ----------------
@@ -568,7 +595,7 @@ const Offerte = (() => {
     const l = elenco(); if (!l.length) return "";
     return `<div class="titolo-riga piccola"><h3>Offerte speciali di oggi</h3><p class="nota">Cambiano ogni giorno e sono diverse per ognuno. Le bustine restano qui sotto come sempre.</p></div>
       <div class="offerte-speciali">${l.map(o => `<div class="off-sp ${preso(o.k) ? "presa" : ""}">
-        ${o.k === "carta" ? htmlCarta(PER_ID[o.id], { piccola: true, coperta: !preso(o.k) }) : o.k === "pot" ? htmlCarta(PER_ID[o.id], { piccola: true }) : Cosmetici.CAT[o.id].tipo === "carta" ? htmlCarta(possedute()[0] || CARTE[0], { piccola: true, cc: o.id }) : `<div class="off-cosm"><span class="cornice-avatar ${Cosmetici.classeCornice(o.id)}">${htmlAvatar(S.profilo.avatar)}</span><b class="${Cosmetici.classeNome(o.id)}">${esc(S.profilo.nome || "")}</b></div>`}
+        ${o.k === "carta" ? htmlCarta(PER_ID[o.id], { piccola: true, coperta: !preso(o.k) }) : o.k === "pot" ? htmlCarta(PER_ID[o.id], { piccola: true }) : ["carta", "retro"].includes(Cosmetici.CAT[o.id].tipo) ? Cosmetici.CAT[o.id].tipo === "retro" ? Stili.htmlRetro(o.id) : `<div class="zc cc-prova">${Zone.htmlCartaZ((possedute()[0] || CARTE[0]).id, { subito: 1, st: { c: o.id } })}</div>` : `<div class="off-cosm"><span class="cornice-avatar ${Cosmetici.classeCornice(o.id)}">${htmlAvatar(S.profilo.avatar)}</span><b class="${Cosmetici.classeNome(o.id)}">${esc(S.profilo.nome || "")}</b></div>`}
         <b>${esc(o.titolo)}</b><span class="nota">${esc(o.desc)}</span>
         ${preso(o.k) ? `<span class="nota">Comprato! Domani nuove offerte.</span>` : `<button class="btn oro" data-fx="monete" data-offerta-sp="${o.k}" ${S.monete >= o.prezzo ? "" : "disabled"}>${o.prezzo} <i class="moneta-ico"></i></button>`}
       </div>`).join("")}</div>`;
@@ -578,7 +605,7 @@ const Offerte = (() => {
 
 // Cosmetici dei livelli giocatore (si sbloccano riscuotendo quei livelli)
 if (typeof Livello !== "undefined" && Livello.premiExtra) {
-  const PER_LIVELLO = { 30: "cornice-oro", 35: "cc-fiamme", 40: "nome-fuoco", 50: "cornice-arcobaleno", 55: "cc-galassia", 60: "sfondo-oro", 70: "nome-arcobaleno", 80: "cc-arcobaleno", 90: "sfondo-noiverso", 100: "cornice-numero1" };
+  const PER_LIVELLO = { 10: "rt-scintilla", 25: "rt-vortice", 45: "rt-tempesta", 65: "rt-galassia", 85: "rt-diamante", 30: "cornice-oro", 35: "cc-fiamme", 40: "nome-fuoco", 50: "cornice-arcobaleno", 55: "cc-galassia", 60: "sfondo-oro", 70: "nome-arcobaleno", 80: "cc-arcobaleno", 90: "sfondo-noiverso", 100: "cornice-numero1" };
   for (const [L, id] of Object.entries(PER_LIVELLO)) Livello.premiExtra[L] = { id, testo: Cosmetici.CAT[id].nome, dai: () => Cosmetici.sblocca(id) };
 }
 
@@ -587,6 +614,7 @@ const Extra = {
   controlla() {
     if (!attivoExtra()) return;
     if (S.lv && Livello.sistema()) for (const L of Object.keys(Livello.premiExtra).map(Number)) { const x = Livello.premiExtra[L]; if (L <= S.lv.fino && x && x.id && !Cosmetici.ha(x.id)) Cosmetici.sblocca(x.id, false); }
+    for (const [id, x] of Object.entries(Cosmetici.CAT)) if (x.se && !Cosmetici.ha(id) && x.se()) Cosmetici.sblocca(id);   // i retri dei traguardi
     Gradi.controlla();
     Jolly.sistema();
     if (!Extra.nv) { Extra.nv = true; setTimeout(Novita.controlla, 2500); setTimeout(() => { try { Leggenda.moneteArretrate(); } catch (e) { console.error(e); } }, 4000); }
@@ -630,8 +658,12 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-valori";
+  const VERSIONE = "2026-12-stile";
   const NUOVE = [
+    { ico: "💥", titolo: "Tornano le mosse finali", testo: "Ogni carta entra in campo con la sua vecchia mossa finale: il fulmine di Zeu Tiz, l'onda di Gokiele e tutte le altre. Se preferisci partite più rapide le spegni dal profilo, alla voce Mosse all'entrata." },
+    { ico: "🌟", titolo: "Lo stile delle leggendarie", testo: "Una carta al livello 30 e leggendaria continua a salire, da stile 1 a 10. Sblocchi finiture, effetti e cornici che ha solo lei, e li combini come vuoi. Li trovi toccando la carta, scheda Stile." },
+    { ico: "🂠", titolo: "Dorsi e icone dei mazzi", testo: "Ogni mazzo ha la sua icona e il suo dorso, quello che si vede quando le carte sono coperte. I dorsi si comprano nel negozio o si sbloccano con i livelli e i traguardi. Mai nelle bustine." },
+    { ico: "🖼", titolo: "Le cornici si vedono dappertutto", testo: "Quelle che hai comprato o vinto adesso ci sono anche nei mazzi e in battaglia." },
     { ico: "⚔️", titolo: "Costo e potenza in 3D", testo: "Sulle carte il costo adesso è un portale blu e la potenza uno scudo rosso con le spade. Numero verde: la carta è più forte del normale. Scudo grigio: le hanno tolto potenza." },
     { ico: "🗂", titolo: "La Collezione è nuova", testo: "In alto i tuoi mazzi, sotto tutte le carte. Tocca un mazzo per aprirlo: ogni carta ha il suo +. La freccia verde vuol dire che puoi potenziarla. Ordine e filtri sono nei due tasti in basso." },
     { ico: "✂️", titolo: "Via Forza, Difesa e Velocità", testo: "Non servivano a niente. Le carte e le zone che ne parlavano adesso guardano il costo o l'abilità. Se avevi bustine «per stile», ti sono tornate 150 monete l'una." },
@@ -710,7 +742,7 @@ const Jolly = (() => {
     if (typeof S === "undefined" || !S || !S.pot || !S.carte || S.admin) return 0;
     let tot = 0; const nomi = [];
     for (const id of Object.keys(S.pot)) {
-      if (!S.carte[id] || !PER_ID[id] || livello(id) < LIVELLO_MAX) continue;
+      if (!S.carte[id] || !PER_ID[id] || livello(id) < LIVELLO_MAX || Stili.cresce(id)) continue;   // chi sale di stile se li tiene
       const ris = typeof Scambi !== "undefined" ? Scambi.riservati(id) : 0;
       const q = Math.floor((S.pot[id] || 0) - ris); if (q <= 0) continue;
       S.pot = Object.assign({}, S.pot, { [id]: S.pot[id] - q }); tot += q; nomi.push(PER_ID[id].nome);

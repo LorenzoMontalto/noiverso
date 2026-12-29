@@ -1224,5 +1224,7 @@ const Scena3D = (() => {
   }
 
   Apertura.prototype.nOnda = () => Promise.resolve();   // le onde a terra qui non servono: ci sono gli anelli
-  return { get disponibile() { return disponibile; }, Apertura, texFronte, imposta(o) { Object.assign(imp, o); }, get impostazioni() { return { ...imp }; }, svuotaCache() { for (const k in cacheFronte) { cacheFronte[k].dispose(); delete cacheFronte[k]; } } };
+  // i pezzi che servono alle mosse finali (finali.js)
+  const _interni = { T, V, Effetti, TEMI, EXTRA, ARCOBALENO, aloneSprite, caldo, casuale, easing, forma, glifo, imp, lerp, luminosita, matAdditivo, matNastro, nastro, numCol, piuChiaro, puntino, qualitaFx, scelta, sfera, tieni, VS_UV, VS_FRESNEL, FS_GUSCIO, FS_ANELLO, FS_COLONNA };
+  return { get disponibile() { return disponibile; }, _interni, Apertura, texFronte, imposta(o) { Object.assign(imp, o); }, get impostazioni() { return { ...imp }; }, svuotaCache() { for (const k in cacheFronte) { cacheFronte[k].dispose(); delete cacheFronte[k]; } } };
 })();
