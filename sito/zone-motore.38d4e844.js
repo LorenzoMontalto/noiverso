@@ -129,11 +129,12 @@ const ZM = (() => {
   const scegli = (s, l) => l.length ? l[Math.floor(caso(s) * l.length)] : null;
   function mescola(s, l) { for (let i = l.length; i-- > 1;) { const j = Math.floor(caso(s) * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }
   // dati[id] = { c: costo, p: potenza, a: "abilità", t: tipo }
-  function nuovaCarta(s, dati, id, lato, bonus = 0) { const d = dati[id] || { c: 1, p: 1, a: "", t: "FOR" }; return { u: ++s.uid, id, l: lato, c: d.c, sc: 0, p: d.p + bonus, m: 0, a: d.a, t: d.t, z: -1, vis: false, turno: 0, mosso: 0, rientri: 0, k: 0, ab: true, spost: 0, usata: false }; }
+  // s.var[lato][id] = la stessa carta con la variante dell'Ascesa scelta da quel giocatore (vedi varianti.js); «di» = di chi è la carta copiata
+  function nuovaCarta(s, dati, id, lato, bonus = 0, di = lato) { const d = s.var && s.var[di] && s.var[di][id] || dati[id] || { c: 1, p: 1, a: "", t: "FOR" }; return { u: ++s.uid, id, l: lato, c: d.c, sc: 0, p: d.p + bonus, b: d.p, m: 0, a: d.a, t: d.t, z: -1, vis: false, turno: 0, mosso: 0, rientri: 0, k: 0, ab: true, spost: 0, usata: false, v: d.v || "" }; }
   // ordine = [0, 1] di solito. Dal vivo chi ha accettato usa [1, 0]: per lui il lato 0 è il suo, ma i conti si fanno nello stesso
   // ordine sui due telefoni e quindi la partita è identica. regole[lato] = { en: energia in più, da: dal turno, mano: carte in più all'inizio }
-  function crea({ dati, mazzi, seme = 1, campi, bonus = [[], []], ordine = [0, 1], regole = null }) {
-    const s = { o: ordine, reg: regole, rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, primo: 0, fine: null, dati, ev: null, ord: 0 };
+  function crea({ dati, mazzi, seme = 1, campi, bonus = [[], []], ordine = [0, 1], regole = null, varianti = null }) {
+    const s = { o: ordine, reg: regole, var: varianti, rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, primo: 0, fine: null, dati, ev: null, ord: 0 };
     for (const l of s.o) s.lati[l] = ({ mazzo: mescola(s, mazzi[l].map((id, i) => nuovaCarta(s, dati, id, l, bonus[l][i] || 0))), mano: [], uccise: 0, scartate: 0, mosse: 0, rientrate: 0, giocate: [], alzata: false });
     const ids = campi || mescola(s, Object.keys(CAMPI_Z)).slice(0, 3); s.zone = ids.map(id => ({ id, aperta: false, c: [[], []], primi: [false, false] }));
     for (const l of s.o) for (let i = 0; i < 3 + (regole && regole[l] && regole[l].mano || 0); i++) pesca(s, l);
@@ -258,7 +259,7 @@ const ZM = (() => {
       case "en": s.enP[c.l] += n; evento(s, { e: "energia", l: c.l, n, da: c.u }); break;
       case "enN": s.enP[1 - c.l] += n; evento(s, { e: "energia", l: 1 - c.l, n, da: c.u }); break;
       case "rubaE": s.enP[1 - c.l] -= 1; evento(s, { e: "energia", l: 1 - c.l, n: -1, da: c.u }); break;
-      case "rubaM": { const b = scegli(s, N.mano.filter(x => s.dati[x.id])); if (b && L.mano.length < MANO_MAX) { const x = nuovaCarta(s, s.dati, b.id, c.l); x.copia = true; L.mano.push(x); evento(s, { e: "pesca", l: c.l, u: x.u, da: c.u }); } break; }
+      case "rubaM": { const b = scegli(s, N.mano.filter(x => s.dati[x.id])); if (b && L.mano.length < MANO_MAX) { const x = nuovaCarta(s, s.dati, b.id, c.l, 0, b.l); x.copia = true; L.mano.push(x); evento(s, { e: "pesca", l: c.l, u: x.u, da: c.u }); } break; }
       case "copiaM": { const b = bersagli(s, c, "mieForte")[0]; if (b && !b.ped && L.mano.length < MANO_MAX) { const x = nuovaCarta(s, s.dati, b.id, c.l); x.copia = true; x.m = b.m; L.mano.push(x); evento(s, { e: "pesca", l: c.l, u: x.u, da: c.u }); } break; }
       case "mald": for (const b of bersagli(s, c, a.su)) { b.m -= 1; evento(s, { e: "mano", l: 1 - c.l, da: c.u, n: -1 }); } break;
       case "sc": { const bb = bersagli(s, c, a.su); for (const b of bb) if (costo(b) > 1) b.sc += n; if (bb.length) evento(s, { e: "sconto", l: c.l, da: c.u, n }); break; }

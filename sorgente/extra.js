@@ -449,8 +449,8 @@ const Arena = (() => {
   const stato = () => { const a = S.arena && typeof S.arena === "object" ? S.arena : null; if (a && !a.finita && a.scelte.length < N && !(a.proposta || []).length) a.proposta = proponi(a.scelte); return a; };   // (chi aveva scelto 5 carte per l'Arena vecchia continua da lì)
   // 3 carte del costo giusto: una a caso, le altre due preferite se stanno bene con quelle già scelte (stessa serie o stessa abilità)
   function proponi(scelte) {
-    const D = Zone.dati(), costo = GIRI[scelte.length], pool = CARTE.filter(c => D[c.id].c === costo && !scelte.includes(c.id)).map(c => c.id), g = Zone.gruppi(scelte), k = new Set(scelte.flatMap(Zone.chiavi).filter(x => x !== "S")), out = [];
-    const bene = id => (g[PER_ID[id].serie] ? 2 : 0) + (Zone.chiavi(id).some(x => k.has(x)) ? 1 : 0);
+    const D = Zone.dati(), costo = GIRI[scelte.length], pool = CARTE.filter(c => D[c.id].c === costo && !scelte.includes(c.id)).map(c => c.id), g = Zone.gruppi(scelte), k = new Set(scelte.flatMap(id => Zone.chiavi(id, D[id])).filter(x => x !== "S")), out = [];
+    const bene = id => (g[PER_ID[id].serie] ? 2 : 0) + (Zone.chiavi(id, Zone.dati()[id]).some(x => k.has(x)) ? 1 : 0);
     while (out.length < 3 && pool.length) { const l = out.length ? pool.map(id => [id, bene(id) + Math.random() * 2.5]).sort((a, b) => b[1] - a[1]).map(x => x[0]) : [pool[Math.floor(Math.random() * pool.length)]]; out.push(l[0]); pool.splice(pool.indexOf(l[0]), 1); }
     return out;
   }
@@ -630,8 +630,11 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-unica";
+  const VERSIONE = "2026-12-varianti";
   const NUOVE = [
+    { ico: "⬆", titolo: "L'Ascesa cambia come si gioca", testo: "Ogni volta che una carta sale di rarità sblocca due varianti: Leggera, Pesante, Agile, Corazzata, Furba e Pura. La prima scelta è gratis; se non ti piace cambi, o torni all'originale, per 300 monete." },
+    { ico: "▲", titolo: "Ogni 5 livelli succede qualcosa", testo: "Al 5 si accende il bordo, al 10 si muove lo sfondo, al 20 la carta entra in campo con un effetto, al 25 si anima il nome. Al 15 e al 30 guadagna potenza, come prima." },
+    { ico: "👁", titolo: "Guarda gli amici giocare", testo: "Negli amici online trovi il tasto Guarda: vedi la loro partita in diretta. Nelle sfide dal vivo le carte in mano restano coperte." },
     { ico: "⚔️", titolo: "Una battaglia sola", testo: "La battaglia vecchia va in pensione: adesso si gioca sempre con il mazzo da 12, tre zone e sei turni. Storia, Leggenda, boss, Arena, enigma, sfide agli amici e partite dal vivo sono tutte così. Il tuo primo mazzo è già pronto in Carte › Mazzi." },
     { ico: "🟢", titolo: "Dal vivo, tutti alla pari", testo: "Contro un amico il livello delle carte non conta più: giocate nello stesso momento, di nascosto, con 60 secondi a turno. Vince chi gioca meglio." },
     { ico: "🎒", titolo: "Cosa è cambiato", testo: "Zaino, Lunga Notte e Scalata non ci sono più: gli oggetti che avevi sono tornati monete. I graffiti restano, ma come firma: si spruzzano sul tavolo quando vinci." },

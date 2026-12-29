@@ -455,7 +455,7 @@ function puoAscendere(id) {
 const haUltra = id => !!(S.ultra && S.ultra[id] && PER_ID[id] && PER_ID[id].ultra);
 const PROB_ULTRA = .15;   // quando trovi una carta che ha la versione Ultra, 15 volte su 100 è Ultra (circa 1 bustina su 180, 1 Leggendaria su 18)
 // costo e potenza (con il bonus del livello): sono i numeri che contano in battaglia
-const sottoCarta = (c, opz, liv, lode) => { const d = Zone.dati()[c.id], p = d.p + (opz.coperta ? 0 : Zone.bonusLivello(liv || 1, lode)); return `<span class="cp-tag"><b class="zv-c" title="Costo in energia">${d.c}</b><b class="zv-p" title="Potenza">${p}</b></span>${opz.piccola ? "" : `<span class="ruolo-cosa">${Zone.nomiChiavi(c.id) || "Nessuna abilità"}</span>`}`; };
+const sottoCarta = (c, opz, liv, lode) => { const d = opz.d || (opz.mia ?? (opz.liv === undefined && !opz.coperta && S.carte[c.id]) ? Zone.mieiDati(c.id) : Zone.dati()[c.id]), p = d.p + (opz.coperta ? 0 : Zone.bonusLivello(liv || 1, lode)); return `<span class="cp-tag"><b class="zv-c" title="Costo in energia">${d.c}</b><b class="zv-p" title="Potenza">${p}</b></span>${opz.piccola ? "" : `<span class="ruolo-cosa">${Zone.nomiChiavi(c.id, d) || "Nessuna abilità"}</span>`}`; };
 function htmlCarta(c, opz = {}) {
   const liv = opz.liv ?? livello(c.id);
   const lode = opz.lode ?? (opz.liv === undefined && haLode(c.id));
@@ -463,7 +463,7 @@ function htmlCarta(c, opz = {}) {
   const coperta = opz.coperta;
   const rar = opz.rar || (opz.liv === undefined && S.carte[c.id] ? rarCarta(c.id) : c.rarita), salita = !coperta && rar !== c.rarita;
   return `
-  <div class="carta r-${rar}${salita ? " ascesa" : ""}${coperta ? " sconosciuta" : ""}${opz.piccola ? " piccola" : ""}${opz.mini ? " mini" : ""}${!coperta && (opz.olo ?? (opz.liv === undefined && haOlo(c.id))) ? " olo" : ""}${!coperta && c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? " ultra" : ""}" data-id="${c.id}" ${opz.click ? 'role="button" tabindex="0"' : ""}>
+  <div class="carta r-${rar}${coperta || opz.mini ? "" : Zone.gradi(liv || 0)}${salita ? " ascesa" : ""}${coperta ? " sconosciuta" : ""}${opz.piccola ? " piccola" : ""}${opz.mini ? " mini" : ""}${!coperta && (opz.olo ?? (opz.liv === undefined && haOlo(c.id))) ? " olo" : ""}${!coperta && c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? " ultra" : ""}" data-id="${c.id}" ${opz.click ? 'role="button" tabindex="0"' : ""}>
     <img src="${opz.piena ? imgCarta(c.id) : imgMini(c.id)}" alt="${coperta ? "Carta da scoprire" : esc(c.nome)}" loading="lazy" draggable="false">
     ${opz.mini ? "" : '<i class="tl-om" aria-hidden="true"></i>'}${(t => t || `<i class="tl tl-${coperta ? "vuota" : c.ultra && (opz.ultra ?? (opz.liv === undefined && haUltra(c.id))) ? "ultra" : rar}" aria-hidden="true"></i>`)(coperta || typeof Cosmetici === "undefined" ? "" : Cosmetici.htmlTelaio(opz.cc !== undefined ? opz.cc : (opz.liv === undefined || opz.stelle !== undefined) && S.carte[c.id] && !S.admin ? Cosmetici.corniceCarta(c.id) : ""))}
     ${coperta ? `<div class="punto-domanda">?</div>${opz.mini ? "" : `
@@ -506,11 +506,12 @@ function htmlDettaglioCarta(id, opz = {}) {
   // dic 2026: tutto in una schermata. Su computer tre colonne (foto e maestria | chi è e mosse | livello e cornice);
   // su telefono la foto piccola in alto accanto al nome, e sotto le schede Info · Mosse · Livello · Maestria.
   const pagine = [["info", "Info"], ["livello", "Livello"]].concat(maestria ? [["maestria", "Maestria"]] : [], cornice ? [["cornice", "Cornice"]] : []);
+  const ascesa = solo ? "" : htmlAscesa(id); if (ascesa) pagine.splice(2, 0, ["ascesa", "Ascesa"]);
   const pag = pagine.some(([k]) => k === pagDettaglio) ? pagDettaglio : "info";
   return `
     <div class="dettaglio dett3${verso ? ` scorre-${verso}` : ""}" data-pag="${pag}">
       <div class="dettaglio-sx">
-        <div class="dettaglio-carta" data-inclina data-foto="${id}" role="button" tabindex="0" title="Tocca per vedere la foto intera" aria-label="Vedi la foto di ${esc(c.nome)} a tutto schermo">${htmlCarta(c, { liv, olo: haOlo(id), ultra: haUltra(id), rar, piena: true, stelle: S.admin || !S.carte[id] ? 0 : Maestria.stelle(id) })}</div>
+        <div class="dettaglio-carta" data-inclina data-foto="${id}" role="button" tabindex="0" title="Tocca per vedere la foto intera" aria-label="Vedi la foto di ${esc(c.nome)} a tutto schermo">${htmlCarta(c, { liv, olo: haOlo(id), ultra: haUltra(id), rar, piena: true, mia: !!S.carte[id], stelle: S.admin || !S.carte[id] ? 0 : Maestria.stelle(id) })}</div>
         <p class="nota centro foto-hint">🔍 Tocca la foto per vederla intera</p>
         ${maestria ? `<div class="dett-p dett-p-maestria">${maestria}</div>` : ""}
       </div>
@@ -527,6 +528,7 @@ function htmlDettaglioCarta(id, opz = {}) {
         ${rar !== c.rarita ? `<p class="nota">⬆ Salita di rarità: in origine era ${esc(RARITA[c.rarita].nome.toLowerCase())}.</p>` : ""}
         ${Zone.mazziDi(id).length ? `<p class="passiva"><b>⚑ Nei tuoi mazzi:</b> ${Zone.mazziDi(id).map(n => `Mazzo ${n}`).join(", ")}.</p>` : ""}
       </div>
+      ${ascesa ? `<div class="dett-p dett-p-ascesa"><h3>Ascesa</h3>${ascesa}</div>` : ""}
       </div>
       <div class="dett-dx">
       <div class="dett-p dett-p-livello">
@@ -542,17 +544,17 @@ function htmlDettaglioCarta(id, opz = {}) {
           <div class="potenzia-max"><span class="nota">Con quello che hai arrivi al <b>livello ${m.a}</b>: ${m.pot} potenziatori${S.admin ? "" : ` e ${m.mon} monete`}.</span>
             <button class="btn oro" data-fx="stelle" data-azione="potenzia-max" data-id="${id}">Potenzia al massimo (Lv ${m.a})</button></div>` : ""; })()}`; })() : ""}
           ${copie ? Jolly.htmlDettaglio(id) : ""}
-          ${htmlAscesa(id)}
           ${noteVersioni}
           <p class="nota piccola">${lode ? "Ha la lode: è al massimo. I suoi doppioni ora danno monete, e ogni battaglia vinta in cui la giochi dà da 1 a 4 ✪ potenziatori universali (come i potenziatori normali: di più nelle sfide difficili) e ${JOLLY_MONETE} monete." : liv < LIVELLO_MAX ? `Ogni doppione di questa carta dà ${POT_DOPPIONE[c.rarita]} potenziatori, e ogni battaglia vinta in cui la giochi da 1 a 5.${!inf.pronta ? ` Te ne mancano ${inf.servePot - inf.pot}.` : !inf.puoi ? ` Ti mancano ${inf.serveMon - S.monete} monete.` : ""}` : "È al 30: continua a giocarci in battaglia per prendere la lode. I suoi doppioni ora danno monete."} · ${copie} ${copie === 1 ? "copia" : "copie"}</p>
-        </div>`}
+        </div>
+        ${htmlTraguardi(liv, lode)}`}
       </div>
       ${cornice ? `<div class="dett-p dett-p-cornice">${cornice}</div>` : ""}
       </div>
     </div>`;
 }
 // la scheda aperta su telefono (Info, Mosse, Livello, Maestria): resta quella anche scorrendo tra le carte o potenziando
-var pagDettaglio = "info";
+var pagDettaglio = "info", pagDopo = "";   // pagDopo: la scheda su cui riaprire dopo una conferma
 addEventListener("click", e => {
   const b = e.target.closest("[data-dett-pag]"); if (!b) return;
   const d = b.closest(".dettaglio"); pagDettaglio = d.dataset.pag = b.dataset.dettPag;
@@ -560,7 +562,7 @@ addEventListener("click", e => {
 });
 function apriDettaglio(id, verso) {
   const vic = vicineAlbum(id);
-  if ($("#modale").hidden || !$("#modale-corpo .dett3")) pagDettaglio = "info";   // aprendo da zero si parte da Info
+  if ($("#modale").hidden || !$("#modale-corpo .dett3")) pagDettaglio = pagDopo || "info"; pagDopo = "";   // aprendo da zero si parte da Info
   apriModale(htmlDettaglioCarta(id, { verso }), { senzaEntrata: !!verso });
   // le frecce stanno fuori dalla scatola (che scorre), ferme ai lati dello schermo
   if (vic) {
@@ -607,8 +609,15 @@ function potenziaAlMassimo(id, el) {
   if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 70, forma: "stella", colori: ["#f2c14e", "#6fe3a0", "#3fd8ff", "#ffffff"], velocita: 8, dimensione: 6, durata: 1300 }); }
   disegna(); apriDettaglio(id);
   const lb = $("#livello-box"); if (lb) FX.riavvia(lb, "sale");
-  mostraAvviso(`${PER_ID[id].nome} sale dal livello ${da} al ${m.a}!`);
+  mostraAvviso(`${PER_ID[id].nome} sale dal livello ${da} al ${m.a}!${traguardoTra(da, m.a)}`);
   if (m.a === LIVELLO_MAX) mostraAvviso(`${PER_ID[id].nome} è al livello 30! Ora giocaci in battaglia per prendere la lode.`);
+}
+// 29 dic 2026: ogni 5 livelli succede qualcosa. 15 e 30 danno potenza, gli altri si vedono e basta: così non si sbilanciano le partite
+const TRAGUARDI = [[5, "Bordo acceso", "il bordo si illumina"], [10, "Sfondo vivo", "lo sfondo si muove"], [15, "+1 potenza", "parte con +1 di potenza"], [20, "Entrata", "entra in campo con un effetto"], [25, "Nome animato", "il nome si accende"], [30, "+2 potenza", "parte con +2 di potenza"]];
+const traguardoTra = (da, a) => { const l = TRAGUARDI.filter(([n]) => n > da && n <= a); return l.length ? " " + l.map(([n, , t]) => `Livello ${n}: ${t}`).join(" · ") + "." : ""; };
+function htmlTraguardi(liv, lode) {
+  const pross = TRAGUARDI.find(([n]) => n > liv);
+  return `<div class="traguardi"><b>Traguardi</b><ol>${TRAGUARDI.concat([["★", "+3 potenza"]]).map(([n, t], i) => { const si = n === "★" ? lode : liv >= n; return `<li class="${si ? "preso" : pross && pross[0] === n ? "ora" : ""}${i === 2 || i === 5 || i === 6 ? " forza" : ""}"><i>${n}</i><span>${n === "★" ? "Lode: " : ""}${t}</span></li>`; }).join("")}</ol></div>`;
 }
 // Potenzia a mano una carta di un livello
 function potenziaCarta(id, el, restaQui) {
@@ -620,8 +629,8 @@ function potenziaCarta(id, el, restaQui) {
   Missioni.evento("potenzia", { id });
   salva();
   if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 40, forma: "stella", colori: ["#6fe3a0", "#3fd8ff", "#ffffff"], velocita: 7, dimensione: 5, durata: 1100 }); }
-  if (restaQui) { disegna(); mostraAvviso(`${PER_ID[id].nome} sale al livello ${S.liv[id]}!`); }
-  else { disegna(); apriDettaglio(id); }
+  if (restaQui) { disegna(); mostraAvviso(`${PER_ID[id].nome} sale al livello ${S.liv[id]}!${traguardoTra(inf.liv, S.liv[id])}`); }
+  else { disegna(); apriDettaglio(id); const t = traguardoTra(inf.liv, S.liv[id]); if (t && S.liv[id] < LIVELLO_MAX) mostraAvviso(PER_ID[id].nome + "." + t); }
   const lb = $("#livello-box"); if (lb) FX.riavvia(lb, "sale");
   if (S.liv[id] === LIVELLO_MAX) mostraAvviso(`${PER_ID[id].nome} è al livello 30! Ora giocaci in battaglia per prendere la lode.`);
 }
@@ -730,17 +739,41 @@ const StatCarte = (() => {
   return { registra, htmlAdmin, azione, daControllare };
 })();
 
-// ---------------- Ascesa ----------------
-// Al 30 una comune, rara o epica può salire di rarità: resta al livello 30 (e con la lode, se ce l'ha) con la forza della rarità nuova.
+// ---------------- Ascesa e varianti ----------------
+// Al 30 una comune, rara o epica può salire di rarità: resta al livello 30 (e con la lode, se ce l'ha).
+// 29 dic 2026: ogni salita sblocca due varianti della carta (varianti.js) e comprende una scelta gratis. Dopo, ogni cambio costa
+// 300 monete, anche tornare all'originale. Esempio: salita rara → scelgo Leggera (gratis); non mi piace → 300 monete e torna com'era.
+const CAMBIO_VARIANTE = 300;
+const varianteCosta = id => S.admin || Zone.scelta(id).l > 0 ? 0 : CAMBIO_VARIANTE;
+const numeriVariante = d => `<span class="cp-tag"><b class="zv-c">${d.c}</b><b class="zv-p">${d.p}</b></span>`;
 function htmlAscesa(id) {
-  const c = PER_ID[id], inf = infoCarta(id), ora = rarCarta(id);
-  if (!S.carte[id] || ora === "leggendaria" || ora === "jolly") return "";
-  const dopo = rarDopo(c.rarita, ((S.asc || {})[id] || 0) + 1), costo = ASCESA_MONETE[ora];
-  if (inf.liv < LIVELLO_MAX) return `<p class="nota piccola">⬆ <b>Ascesa</b>: al livello 30 questa carta potrà diventare ${esc(RARITA[dopo].nome.toLowerCase())} (${costo} monete).</p>`;
-  const ok = S.admin || S.monete >= costo;
-  return `<div class="ascesa-box r-${dopo}"><b>⬆ Ascesa: può diventare ${esc(RARITA[dopo].nome)}</b>
-    <p>Prende la cornice e il colore di una ${esc(RARITA[dopo].nome.toLowerCase())}. In battaglia non cambia niente: è solo più bella.</p>
-    <div class="potenzia-riga"><span class="costi"><span class="${ok ? "ok" : "manca"}">${costo} monete</span></span><button class="btn primario" data-azione="ascesa" data-id="${id}" ${ok ? "" : "disabled"}>Fai salire</button></div></div>`;
+  const c = PER_ID[id], inf = infoCarta(id), ora = rarCarta(id), base = Zone.dati()[id], passi = Zone.passiDi(id);
+  if (!S.carte[id] || c.rarita === "jolly" || c.rarita === "leggendaria") return "";
+  const max = 3 - ORDINE_RARITA.indexOf(c.rarita), tutte = Varianti.possibili(base, max), mie = Varianti.possibili(base, passi), scelta = Zone.variante(id), gratis = Zone.scelta(id).l > 0 || S.admin, inGioco = Zone.attiva;
+  const riga = (k, nome, desc, d, stato, tasto) => `<li class="${stato}"><div><b>${nome}</b><span>${desc}</span></div>${numeriVariante(d)}${tasto}</li>`;
+  const tasto = k => (k || "") === scelta ? `<em>In uso</em>` : `<button class="btn piccolo${gratis ? " oro" : ""}" data-azione="variante" data-id="${id}" data-k="${k}" ${inGioco ? "disabled" : ""}>${gratis ? "Scegli" : `${CAMBIO_VARIANTE} monete`}</button>`;
+  const salita = ora === "leggendaria" ? "" : (() => { const dopo = rarDopo(c.rarita, passi + 1), costo = ASCESA_MONETE[ora], ok = S.admin || S.monete >= costo, nuove = tutte.filter(k => VARIANTI[k].passo === passi + 1).map(k => VARIANTI[k].nome);
+    return `<div class="ascesa-box r-${dopo}"><b>⬆ Può diventare ${esc(RARITA[dopo].nome.toLowerCase())}</b><p>${nuove.length ? `Sblocca ${nuove.length === 1 ? "la variante" : "le varianti"} <b>${nuove.join("</b> e <b>")}</b> e una scelta gratis.` : "Cambia cornice e colore, e hai una scelta gratis."}</p>
+      ${inf.liv < LIVELLO_MAX ? `<p class="nota">Serve il livello 30: adesso è al ${inf.liv}.</p>` : `<div class="potenzia-riga"><span class="costi"><span class="${ok ? "ok" : "manca"}">${costo} monete</span></span><button class="btn primario" data-azione="ascesa" data-id="${id}" ${ok ? "" : "disabled"}>Fai salire</button></div>`}</div>`; })();
+  return `<div class="varianti"><p class="nota">${passi ? (S.admin ? "Scegli come gioca questa carta." : gratis ? "Hai <b>una scelta gratis</b>: decidi come gioca questa carta." : `Ogni cambio costa <b>${CAMBIO_VARIANTE} monete</b>, anche tornare all'originale.`) : "Ogni volta che la fai salire di rarità sblocchi due modi nuovi di giocarla, e ne scegli uno."} Valgono contro il computer, nella storia e coi boss; dal vivo si usa l'originale.</p>
+    <ul>${riga("", "Originale", "La carta com'è sempre stata.", base, scelta ? "" : "uso", passi ? tasto("") : scelta ? "" : "<em>In uso</em>")}
+    ${tutte.map(k => { const v = VARIANTI[k], si = mie.includes(k); return riga(k, v.nome, v.desc, Varianti.applica(base, k), k === scelta ? "uso" : si ? "" : "chiusa", si ? tasto(k) : `<em>${v.passo}ª salita</em>`); }).join("")}</ul></div>${salita}`;
+}
+function scegliVariante(id, k, conferma, el) {
+  if (!S.carte[id] || Zone.attiva || (k && !Varianti.possibili(Zone.dati()[id], Zone.passiDi(id)).includes(k)) || k === Zone.variante(id)) return;
+  const costo = varianteCosta(id), base = Zone.dati()[id], prima = Zone.mieiDati(id), dopo = k ? Varianti.applica(base, k) : base, nome = d => d.v ? VARIANTI[d.v].nome : "Originale";
+  if (!conferma) {
+    const col = d => `<div class="var-lato"><b>${nome(d)}</b>${numeriVariante(d)}<p>${Zone.htmlTesto(d.a)}</p></div>`, puo = S.admin || S.monete >= costo;
+    apriModale(`<div class="codice-modale variante-conferma"><span class="codice-tag">${esc(PER_ID[id].nome)}</span><h2>${k ? `Passa a ${VARIANTI[k].nome}?` : "Torna all'originale?"}</h2>
+      <div class="var-confronto">${col(prima)}<span class="scambio-freccia">→</span>${col(dopo)}</div>
+      <p class="nota">${costo ? `Costa <b>${costo} monete</b>${puo ? "" : `: te ne mancano ${costo - S.monete}`}.` : S.admin ? "Profilo admin: gratis." : `Questa scelta è gratis. Se poi non ti piace, cambiare o tornare indietro costa <b>${CAMBIO_VARIANTE} monete</b>.`} La rarità resta quella che ha.</p>
+      <div class="azioni centro"><button class="btn" data-azione="variante-no" data-id="${id}">Annulla</button><button class="btn primario" data-fx="stelle" data-azione="variante-ok" data-id="${id}" data-k="${k}" ${puo ? "" : "disabled"}>${k ? "Scegli" : "Torna indietro"}${costo ? ` (${costo} 🪙)` : ""}</button></div></div>`); return;
+  }
+  if (!S.admin && S.monete < costo) { mostraAvviso(`Servono ${costo} monete.`); return; }
+  if (!S.admin) S.monete -= costo;
+  S.vari = Object.assign({}, S.vari, { [id]: { v: k, l: Math.max(0, Zone.scelta(id).l - (costo || S.admin ? 0 : 1)) } });
+  Zone.allinea(); salva(); aggiornaTesta(); if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 40, forma: "stella", colori: ["#ffd76a", "#8fe8ff", "#ffffff"], velocita: 7, dimensione: 5, durata: 1000 }); }
+  pagDopo = "ascesa"; chiudiModale(); disegna(); apriDettaglio(id); mostraAvviso(k ? `${PER_ID[id].nome} ora è ${VARIANTI[k].nome}.` : `${PER_ID[id].nome} è tornata com'era.`);
 }
 function ascendiCarta(id, conferma, el) {
   const c = PER_ID[id], inf = infoCarta(id), ora = rarCarta(id);
@@ -748,22 +781,22 @@ function ascendiCarta(id, conferma, el) {
   const passi = ((S.asc || {})[id] || 0) + 1, dopo = rarDopo(c.rarita, passi), costo = ASCESA_MONETE[ora];
   if (!conferma) {
     apriModale(`<div class="codice-modale ascesa-conferma"><span class="codice-tag">Ascesa</span><h2>${esc(c.nome)} diventa ${esc(RARITA[dopo].nome.toLowerCase())}?</h2>
-      <div class="ascesa-carte">${htmlCarta(c, { liv: LIVELLO_MAX, lode: inf.lode, olo: haOlo(id), ultra: haUltra(id), rar: ora })}<span class="scambio-freccia">→</span>${htmlCarta(c, { liv: LIVELLO_MAX, lode: inf.lode, olo: haOlo(id), ultra: haUltra(id), rar: dopo })}</div>
-      <p class="nota">Costa <b>${costo} monete</b>. Resta al livello 30${inf.lode ? " con la lode" : ""}: non devi ripotenziarla.${dopo !== "leggendaria" ? " Poi può salire ancora di rarità." : ""}</p>
+      <div class="ascesa-carte">${htmlCarta(c, { liv: LIVELLO_MAX, mia: true, lode: inf.lode, olo: haOlo(id), ultra: haUltra(id), rar: ora })}<span class="scambio-freccia">→</span>${htmlCarta(c, { liv: LIVELLO_MAX, mia: true, lode: inf.lode, olo: haOlo(id), ultra: haUltra(id), rar: dopo })}</div>
+      <p class="nota">Costa <b>${costo} monete</b>. Resta al livello 30${inf.lode ? " con la lode" : ""}, e sblocca varianti nuove con una scelta gratis.${dopo !== "leggendaria" ? " Poi può salire ancora di rarità." : ""}</p>
       <div class="azioni centro"><button class="btn" data-azione="chiudi">Non ancora</button><button class="btn primario" data-fx="stelle" data-azione="ascesa-ok" data-id="${id}" ${S.admin || S.monete >= costo ? "" : "disabled"}>Fai salire (${costo} 🪙)</button></div></div>`);
     return;
   }
   if (!S.admin && S.monete < costo) { mostraAvviso(`Servono ${costo} monete.`); return; }
   if (!S.admin) S.monete -= costo;
-  S.asc = Object.assign({}, S.asc, { [id]: passi });
+  const vecchia = Zone.scelta(id); S.asc = Object.assign({}, S.asc, { [id]: passi }); S.vari = Object.assign({}, S.vari, { [id]: { v: vecchia.v, l: vecchia.l + 1 } });   // ogni salita comprende una scelta gratis
   S.rarNov26 = true;   // questa Ascesa parte già dalle rarità nuove: non va mai "sistemata"
   // nov 2026: la carta resta al livello che ha (prima tornava al livello 1 e perdeva la lode)
   S.stats.ascese = (S.stats.ascese || 0) + 1;
   Livello.guadagna(Livello.PUNTI.ascesa);
   salva(); aggiornaTesta();
   if (el) { const [x, y] = FX.centro(el); FX.esplosione(x, y, { n: 70, forma: "stella", colori: ["#ffd76a", "#ff9bd2", "#ffffff"], velocita: 9, dimensione: 6, durata: 1400 }); }
-  chiudiModale(); disegna(); apriDettaglio(id);
-  mostraAvviso(`${c.nome} ora è ${RARITA[dopo].nome.toLowerCase()}! Resta al livello 30.`);
+  pagDopo = "ascesa"; chiudiModale(); disegna(); apriDettaglio(id);
+  mostraAvviso(`${c.nome} ora è ${RARITA[dopo].nome.toLowerCase()}! Scegli la sua variante.`);
 }
 
 // ---------------- Modale e avvisi ----------------
@@ -1045,7 +1078,9 @@ function apriComeSiGioca() {
       ["Quanto conta il livello", "La carta parte con <b>+1</b> di potenza dal livello 15, <b>+2</b> al 30 e <b>+3</b> con la lode. Dal vivo non conta."],
       ["30 e lode", `Una carta al 30 fa esperienza in battaglia: dopo ${XP_LODE} XP prende la lode. I doppioni di una carta al 30 danno monete e frammenti ◈.`],
       ["Frammenti e maestria", "Con i frammenti ◈ crei le carte che ti mancano. Ogni carta ha 5 stelle di maestria da conquistare giocandola."],
-      ["Solo estetica", "Olografica, Ultra, Ascesa e cornici cambiano l'aspetto della carta, non la sua forza."],
+      ["Livelli", "Ogni 5 livelli la carta cambia: al 5 si accende il bordo, al 10 si muove lo sfondo, al 20 ha un'entrata sua, al 25 si anima il nome. Al 15 e al 30 guadagna potenza: +1 e +2, +3 con la lode."],
+      ["Ascesa", `Al 30 una comune, rara o epica può salire di rarità. Ogni salita sblocca due varianti e una scelta gratis: per esempio Leggera costa 1 in meno ma ha 1 di potenza in meno. Cambiare idea, o tornare all'originale, costa ${CAMBIO_VARIANTE} monete. Dal vivo si usa l'originale.`],
+      ["Solo estetica", "Olografica, Ultra e cornici cambiano l'aspetto della carta, non la sua forza."],
     ])}
     ${gruppo("Le modalità (in Gioca)", [
       ["Storia", `${STORIA.length} capitoli su mappe da esplorare: ogni tappa vinta dà stelle, monete e bustine.`],
@@ -3375,6 +3410,8 @@ async function avviaSfida(chi, nemici) {
     const altre = Object.keys(ZM.CAMPI_Z).filter(z => z !== L.campo).sort(() => Math.random() - .5);
     o = { mio, ne, nome: L.nome, sotto: L.sotto || "", volto: L.volto, ia: L.ia ?? iaDa(L.abilita || 0), regole: R.mio || R.ne ? [R.mio || {}, R.ne || {}] : null, seme: L.semePartita, caso: L.caso,
       campi: R.campi || (L.campo && ZM.CAMPI_Z[L.campo] ? [L.campo, altre[0], altre[1]] : undefined), sottoMio: L.sottoMio,
+      // le varianti dell'Ascesa valgono dove valgono i livelli; i livelli invece si vedono sempre (bordo, sfondo, entrata)
+      varianti: L.pari || L.mazzoMio || !Zone.varMie(mio) ? null : [Zone.varMie(mio), null], livelli: [Zone.livMiei(mio), L.livNemico || Object.fromEntries(ne.map(id => [id, perId[id] ? perId[id].liv || 1 : (nemici || []).length ? medio : 0]))],
       bonus: [Zone.bonusMazzo(mio, id => (L.pari || L.mazzoMio ? 0 : Zone.mioBonus(id)) + q(R.mio, id)), Zone.bonusMazzo(ne, id => (L.pari ? 0 : suo(id)) + q(R.ne, id))], vivo: L.vivo || null, ordine: L.ordine };
   }
   o.L = L; livelloAttuale = L;
@@ -3722,6 +3759,9 @@ document.addEventListener("click", e => {
     case "potenzia": potenziaCarta(t.dataset.id, t); break;
     case "potenzia-max": potenziaAlMassimo(t.dataset.id, t); break;
     case "ascesa": ascendiCarta(t.dataset.id, false); break;
+    case "variante": scegliVariante(t.dataset.id, t.dataset.k, false); break;
+    case "variante-ok": scegliVariante(t.dataset.id, t.dataset.k, true, t); break;
+    case "variante-no": pagDopo = "ascesa"; chiudiModale(); apriDettaglio(t.dataset.id); break;
     case "ascesa-ok": ascendiCarta(t.dataset.id, true, t); break;
     case "rifai-tutorial": chiudiModale(); if (!B) setTimeout(() => Tutorial.avvia(), 150); break;
     case "esci-account": try { sessionStorage.removeItem("nv-dentro"); } catch (e) {} (async () => { chiudiModale(); try { await Archivio.aspettaScritture(); } catch (e) {} try { await window.NoiversoAccesso.esci(); } catch (e) {} ImmaginiCarte.dimentica(); location.reload(); })(); break;

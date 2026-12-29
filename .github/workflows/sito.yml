@@ -31,7 +31,7 @@ jobs:
       - name: Noidoku, livelli e punti
         run: node controlli/noidoku.js
       - name: Battaglia a zone (abilità di tutte le carte, regole, partite)
-        run: node controlli/zone.js
+        run: node controlli/zone.js && node controlli/varianti.js
       - name: Prepara il browser
         run: |
           pip install playwright

@@ -187,7 +187,7 @@ const BossGiorno = (() => {
     serie:      { nome: "Teme una serie", desc: x => `Le tue carte ${SERIE[x].nome} hanno +3.`, regola: g => ({ bonus: id => PER_ID[id].serie === g.serieDebole ? 3 : 0 }) },
     sinergia:   { nome: "Teme i gruppi", desc: () => "Se hai 4 o più carte della stessa serie, quelle carte hanno altri +2.", regola: (g, m) => { const n = Zone.gruppi(m); return { bonus: id => n[PER_ID[id].serie] >= 4 ? 2 : 0 }; } },
     multiverso: { nome: "Teme il Multiverso", desc: () => "Se hai nel mazzo due versioni dello stesso amico, quelle carte hanno +3.", regola: (g, m) => ({ bonus: id => PER_ID[id].persona && m.filter(x => PER_ID[x].persona === PER_ID[id].persona).length >= 2 ? 3 : 0 }) },
-    fuoco:      { nome: "Teme i piccoli", desc: () => "Le tue carte che costano 1 o 2 hanno +2.", regola: () => ({ bonus: id => Zone.dati()[id].c <= 2 ? 2 : 0 }) },
+    fuoco:      { nome: "Teme i piccoli", desc: () => "Le tue carte che costano 1 o 2 hanno +2.", regola: () => ({ bonus: id => Zone.mieiDati(id).c <= 2 ? 2 : 0 }) },
     tipo:       { nome: "Teme un tipo", desc: t => `Le tue carte ${STILI[t].nome} hanno +2.`, regola: g => ({ bonus: id => PER_ID[id].stile === g.tipoForte ? 2 : 0 }) },
   };
   const GUARDIE = 4;   // le carte che il boss ha di sicuro; il resto del mazzo è della sua serie

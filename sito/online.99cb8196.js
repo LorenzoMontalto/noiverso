@@ -144,7 +144,7 @@ const Online = (() => {
     if (f.fine && !Q) { mostraAvviso(`${W.nome} ha appena finito. Riprova quando ricomincia.`); return smetti(); } if (f.fine) return;
     if (![...f.mio, ...f.ne].every(x => PER_ID[x])) return smetti();
     chiudiModale(); Zone.chiudi(); schermoIntero(true); $("#app").classList.add("in-battaglia");
-    Zone.parti({ mio: f.mio, ne: f.ne, seme: f.seme, bonus: f.bonus, campi: f.campi || undefined, regole: f.regole || null, ordine: f.ordine || undefined, nome: f.nomeNe, sotto: f.sotto, volto: f.volto, posta: f.conPosta, spetta: { pid: f.pid, nome: W.nome, avatar: W.avatar, avatar2: f.avatarNe, sottoIo: f.sottoIo, vivo: f.vivo, storico: f.storico, messe: f.messe } });
+    Zone.parti({ mio: f.mio, ne: f.ne, seme: f.seme, bonus: f.bonus, campi: f.campi || undefined, regole: f.regole || null, ordine: f.ordine || undefined, varianti: f.varianti || null, livelli: f.livelli || null, nome: f.nomeNe, sotto: f.sotto, volto: f.volto, posta: f.conPosta, spetta: { pid: f.pid, nome: W.nome, avatar: W.avatar, avatar2: f.avatarNe, sottoIo: f.sottoIo, vivo: f.vivo, storico: f.storico, messe: f.messe } });
     if (f.posta > 1) Zone.arriva({ pid: f.pid, posta: f.posta });
   }
   function smetti() {
@@ -233,7 +233,7 @@ const Online = (() => {
         try { ch.track({ t: Date.now() }); } catch (e) {}
         if (P.prontoMio) return;
         P.prontoMio = true;
-        manda({ tipo: "pronto", nome: mioNome(), avatar: S.profilo.avatar || "", mazzo: P.mazzo, v: VERSIONE });
+        manda({ tipo: "pronto", nome: mioNome(), avatar: S.profilo.avatar || "", mazzo: P.mazzo, liv: P.mazzo.map(i => S.carte[i] ? livello(i) : 0), v: VERSIONE });
         provaInizio();
       });
   }
@@ -307,7 +307,8 @@ const Online = (() => {
     if (lui.length !== 12) return annulla("Il mazzo dell'altro non è completo: la sfida non può partire.");
     P.iniziata = true; P.avv.nome = avv.nome || P.avv.nome; P.avv.avatar = avv.avatar || P.avv.avatar;
     annuncia(); schermoIntero(true);
-    avviaSfida({ id: "vivo", nome: P.avv.nome, sotto: "Dal vivo", premio: 0, punti: 0, xp: 0, pari: true, mazzoMio: P.mazzo, mazzoNemico: lui, semePartita: P.seme, ordine: P.host ? [0, 1] : [1, 0], vivo: { id: P.id, avatar: P.avv.avatar } });
+    const livSuoi = Object.fromEntries(lui.map((x, i) => [x, Math.max(0, Math.min(30, Number((avv.liv || [])[i]) || 0))]));   // solo per l'aspetto: dal vivo il livello non conta
+    avviaSfida({ id: "vivo", nome: P.avv.nome, sotto: "Dal vivo", premio: 0, punti: 0, xp: 0, pari: true, mazzoMio: P.mazzo, mazzoNemico: lui, livNemico: livSuoi, semePartita: P.seme, ordine: P.host ? [0, 1] : [1, 0], vivo: { id: P.id, avatar: P.avv.avatar } });
     Reazioni.monta();
   }
   // dal telefono dell'altro arrivano solo carte e zone: il motore controlla da solo se si possono giocare
