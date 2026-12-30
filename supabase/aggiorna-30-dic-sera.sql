@@ -1,5 +1,5 @@
 -- 30 dic 2026: da incollare tutto insieme in Supabase → SQL Editor → New query → Run. Non cancella niente e si può rilanciare senza danni.
--- Contiene anche le modifiche del 29 dicembre: se non avevi ancora eseguito aggiorna-29-dic.sql, basta questo file.
+-- Contiene anche le modifiche del 29 dicembre: e quelle della mattina del 30: se non avevi ancora eseguito gli altri file, basta questo.
 
 -- 1) la chat si ricorda davvero fin dove hai letto (prima la funzione andava in errore e i messaggi tornavano «nuovi»)
 create or replace function public.segna_chat_letta(canale text, ultimo bigint) returns void
@@ -190,7 +190,7 @@ revoke all on function public.noidoku_sfida_punti(integer, integer, integer, int
 grant execute on function public.noidoku_sfida_nuova(uuid, integer, text), public.noidoku_sfida_apri(uuid), public.noidoku_sfida_chiudi(uuid, integer, integer, integer), public.noidoku_sfida_vista(uuid), public.noidoku_amici() to authenticated;
 
 
--- 5) la classifica della settimana con le corone
+-- 5) la classifica della settimana con le corone, la posta e la Coppa
 drop function if exists public.azzera_classifica();
 drop function if exists public.titolo_classifica(text);
 -- ---------------- Classifica della settimana: le corone (30 dic 2026) ----------------
@@ -200,6 +200,9 @@ drop function if exists public.titolo_classifica(text);
 -- serie torna a ×1; il pareggio dà 1 corona e non tocca la serie.
 -- Le prime 10 partite del giorno valgono così; dalla undicesima una vittoria vale 1 corona e la serie resta ferma, così
 -- chi ha meno tempo non resta indietro. Una vittoria dal vivo contro un amico vale 10 corone (le prime 5 del giorno).
+-- LA POSTA: durante la partita si può rilanciare, una volta a testa (da 1 a 2, da 2 a 4). La vittoria vale il doppio o il quadruplo;
+-- se perdi lasci corone = serie × (posta − 1). Esempio con la serie a ×3: 2 zone valgono 6 corone, con la posta a 2 ne valgono 12, e
+-- se perdi ne lasci 3. Chi si ritira paga lo stesso, ma la serie scende di uno solo invece di tornare a ×1. Sotto zero non si va mai.
 -- La classifica riparte da sola ogni lunedì a mezzanotte (ora italiana): ogni settimana ha le sue righe, non c'è niente da azzerare.
 create table if not exists public.gara_giocatori (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -223,6 +226,7 @@ create table if not exists public.gara_partite (
   chiusa  boolean not null default false,
   corone  integer not null default 0
 );
+alter table public.gara_partite add column if not exists posta integer not null default 1;   -- 1, 2 o 4: si segna quando il rilancio viene accettato
 create index if not exists gara_partite_utente on public.gara_partite (user_id, creata desc);
 -- le settimane finite a cui sono già stati dati i premi
 create table if not exists public.gara_premiate (settimana date primary key);
@@ -238,8 +242,8 @@ create or replace function public.gara_oggi(u uuid) returns integer language sql
 
 create or replace function public.gara_dai(u uuid, n integer, vinta boolean) returns void
 language sql security definer set search_path = public as $$
-  insert into public.gara_settimane as x (settimana, user_id, corone, vinte, giocate) values (public.gara_settimana(), u, n, vinta::int, 1)
-    on conflict (settimana, user_id) do update set corone = x.corone + excluded.corone, vinte = x.vinte + excluded.vinte, giocate = x.giocate + 1, aggiornato = case when excluded.corone > 0 then now() else x.aggiornato end $$;
+  insert into public.gara_settimane as x (settimana, user_id, corone, vinte, giocate) values (public.gara_settimana(), u, greatest(0, n), vinta::int, 1)
+    on conflict (settimana, user_id) do update set corone = greatest(0, x.corone + n), vinte = x.vinte + excluded.vinte, giocate = x.giocate + 1, aggiornato = case when n > 0 then now() else x.aggiornato end $$;
 
 -- I premi ai primi tre delle settimane finite. Non serve un orologio sul server: li assegna il primo che apre il gioco dopo il lunedì.
 create or replace function public.gara_premia() returns void
@@ -263,7 +267,8 @@ declare me uuid := auth.uid(); s date := public.gara_settimana();
 begin
   if me is null then raise exception 'Devi fare l''accesso'; end if;
   perform public.gara_premia();
-  return jsonb_build_object('settimana', s, 'fine', ((s + 7)::timestamp at time zone 'Europe/Rome'), 'adesso', now(),
+  perform public.coppa_premia();
+  return jsonb_build_object('settimana', s, 'posta', true, 'fine', ((s + 7)::timestamp at time zone 'Europe/Rome'), 'adesso', now(),
     'serie', coalesce((select serie from public.gara_giocatori where user_id = me), 1), 'oggi', public.gara_oggi(me), 'piene', 10,
     'righe', coalesce((select jsonb_agg(jsonb_build_object('id', user_id, 'corone', corone, 'vinte', vinte, 'giocate', giocate) order by corone desc, vinte desc, aggiornato) from public.gara_settimane where settimana = s), '[]'::jsonb),
     -- i podi delle ultime 8 settimane finite
@@ -282,9 +287,10 @@ begin
   if me is null then raise exception 'Devi fare l''accesso'; end if;
   perform pg_advisory_xact_lock(hashtext('gara:' || me::text));
   insert into public.gara_giocatori (user_id) values (me) on conflict do nothing;
-  for p in update public.gara_partite set chiusa = true where user_id = me and not chiusa returning piena, creata loop
+  select * into g from public.gara_giocatori where user_id = me;
+  for p in update public.gara_partite set chiusa = true where user_id = me and not chiusa returning piena, creata, posta loop
+    if p.creata >= public.gara_settimana()::timestamp at time zone 'Europe/Rome' then perform public.gara_dai(me, case when p.piena then -g.serie * (p.posta - 1) else 0 end, false); end if;
     if p.piena then update public.gara_giocatori set serie = 1 where user_id = me; end if;
-    if p.creata >= public.gara_settimana()::timestamp at time zone 'Europe/Rome' then perform public.gara_dai(me, 0, false); end if;
   end loop;
   select * into g from public.gara_giocatori where user_id = me;
   if (select count(*) from public.gara_partite where user_id = me and creata > now() - interval '1 day') >= 150 then raise exception 'Per oggi hai giocato abbastanza: riprova domani'; end if;
@@ -300,13 +306,25 @@ begin
   return jsonb_build_object('id', nuova, 'serie', g.serie, 'piena', n < 10, 'oggi', n, 'chi', avv, 'amico', case when avv is not null then public.squadra_amico(avv) end);
 end $$;
 
--- Fine partita. Il gioco dice solo com'è andata: le corone le conta il server. Ogni partita si chiude una volta sola.
-create or replace function public.gara_chiudi(partita uuid, esito text, zone integer) returns jsonb
+-- Un rilancio accettato: si segna subito, così chiudere il gioco a metà costa quanto perdere.
+create or replace function public.gara_rilancia(partita uuid, posta integer) returns integer
 language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid(); p public.gara_partite; g public.gara_giocatori; n int := 0; nuova int;
+declare n int;
+begin
+  if auth.uid() is null then raise exception 'Devi fare l''accesso'; end if;
+  if gara_rilancia.posta is null or gara_rilancia.posta not in (2, 4) then raise exception 'Posta non valida'; end if;
+  update public.gara_partite p set posta = greatest(p.posta, gara_rilancia.posta) where p.id = partita and p.user_id = auth.uid() and not p.chiusa and p.piena returning p.posta into n;
+  return n;
+end $$;
+
+-- Fine partita. Il gioco dice solo com'è andata: le corone le conta il server. Ogni partita si chiude una volta sola.
+drop function if exists public.gara_chiudi(uuid, text, integer);
+create or replace function public.gara_chiudi(partita uuid, esito text, zone integer, posta integer default 1, ritiro boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); p public.gara_partite; g public.gara_giocatori; n int := 0; nuova int; po int := 1; ho int;
 begin
   if me is null then raise exception 'Devi fare l''accesso'; end if;
-  if esito is null or esito not in ('vinta', 'persa', 'pari') or zone is null or zone not between 0 and 3 or (esito = 'persa' and zone > 1) then raise exception 'Risultato non valido'; end if;
+  if esito is null or esito not in ('vinta', 'persa', 'pari') or zone is null or zone not between 0 and 3 or (esito = 'persa' and zone > 1) or gara_chiudi.posta is null or gara_chiudi.posta not in (1, 2, 4) then raise exception 'Risultato non valido'; end if;
   perform pg_advisory_xact_lock(hashtext('gara:' || me::text));
   select * into p from public.gara_partite where id = partita and user_id = me for update;
   if p.id is null then raise exception 'Partita non trovata'; end if;
@@ -316,16 +334,107 @@ begin
   if esito = 'vinta' and p.creata > now() - interval '20 seconds' then raise exception 'Troppo in fretta'; end if;
   nuova := g.serie;
   if p.piena then
-    n := case esito when 'vinta' then greatest(1, zone) * g.serie when 'pari' then 1 else zone end;
-    nuova := case esito when 'vinta' then least(5, g.serie + 1) when 'persa' then 1 else g.serie end;
+    po := greatest(p.posta, gara_chiudi.posta);
+    n := case esito when 'vinta' then greatest(1, zone) * g.serie * po when 'pari' then 1 else (case when ritiro then 0 else zone end) - g.serie * (po - 1) end;
+    nuova := case esito when 'vinta' then least(5, g.serie + 1) when 'persa' then (case when ritiro then greatest(1, g.serie - 1) else 1 end) else g.serie end;
+    if n < 0 then
+      select corone into ho from public.gara_settimane where settimana = public.gara_settimana() and user_id = me;
+      n := greatest(n, -coalesce(ho, 0));
+    end if;
   elsif esito = 'vinta' then n := 1; end if;
   update public.gara_partite set chiusa = true, corone = n where id = partita;
   update public.gara_giocatori set serie = nuova where user_id = me;
   perform public.gara_dai(me, n, esito = 'vinta');
-  return public.gara_stato() || jsonb_build_object('prese', n, 'valeva', g.serie, 'piena', p.piena, 'segnata', true);
+  return public.gara_stato() || jsonb_build_object('prese', n, 'valeva', g.serie, 'posta', po, 'piena', p.piena, 'segnata', true);
 end $$;
-revoke all on function public.gara_settimana(), public.gara_oggi(uuid), public.gara_dai(uuid, integer, boolean), public.gara_premia(), public.gara_stato(), public.gara_inizia(), public.gara_chiudi(uuid, text, integer) from public, anon, authenticated;
-grant execute on function public.gara_stato(), public.gara_inizia(), public.gara_chiudi(uuid, text, integer) to authenticated;
+revoke all on function public.gara_settimana(), public.gara_oggi(uuid), public.gara_dai(uuid, integer, boolean), public.gara_premia(), public.gara_stato(), public.gara_inizia(), public.gara_rilancia(uuid, integer), public.gara_chiudi(uuid, text, integer, integer, boolean) from public, anon, authenticated;
+grant execute on function public.gara_stato(), public.gara_inizia(), public.gara_rilancia(uuid, integer), public.gara_chiudi(uuid, text, integer, integer, boolean) to authenticated;
+
+-- ---------------- Coppa della settimana: a carte uguali (30 dic 2026) ----------------
+-- Cinque partite uguali per tutti: stesso mazzo, stesse carte pescate, stesso avversario. Ognuna si gioca una volta sola.
+-- Punti di una partita: 10 per ogni zona vinta, più (solo se vinci) il vantaggio di potenza, al massimo 20.
+-- Esempio: vinci 2 zone con 48 a 35 → 20 + 13 = 33 punti. Il massimo è 50 a partita, 250 in tutto.
+-- Una partita si segna quando comincia: chiudere il gioco e ricominciarla sapendo già cosa succede non si può.
+create table if not exists public.coppa (
+  settimana date not null,
+  user_id   uuid not null references auth.users (id) on delete cascade,
+  n         integer not null check (n between 1 and 5),
+  punti     integer,                            -- vuoto = cominciata e non finita
+  vinta     boolean not null default false,
+  creata    timestamptz not null default now(),
+  chiusa    timestamptz,
+  primary key (settimana, user_id, n)
+);
+create table if not exists public.coppa_premiate (settimana date primary key);
+alter table public.coppa enable row level security;
+alter table public.coppa_premiate enable row level security;
+revoke all on public.coppa, public.coppa_premiate from anon, authenticated;
+
+create or replace function public.coppa_classifica(s date) returns table (user_id uuid, punti bigint, fatte bigint, vinte bigint, pos bigint)
+language sql stable security definer set search_path = public as $$
+  select c.user_id, coalesce(sum(c.punti), 0), count(c.punti), count(*) filter (where c.vinta), row_number() over (order by coalesce(sum(c.punti), 0) desc, count(*) filter (where c.vinta) desc, max(c.chiusa) nulls last)
+  from public.coppa c where c.settimana = s group by c.user_id $$;
+
+create or replace function public.coppa_premia() returns void
+language plpgsql security definer set search_path = public as $$
+declare s date;
+begin
+  for s in select distinct settimana from public.coppa where settimana < public.gara_settimana() and settimana not in (select settimana from public.coppa_premiate) loop
+    insert into public.coppa_premiate (settimana) values (s) on conflict do nothing;
+    if found then
+      insert into public.premi_classifica (user_id, posizione, titolo, punti, premio, tipo)
+        select c.user_id, c.pos, 'Coppa della settimana dal ' || to_char(s, 'DD/MM'), c.punti, (case c.pos when 1 then '{"monete": 900, "bustine": {"epica": 1}}' when 2 then '{"monete": 500, "bustine": {"normale": 1}}' else '{"monete": 300}' end)::jsonb, 'torneo'
+        from public.coppa_classifica(s) c where c.pos <= 3 and c.punti > 0;
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.coppa_stato() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s date := public.gara_settimana();
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  perform public.coppa_premia();
+  return jsonb_build_object('settimana', s, 'fine', ((s + 7)::timestamp at time zone 'Europe/Rome'), 'adesso', now(),
+    'mie', coalesce((select jsonb_agg(jsonb_build_object('n', n, 'punti', punti, 'vinta', vinta) order by n) from public.coppa where settimana = s and user_id = me), '[]'::jsonb),
+    'righe', coalesce((select jsonb_agg(jsonb_build_object('id', c.user_id, 'nome', coalesce(nullif(x.dati->'profilo'->>'nome', ''), 'Giocatore'), 'avatar', coalesce(x.dati->'profilo'->>'avatar', ''), 'punti', c.punti, 'fatte', c.fatte, 'vinte', c.vinte) order by c.pos)
+      from public.coppa_classifica(s) c left join public.salvataggi x on x.user_id = c.user_id and x.slot = 'partita'), '[]'::jsonb),
+    'scorsa', coalesce((select jsonb_agg(jsonb_build_object('nome', coalesce(nullif(x.dati->'profilo'->>'nome', ''), 'Giocatore'), 'punti', c.punti) order by c.pos)
+      from public.coppa_classifica(s - 7) c left join public.salvataggi x on x.user_id = c.user_id and x.slot = 'partita' where c.pos <= 3 and c.punti > 0), '[]'::jsonb));
+end $$;
+
+-- Comincia una delle 5 partite. Se era già cominciata risponde nuova = false: il gioco la riprende da dove era rimasta, o la chiude a zero.
+create or replace function public.coppa_inizia(settimana date, n integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); c public.coppa; k int;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if coppa_inizia.settimana is distinct from public.gara_settimana() then raise exception 'La settimana è cambiata: ricarica la pagina'; end if;
+  if coppa_inizia.n is null or coppa_inizia.n not between 1 and 5 then raise exception 'Partita non valida'; end if;
+  insert into public.coppa (settimana, user_id, n) values (coppa_inizia.settimana, me, coppa_inizia.n) on conflict do nothing;
+  get diagnostics k = row_count;
+  select * into c from public.coppa x where x.settimana = coppa_inizia.settimana and x.user_id = me and x.n = coppa_inizia.n;
+  return jsonb_build_object('nuova', k = 1, 'chiusa', c.punti is not null, 'punti', c.punti);
+end $$;
+
+create or replace function public.coppa_chiudi(settimana date, n integer, vinta boolean, zone integer, vantaggio integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); c public.coppa; p int;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if vinta is null or zone is null or zone not between 0 and 3 or vantaggio is null then raise exception 'Risultato non valido'; end if;
+  select * into c from public.coppa x where x.settimana = coppa_chiudi.settimana and x.user_id = me and x.n = coppa_chiudi.n for update;
+  if c.user_id is null then raise exception 'Partita non trovata'; end if;
+  if c.punti is null then
+    if c.settimana <> public.gara_settimana() then raise exception 'La settimana è finita'; end if;
+    if vinta and c.creata > now() - interval '20 seconds' then raise exception 'Troppo in fretta'; end if;
+    p := zone * 10 + case when vinta then least(20, greatest(0, vantaggio)) else 0 end;
+    update public.coppa x set punti = p, vinta = coppa_chiudi.vinta, chiusa = now() where x.settimana = c.settimana and x.user_id = me and x.n = c.n;
+  end if;
+  return public.coppa_stato() || jsonb_build_object('presi', coalesce(p, c.punti));
+end $$;
+revoke all on function public.coppa_classifica(date), public.coppa_premia(), public.coppa_stato(), public.coppa_inizia(date, integer), public.coppa_chiudi(date, integer, boolean, integer, integer) from public, anon, authenticated;
+grant execute on function public.coppa_stato(), public.coppa_inizia(date, integer), public.coppa_chiudi(date, integer, boolean, integer, integer) to authenticated;
 
 
 -- 6) funzioni che c'erano già e ora conoscono le corone
@@ -454,11 +563,12 @@ begin
   delete from public.sfide_amici where sfidante = u and quando > now() - make_interval(days => giorni);
   get diagnostics n = row_count;
   delete from public.gara_settimane where user_id = u and settimana = public.gara_settimana();   -- e le corone di questa settimana
+  delete from public.coppa where user_id = u and settimana = public.gara_settimana();   -- e la coppa
   update public.classifica set aggiornato = now() where user_id = u or user_id = any (coalesce(vittime, '{}'));
   insert into public.registro (user_id, tipo, dettagli) values (u, 'rimedio', jsonb_build_object('cosa', 'sfide annullate', 'quante', n));
   return n;
 end $$;
 
 -- il pannello admin così sa che il database è aggiornato
-create or replace function public.versione_schema() returns text language sql immutable as $$ select 'ff20d06e11'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select '7095bd6f9e'::text $$;
 notify pgrst, 'reload schema';

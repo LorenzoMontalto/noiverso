@@ -885,7 +885,7 @@ const Riepilogo = {
 // ============================================================
 // nov 2026: il menu ha 5 sezioni (Home, Gioca, Carte, Negozio, Amici). Le pagine restano quelle di prima, ma ognuna sta
 // dentro una sezione: «Gioca» è la griglia delle modalità, e ogni modalità ha la sua pagina (modo-…) con «‹ Tutte le modalità».
-const MODI_PAGINA = ["modo-gara", "modo-zone", "modo-storia", "modo-leggenda", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
+const MODI_PAGINA = ["modo-gara", "modo-coppa", "modo-zone", "modo-storia", "modo-leggenda", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
 const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "minigiochi", ...MODI_PAGINA];
 const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
 const VISTA_NAV = v => Object.keys(GRUPPI).find(g => GRUPPI[g].includes(v)) || v;
@@ -1083,7 +1083,7 @@ function apriComeSiGioca() {
       ["Con gli amici", "Dal vivo sfidi un amico connesso adesso; con «Sfida un amico» combatti contro il suo mazzo anche se non c'è."],
     ])}
     ${gruppo("Progressi e classifica", [
-      ["Classifica", "Si sale con le corone, che vinci nella <b>Classificata</b> (Gioca): zone vinte per la tua serie di vittorie. Le corone danno anche un grado, da Bronzo a Leggenda. Ogni lunedì a mezzanotte si riparte da zero e arrivano i premi."],
+      ["Classifica", "Si sale con le corone, che vinci nella <b>Classificata</b> (Gioca): zone vinte per la tua serie di vittorie, e la posta le raddoppia. Ogni settimana lì valgono solo 10 serie. C'è anche la <b>Coppa</b>: cinque partite uguali per tutti. Le corone danno anche un grado, da Bronzo a Leggenda. Ogni lunedì a mezzanotte si riparte da zero e arrivano i premi."],
       ["Pass", "Le sfide del pass (3 al giorno, 4 alla settimana) danno tanta esperienza; battaglie e bustine ne danno un po'. Ogni livello del pass sblocca un premio."],
       ["Livello giocatore", "Sale con tutto quello che fai e non finisce mai. Ogni livello ha un premio, alcuni anche un titolo o un cosmetico."],
       ["Trofei e titoli", "Nell'Album, scheda Trofei: ognuno dà monete e un titolo da mostrare sotto il tuo nome."],
@@ -1655,6 +1655,7 @@ function vuoto(testo, bottone, azione) {
 function tessereGioca() {
   const t = [], soc = socialeAttivo(), ingr = n => `Ingresso ${n} monete`;
   { const g = Gara.stato, p = Gara.posto(); t.push({ g: "gara", id: "gara", ico: "👑", nome: "Classificata", desc: "Batti i mazzi dei tuoi amici, guidati dal computer, e scala la classifica della settimana", stato: !g ? "Riparte ogni lunedì" : p ? `${p}° posto · ${Gara.corone(Gara.mia().corone)}` : "Vinci la prima corona", vista: "modo-gara" }); }
+  if (soc && !S.admin) { const f = Coppa.fatte(); t.push({ g: "gara", id: "coppa", ico: "🏆", nome: "Coppa della settimana", desc: "Cinque partite a carte uguali per tutti: stesso mazzo, stesse pescate, stesso avversario. Conta solo come giochi", stato: f === null ? "Riparte ogni lunedì" : f >= 5 ? `Finita · ${Coppa.punti()} punti` : `Partita ${f + 1} di 5`, n: f !== null && f < 5 ? 5 - f : 0, vista: "modo-coppa" }); }
   // per iniziare
   const p = prossimaTappa(), sc = scrigniPronti();
   t.push({ g: "inizia", id: "storia", ico: "📖", nome: "Storia", desc: "Il racconto a capitoli: batti i nemici tappa dopo tappa", stato: p ? `Capitolo ${p.k + 1} di ${STORIA.length}` : "Completata!", n: sc, vista: "modo-storia" });
@@ -1701,7 +1702,7 @@ function vistaSfida() {
 const modoDentro = {};
 // 28 dic 2026: dietro a ogni modalità c'è uno dei posti veri del gioco (le stesse immagini dei campi), con il suo colore.
 // valori: immagine, punto da inquadrare, giro della tinta in gradi
-const LUOGO_MODO = { gara: ["stadio", "50% 30%", 0], storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0],
+const LUOGO_MODO = { gara: ["stadio", "50% 30%", 0], coppa: ["tempio", "50% 30%", 40], storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0],
   settimana: ["tempio", "50% 0", 0], boss: ["lava", "50% 20%", 0], bossgiorno: ["notte", "20% 10%", 85], enigma: ["camera", "50% 60%", 70], vivo: ["stadio", "50% 20%", 95], amici: ["lobby", "50% 45%", 0] };
 function decoroModo(id) {
   const [img, dove, giro] = LUOGO_MODO[id] || LUOGO_MODO.storia; let boss = "";
@@ -1778,6 +1779,7 @@ function copertinaPer(id) {
 function vistaModo(id) {
   if (id === "zone") return Zone.html();
   if (id === "gara") return Gara.html();
+  if (id === "coppa") return Coppa.html();
   const cop = copertinaPer(id);
   if (cop) return htmlCopertinaModo(id, cop);
   const x = tessereGioca().find(t => t.id === id) || { ico: "", nome: "" };
@@ -2229,7 +2231,7 @@ async function vaiAccesso() {
 // ---------- Da sistemare (solo admin): database da aggiornare e carte senza immagine ----------
 // La versione del database è un'impronta di supabase/schema.sql scritta da costruisci.py sia qui sia nel server:
 // se il server ne restituisce un'altra (o non ha ancora la funzione), schema.sql va eseguito di nuovo.
-const VERSIONE_SCHEMA = "ff20d06e11";
+const VERSIONE_SCHEMA = "7095bd6f9e";
 const StatoServer = (() => {
   let schema = null, mancano = null, quando = 0, inCorso = false;
   async function controlla(forza) {
@@ -3000,7 +3002,7 @@ async function avviaSfida(chi, nemici) {
     const mio = L.mazzoMio || L.mazzoGia || Zone.daGioco(), ne = L.mazzoNemico || Zone.nemico((nemici || []).map(x => x.id), L.seme ?? Math.floor(Math.random() * 2 ** 31), L.serieNemico), R = L.regole || {}, q = (r, id) => r && r.bonus ? r.bonus(id) : 0;
     const suo = id => { const x = perId[id]; return x ? Zone.bonusLivello(x.liv || 1, x.lode) : Zone.bonusLivello(medio, lodi); };
     const altre = Object.keys(ZM.CAMPI_Z).filter(z => z !== L.campo).sort(() => Math.random() - .5);
-    o = { mio, ne, nome: L.nome, sotto: L.sotto || "", volto: L.volto, ia: L.ia ?? iaDa(L.abilita || 0), regole: R.mio || R.ne ? [R.mio || {}, R.ne || {}] : null, seme: L.semePartita, caso: L.caso,
+    o = { mio, ne, nome: L.nome, sotto: L.sotto || "", volto: L.volto, posta: L.posta || false, storico: L.storico || null, casoTurno: L.casoTurno || null, ia: L.ia ?? iaDa(L.abilita || 0), regole: R.mio || R.ne ? [R.mio || {}, R.ne || {}] : null, seme: L.semePartita, caso: L.caso,
       campi: R.campi || (L.campo && ZM.CAMPI_Z[L.campo] ? [L.campo, altre[0], altre[1]] : undefined), sottoMio: L.sottoMio,
       // le varianti dell'Ascesa valgono dove valgono i livelli; i livelli invece si vedono sempre (bordo, sfondo, entrata)
       varianti: L.pari || L.mazzoMio || !Zone.varMie(mio) ? null : [Zone.varMie(mio), null], aspetto: [Zone.aspMio(mio), L.aspNemico || Zone.aspPulito(Object.fromEntries((nemici || []).map(x => [x.id, { u: x.ultra, o: x.olo }])))], livelli: [Zone.livMiei(mio), L.livNemico || Object.fromEntries(ne.map(id => [id, perId[id] ? perId[id].liv || 1 : (nemici || []).length ? medio : 0]))],
@@ -3017,7 +3019,7 @@ async function avviaSfida(chi, nemici) {
 // la chiama il tavolo quando la partita è decisa: r = { v, come, turno, posta, zone: [1, 0, -1], potenza: [mia, sua], giocate: [id], grosse, distrutte }
 function finePartita(r) {
   if (!B) return;
-  Object.assign(B, { turno: r.turno, vincitore: r.v === 0 ? 0 : 1, pari: r.v < 0, zone: r.zone, potenza: r.potenza, grosse: r.grosse, distrutte: r.distrutte });
+  Object.assign(B, { turno: r.turno, vincitore: r.v === 0 ? 0 : 1, pari: r.v < 0, valeva: r.valeva || 1, come: r.come, zone: r.zone, potenza: r.potenza, grosse: r.grosse, distrutte: r.distrutte });
   for (const x of B.lati[0].squadra) { x.usata = r.giocate.includes(x.id); x.st = r.carte[x.id] || { p: 0, z: 0 }; }
   if (r.come === "ritiro") livelloAttuale.resa = true;
   if (r.posta) livelloAttuale.puntiZona = r.v === 0 ? r.posta : r.v > 0 ? -r.posta : 0;
@@ -3288,7 +3290,7 @@ document.addEventListener("click", e => {
     case "framm-info": Frammenti.apriInfo(); break;
     case "vai-trofei": chiudiModale(); albumScheda = "trofei"; vai("album"); break;
     case "vai-missioni": Lobby.apri("missioni"); break;
-    case "gara-gioca": Gara.gioca(); break;
+    case "gara-gioca": Gara.gioca(); break; case "gara-mazzo": Zone.apriGara(); break; case "gara-rifai": Gara.rifai(); break; case "coppa-gioca": Coppa.gioca(); break; case "coppa-zero": Coppa.aZero(); break; case "coppa-pagina": { chiudiModale(); if (B) esciBattaglia(); vai("modo-coppa"); break; }
     case "gara-classifica": chiudiModale(); if (B) esciBattaglia(); vai("classifica"); break;
     case "enigma-gioca": { const era = !!B; if (era) esciBattaglia(); setTimeout(() => Enigma.gioca(), era ? 150 : 0); break; }
     case "framm-cambia": Frammenti.cambia(t.dataset.n, t); break;

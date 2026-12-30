@@ -581,8 +581,15 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-corone";
+  const VERSIONE = "2026-12-gara";
   const NUOVE = [
+    { ico: "🔗", titolo: "Le combo adesso contano", testo: "125 carte hanno un'abilità nuova. Alcune reagiscono a quello che fa il tuo mazzo: quando distruggi, scarti, sposti, riprendi una carta o metti una pedina. Altre costano meno se segui il loro tema. Un mazzo pensato bene batte molto più spesso uno messo insieme a caso." },
+    { ico: "💥", titolo: "Finali più grossi", testo: "Le carte da 6 di costo sono passate da 9 a 44 e quelle da 5 da 34 a oltre 50: gli ultimi due turni ribaltano le partite. Qualche mazzo che avevi fatto può essere da rivedere." },
+    { ico: "💎", titolo: "La posta nella Classificata", testo: "Tocca il cristallo e raddoppi le corone in palio. Esempio con la serie a ×3: due zone passano da 6 a 12 corone, ma se perdi ne lasci 3. Se va male puoi ritirarti: la serie scende di uno solo." },
+    { ico: "📅", titolo: "Il formato della settimana", testo: "Solo nella Classificata: ogni lunedì cambiano le 10 serie ammesse, e hai un mazzo apposta. Quando il formato cambia sostituisco io le carte che non valgono più." },
+    { ico: "🏆", titolo: "La Coppa della settimana", testo: "Cinque partite uguali per tutti: stesso mazzo, stesse pescate, stesso avversario. Ognuna si gioca una volta sola, e vince chi gioca meglio." },
+    { ico: "📊", titolo: "Studia i tuoi mazzi", testo: "Apri un mazzo: Come va ti dice quanto vince e con quali carte, Codice lo passa a un amico, Fammelo tu lo costruisce attorno a un'idea." },
+    { ico: "▶", titolo: "Rivedi le partite", testo: "Le ultime 10 si possono riguardare mossa per mossa, dalla fine della battaglia o da Carte › Mazzi › Partite." },
     { ico: "👑", titolo: "La classifica si fa da soli", testo: "In Gioca c'è la Classificata: batti i mazzi dei tuoi amici, guidati dal computer, e vinci corone. Più vittorie fai di fila più ne prendi, fino a ×5. Ogni lunedì a mezzanotte si riparte da zero e i primi tre ricevono i premi." },
     { ico: "🎆", titolo: "Tante bustine insieme", testo: "Adesso le vedi tutte: girano, si caricano e scoppiano insieme, poi le carte si girano davanti a te. Le migliori per ultime." },
     { ico: "📒", titolo: "L'album è nuovo", testo: "Le serie sono divise per argomento, e ognuna ha la sua pagina. In alto cerchi una carta o una serie e vedi solo quelle da finire, da potenziare, olografiche o Ultra. Rifatti anche i trofei e gli scambi." },

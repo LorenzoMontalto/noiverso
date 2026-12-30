@@ -12,6 +12,9 @@
 //     QUANDO ? CONDIZIONE : COSA > SU CHI        (più abilità separate da «&»)
 //  QUANDO: S alla scoperta · C continuo · F fine turno · G quando giochi un'altra carta qui · Go ovunque · D quando viene
 //     distrutta · X quando viene scartata · M quando si sposta · A in attesa (a fine turno, dalla mano) · P proprietà fissa
+//  CATENE (30 dic 2026), carte in campo che reagiscono a quello che fa il mazzo: Od una tua carta viene distrutta · Os ne scarti
+//     una · Om se ne sposta una · Or una torna in mano · Op metti una pedina. Non scattano per la carta stessa.
+//  P:meno1*mosse = costa 1 in meno per ogni volta che una tua carta si è spostata (così i finali grossi arrivano prima).
 //  Esempio: «S?neQui:+5>io» = Alla scoperta: se il nemico ha giocato qui in questo turno, +5 a questa carta.
 // ============================================================
 const ZM = (() => {
@@ -45,6 +48,7 @@ const ZM = (() => {
     return (cache[txt] = !txt || txt === "N" ? [] : txt.split("&").map(r => {
       const m = r.trim().match(/^([A-Z][a-z]?)(?:\?([A-Za-z0-9]+))?:(.+)$/); if (!m) throw new Error("abilità non valida: " + r);
       const [, q, se, resto] = m, [cosa, su] = resto.split(">"), k = cosa.match(/^([+-]\d+)(?:\*([A-Za-z]+))?$/);
+      const w = cosa.match(/^meno(\d)\*([A-Za-z]+)$/); if (w) return { q, se, op: "meno", n: +w[1], per: w[2], su: "io" };
       if (k) return { q, se, op: "pot", n: +k[1], per: k[2] || "", su: su || "io" };
       const o = cosa.match(/^([A-Za-z]+?)([+-]?\d+)?(L)?$/); if (!o) throw new Error("effetto non valido: " + cosa);
       let op = o[1], n = o[2] === undefined ? 0 : +o[2]; if (cosa === "x2") { op = "doppia"; n = 2; } if (cosa === "contX2") { op = "contDoppio"; n = 2; }
@@ -55,14 +59,15 @@ const ZM = (() => {
   const SU = { io: "a questa carta", altre: "alle altre tue carte qui", altra: "all'ultima altra carta che hai giocato qui", ovunque: "a tutte le altre tue carte", altrove: "alle tue carte nelle altre zone", altroveSole: "alle tue carte che sono da sole nelle altre zone",
     mieForte: "alla tua altra carta più forte qui", mieDebole: "alla tua altra carta più debole qui", mieUltima: "alla tua ultima altra carta giocata qui", mieOvDebole: "alla tua carta più debole in campo", pedine: "alle tue pedine", mosseTue: "alle tue carte che si sono spostate",
     ne: "a tutte le nemiche qui", neForte: "alla nemica più forte qui", neDebole: "alla nemica più debole qui", neUltima: "all'ultima nemica giocata qui", neOv: "a tutte le nemiche", neOvForte: "alla nemica più forte in campo", neAltrove: "alle nemiche nelle altre zone", neAltroveForte: "alla nemica più forte nelle altre zone",
-    mano: "alle carte che hai in mano", manoForte: "alla carta più cara che hai in mano", manoCaso: "a una carta a caso nella tua mano", neMano: "a una carta a caso nella mano nemica", costo2: "alle altre tue carte che costano 2", costo3: "alle altre tue carte che costano 3",
+    mano: "alle carte che hai in mano", manoForte: "alla carta più cara che hai in mano", manoCaso: "a una carta a caso nella tua mano", neMano: "a una carta a caso nella mano nemica", continuiTue: "alle altre tue carte «Continuo» in campo", scoperteTue: "alle altre tue carte «Alla scoperta» in campo", fineTue: "alle altre tue carte «Fine turno» in campo", morteTue: "alle altre tue carte «Se distrutta» in campo", costo2: "alle altre tue carte che costano 2", costo3: "alle altre tue carte che costano 3",
     neDebole2: "a una nemica qui che costa 1 o 2", neCosto1: "a tutte le nemiche qui che costano 1", neCosto2: "a tutte le nemiche qui che costano 1 o 2", neCosto3: "a tutte le nemiche qui che costano 3 o meno", neZero: "a tutte le nemiche qui con potenza 0 o meno", pedineNe: "alle pedine nemiche qui", tutteQui: "a tutte le altre carte qui, anche le tue" };
   const nudo = su => { const t = SU[su] || su; return t.replace(/^all'/, "l'").replace(/^alle /, "le ").replace(/^alla /, "la ").replace(/^a questa/, "questa").replace(/^a (tutte|una) /, "$1 ").replace(/^agli /, "gli "); };
   const PER = { altreOv: "altra tua carta in campo", continui: "tua carta con un effetto Continuo in campo", mieUccise: "tua carta distrutta in questa partita", distrutte: "carta distrutta in questa partita (anche nemica)", giocateTurno: "altra carta che hai giocato in questo turno", mosse: "volta che una tua carta si è spostata",
-    mano: "carta che hai in mano", pedine: "tua pedina in campo", pedineNe: "pedina nel lato nemico", scoperte: "altra tua carta «Alla scoperta» in campo", scartate: "carta che hai scartato", rientrate: "tua carta tornata in mano in questa partita", zoneVinte: "zona che stai vincendo" };
+    mano: "carta che hai in mano", pedine: "tua pedina in campo", pedineNe: "pedina nel lato nemico", scoperte: "altra tua carta «Alla scoperta» in campo", scartate: "carta che hai scartato", rientrate: "tua carta tornata in mano in questa partita", zoneVinte: "zona che stai vincendo", fineC: "altra tua carta «Fine turno» in campo", cari: "altra tua carta in campo che costa 5 o più" };
   const SE = { neQui: "se il nemico ha giocato qui in questo turno", perdo: "se qui stai perdendo", vinco: "se qui stai vincendo", solo: "se è la tua unica carta qui", piena: "se hai 4 carte qui", nePiena: "se il nemico ha 4 carte qui", neVuoto: "se il nemico non ha carte qui", neMeno: "se il nemico ha meno carte di te qui", morta: "se una tua carta è stata distrutta in questa partita",
-    costi3: "se hai in campo carte di 3 costi diversi", manoPoca: "se hai al massimo 2 carte in mano", manoTanta: "se hai almeno 4 carte in mano", ultimo: "all'ultimo turno", presto: "nei primi 4 turni", rientrata: "se era già tornata in mano", caro5: "se hai in campo un'altra carta da 5 o più" };
-  const NOMI_Q = { S: "Alla scoperta", C: "Continuo", F: "Fine turno", G: "Quando giochi un'altra carta qui", Go: "Quando giochi un'altra carta", D: "Quando viene distrutta", X: "Quando viene scartata", M: "Quando si sposta", A: "In attesa", P: "" };
+    costi3: "se hai in campo carte di 3 costi diversi", manoPoca: "se hai al massimo 2 carte in mano", manoTanta: "se hai almeno 4 carte in mano", ultimo: "all'ultimo turno", presto: "nei primi 4 turni", rientrata: "se era già tornata in mano", caro5: "se hai in campo un'altra carta da 5 o più",
+    uccise2: "se ti sono state distrutte almeno 2 carte in questa partita", mosse2: "se le tue carte si sono spostate almeno 2 volte in questa partita", scart2: "se hai scartato almeno 2 carte in questa partita", rient2: "se almeno 2 tue carte sono tornate in mano in questa partita", ped3: "se hai almeno 3 pedine in campo", cont2: "se hai almeno 2 altre carte «Continuo» in campo", scop3: "se hai almeno 3 altre carte «Alla scoperta» in campo", fine2: "se hai almeno 2 altre carte «Fine turno» in campo" };
+  const NOMI_Q = { S: "Alla scoperta", C: "Continuo", F: "Fine turno", G: "Quando giochi un'altra carta qui", Go: "Quando giochi un'altra carta", D: "Quando viene distrutta", X: "Quando viene scartata", M: "Quando si sposta", A: "In attesa", P: "", Od: "Quando una tua carta viene distrutta", Os: "Quando scarti una carta", Om: "Quando un'altra tua carta si sposta", Or: "Quando una tua carta torna in mano", Op: "Quando metti una pedina" };
   const carte = n => n === 1 ? "una carta" : n + " carte";
   function frase(a) {
     const su = SU[a.su], n = Math.abs(a.n), segno = (a.n < 0 ? "−" : "+") + n;
@@ -76,13 +81,18 @@ const ZM = (() => {
       case "doppia": return `raddoppia la potenza del${nudo(a.su)}`;
       case "scamb": return `scambia la sua potenza con ${nudo(a.su)}`;
       case "scambZ": return `la tua carta più debole qui e la nemica più forte qui si scambiano di posto`;
-      case "sp": return a.su === "io" ? "si sposta nella zona in cui sei messo peggio" : a.su === "altra" ? "sposta l'ultima altra carta che hai giocato qui nella zona in cui sei messo peggio" : `sposta ${nudo(a.su)} in un'altra zona a caso`;
+      case "sp": return a.su === "io" ? "si sposta nella zona in cui sei messo peggio" : a.su === "altra" ? "sposta l'ultima altra carta che hai giocato qui nella zona in cui sei messo peggio" : a.su === "altre" ? "sposta le altre tue carte che sono qui, ognuna nella zona in cui sei messo peggio" : `sposta ${nudo(a.su)} in un'altra zona a caso`;
       case "muto": return `togli l'abilità ${su}`;
       case "rip": return "ripete l'«Alla scoperta» dell'ultima carta che hai giocato";
       case "copiaS": return `usa l'«Alla scoperta» del${nudo(a.su)}`;
       case "pesca": return `peschi ${carte(n)}${a.unaVolta ? " (una volta sola)" : ""}`;
       case "pescaD": return "peschi la carta più cara del tuo mazzo";
       case "pescaN": return `il nemico pesca ${carte(n)}`;
+      case "meno": return `Costa ${n} in meno per ogni ${PER[a.per]}`;
+      case "riv": return n === 1 ? "la più forte delle tue carte distrutte torna in campo in una zona a caso" : `le ${n} più forti tra le tue carte distrutte tornano in campo in zone a caso`;
+      case "ripesca": return n === 1 ? "la più forte delle carte che hai scartato entra in campo in una zona a caso" : `le ${n} più forti tra le carte che hai scartato entrano in campo in zone a caso`;
+      case "scattaF": return "i «Fine turno» delle altre tue carte in campo scattano subito, una volta in più";
+      case "scartaF": return "scarti la carta più cara che hai in mano";
       case "scarta": return `scarti ${n === 1 ? "una carta a caso" : n + " carte a caso"} dalla mano`;
       case "en": return a.n < 0 ? `hai ${n} energia in meno nel prossimo turno` : `hai +${n} energia nel prossimo turno`;
       case "enN": return `anche il nemico ha +${n} energia nel prossimo turno`;
@@ -135,18 +145,18 @@ const ZM = (() => {
   // ordine sui due telefoni e quindi la partita è identica. regole[lato] = { en: energia in più, da: dal turno, mano: carte in più all'inizio }
   function crea({ dati, mazzi, seme = 1, campi, bonus = [[], []], ordine = [0, 1], regole = null, varianti = null }) {
     const s = { o: ordine, reg: regole, var: varianti, rng: seme | 0, uid: 0, turno: 0, en: [0, 0], enP: [0, 0], lati: [], zone: [], posta: 1, primo: 0, fine: null, dati, ev: null, ord: 0 };
-    for (const l of s.o) s.lati[l] = ({ mazzo: mescola(s, mazzi[l].map((id, i) => nuovaCarta(s, dati, id, l, bonus[l][i] || 0))), mano: [], uccise: 0, scartate: 0, mosse: 0, rientrate: 0, giocate: [], alzata: false });
+    for (const l of s.o) s.lati[l] = ({ mazzo: mescola(s, mazzi[l].map((id, i) => nuovaCarta(s, dati, id, l, bonus[l][i] || 0))), mano: [], uccise: 0, scartate: 0, mosse: 0, rientrate: 0, giocate: [], alzata: false, tomba: [], buttate: [] });
     const ids = campi || mescola(s, Object.keys(CAMPI_Z)).slice(0, 3); s.zone = ids.map(id => ({ id, aperta: false, c: [[], []], primi: [false, false] }));
     for (const l of s.o) for (let i = 0; i < 3 + (regole && regole[l] && regole[l].mano || 0); i++) pesca(s, l);
     return s;
   }
   function copia(s) {
     const cc = c => Object.assign({}, c);
-    return Object.assign({}, s, { en: s.en.slice(), enP: s.enP.slice(), ev: null, lati: s.lati.map(L => Object.assign({}, L, { mazzo: L.mazzo.map(cc), mano: L.mano.map(cc), giocate: L.giocate.slice() })), zone: s.zone.map(z => ({ id: z.id, aperta: z.aperta, primi: z.primi.slice(), c: z.c.map(l => l.map(cc)) })) });
+    return Object.assign({}, s, { en: s.en.slice(), enP: s.enP.slice(), ev: null, lati: s.lati.map(L => Object.assign({}, L, { mazzo: L.mazzo.map(cc), mano: L.mano.map(cc), giocate: L.giocate.slice(), tomba: L.tomba.slice(), buttate: L.buttate.slice() })), zone: s.zone.map(z => ({ id: z.id, aperta: z.aperta, primi: z.primi.slice(), c: z.c.map(l => l.map(cc)) })) });
   }
   const campo = z => z.aperta ? CAMPI_Z[z.id] : {};
   const tutte = (s, l) => s.zone.flatMap(z => z.c[l].filter(c => c.vis));
-  const costo = c => Math.max(c.ped ? 0 : 1, c.c - c.sc);
+  const costo = c => Math.max(c.ped ? 0 : 1, c.c - c.sc - (c.sp || 0));   // sp = sconto per tema («costa 1 in meno per ogni…»), ricalcolato a ogni cambio
   function pesca(s, l, quale) { const L = s.lati[l]; if (!L.mazzo.length || L.mano.length >= MANO_MAX) return null; const c = quale ? L.mazzo.splice(L.mazzo.indexOf(quale), 1)[0] : L.mazzo.pop(); L.mano.push(c); evento(s, { e: "pesca", l, u: c.u }); return c; }
 
   // ---------- potenza: base + cambi permanenti (m) + continui (k), ricalcolati a ogni cambio ----------
@@ -165,6 +175,7 @@ const ZM = (() => {
     for (const [b, n] of daDare) dai(b, n);
     for (const z of s.zone) { const C = campo(z); for (const l of [0, 1]) for (const c of z.c[l]) if (c.vis) { if (C.chi && !c.ped && leggi(c.a).some(a => a.q === C.chi)) dai(c, C.n); if (C.medie && !c.ped && (c.c === 3 || c.c === 4)) dai(c, C.medie); if (C.piccole && !c.ped && c.c <= 2) dai(c, C.piccole); if (C.grandi && c.c >= 5) dai(c, C.grandi); } }
     for (const [b, n] of agg) b.k = n;
+    for (const L of s.lati) for (const c of L.mano) { let n = 0; for (const a of leggi(c.a)) if (a.op === "meno") n += a.n * conta(s, c, a.per); c.sp = n; }
   }
   function totale(s, zi, l) { const z = s.zone[zi]; let t = 0; for (const c of z.c[l]) if (c.vis) t += pot(c); if (campo(z).pieno && z.c[l].filter(c => c.vis).length >= POSTI) t += campo(z).pieno; return t; }
   const totali = s => s.zone.map((z, i) => [totale(s, i, 0), totale(s, i, 1)]);
@@ -187,9 +198,12 @@ const ZM = (() => {
       case "costi3": return new Set(tutte(s, c.l).filter(x => !x.ped).map(x => x.c)).size >= 3;
       case "manoPoca": return s.lati[c.l].mano.length <= 2; case "manoTanta": return s.lati[c.l].mano.length >= 4;
       case "ultimo": return s.turno >= TURNI; case "presto": return s.turno <= 4; case "rientrata": return c.rientri > 0; case "caro5": return tutte(s, c.l).some(x => x !== c && x.c >= 5);
+      case "uccise2": return s.lati[c.l].uccise >= 2; case "mosse2": return s.lati[c.l].mosse >= 2; case "scart2": return s.lati[c.l].scartate >= 2; case "rient2": return s.lati[c.l].rientrate >= 2; case "ped3": return tutte(s, c.l).filter(x => x.ped).length >= 3;
+      case "cont2": return conTasto(s, c, "C").length >= 2; case "scop3": return conTasto(s, c, "S").length >= 3; case "fine2": return conTasto(s, c, "F").length >= 2;
     }
     return true;
   }
+  const conTasto = (s, c, q) => tutte(s, c.l).filter(x => x !== c && ab(x).some(a => a.q === q));   // le altre mie carte in campo con quel tipo di abilità
   // per «se stai vincendo/perdendo» nei continui uso la potenza senza continui: niente cicli infiniti
   function totaleSenzaK(s, zi, l) { let t = 0; for (const c of s.zone[zi].c[l]) if (c.vis) t += c.p + c.m; return t; }
   function conta(s, c, per) {
@@ -197,7 +211,7 @@ const ZM = (() => {
     switch (per) {
       case "altreOv": return T.filter(x => x !== c).length; case "continui": return T.filter(x => ab(x).some(a => a.q === "C")).length; case "mieUccise": return L.uccise; case "distrutte": return s.lati[0].uccise + s.lati[1].uccise;
       case "giocateTurno": return s.zone.flatMap(z => z.c[c.l]).filter(x => x !== c && x.turno === s.turno && !x.ped).length; case "mosse": return L.mosse; case "mano": return L.mano.length;
-      case "pedine": return T.filter(x => x.ped).length; case "pedineNe": return tutte(s, 1 - c.l).filter(x => x.ped).length; case "scoperte": return T.filter(x => x !== c && ab(x).some(a => a.q === "S")).length; case "scartate": return L.scartate; case "rientrate": return L.rientrate;
+      case "pedine": return T.filter(x => x.ped).length; case "pedineNe": return tutte(s, 1 - c.l).filter(x => x.ped).length; case "scoperte": return T.filter(x => x !== c && ab(x).some(a => a.q === "S")).length; case "scartate": return L.scartate; case "rientrate": return L.rientrate; case "fineC": return conTasto(s, c, "F").length; case "cari": return T.filter(x => x !== c && x.c >= 5).length;
       case "zoneVinte": return s.zone.filter((z, i) => totaleSenzaK(s, i, c.l) > totaleSenzaK(s, i, 1 - c.l)).length;
     }
     return 0;
@@ -212,6 +226,7 @@ const ZM = (() => {
       case "altroveSole": return s.zone.flatMap((q, i) => i !== c.z && q.c[c.l].filter(x => x.vis).length === 1 ? q.c[c.l].filter(x => x.vis) : []);
       case "mieForte": return estremo(s, mie, 1); case "mieDebole": return estremo(s, mie, -1); case "mieOvDebole": return estremo(s, tutte(s, c.l).filter(x => x !== c), -1);
       case "pedine": return tutte(s, c.l).filter(x => x.ped); case "mosseTue": return tutte(s, c.l).filter(x => x.mosso);
+      case "continuiTue": return conTasto(s, c, "C"); case "scoperteTue": return conTasto(s, c, "S"); case "fineTue": return conTasto(s, c, "F"); case "morteTue": return conTasto(s, c, "D");
       case "ne": return ne; case "neForte": return estremo(s, ne, 1); case "neDebole": return estremo(s, ne, -1); case "neUltima": return ultima(ne.filter(x => !x.ped)); case "neOv": return tutte(s, n); case "neOvForte": return estremo(s, tutte(s, n), 1); case "neAltrove": return altrove(n); case "neAltroveForte": return estremo(s, altrove(n), 1);
       case "neDebole2": return estremo(s, ne.filter(x => !x.ped && x.c <= 2), 1); case "neCosto1": return ne.filter(x => !x.ped && x.c <= 1); case "neCosto2": return ne.filter(x => !x.ped && x.c <= 2); case "neCosto3": return ne.filter(x => !x.ped && x.c <= 3); case "neZero": return ne.filter(x => pot(x) <= 0); case "pedineNe": return ne.filter(x => x.ped); case "tutteQui": return mie.concat(ne);
       case "mano": return mano.slice(); case "manoForte": return mano.length ? [mano.reduce((a, b) => costo(b) > costo(a) ? b : a)] : []; case "manoCaso": { const x = scegli(s, mano); return x ? [x] : []; } case "neMano": { const x = scegli(s, s.lati[n].mano); return x ? [x] : []; }
@@ -222,19 +237,23 @@ const ZM = (() => {
 
   // ---------- effetti ----------
   function cambia(s, b, n, da, muta) { if (!n || !b) return 0; if (n < 0 && b.scudo && b.z >= 0) { evento(s, { e: "para", u: b.u, da: da && da.u }); return 0; } b.m += n; if (!muta) evento(s, { e: "pot", u: b.u, n, da: da && da.u }); return n; }
+  // le catene: le mie carte in campo che reagiscono a quello che è appena successo (mai quella a cui è successo)
+  function catena(s, l, q, chi) { if (s.prof > 30) return; for (const x of tutte(s, l)) if (x !== chi && x.z >= 0) for (const a of ab(x)) if (a.q === q && (!a.se || cond(s, x, a))) fai(s, x, a); }
+  // rimette in campo una carta distrutta o scartata, com'era stampata; non fa scattare «Alla scoperta»
+  function riporta(s, l, lista, n, da) { for (const m of lista.slice().sort((a, b) => b.p - a.p).slice(0, n)) { const zi = scegli(s, s.zone.map((z, i) => i).filter(i => posto(s, i, l))); if (zi === null) break; lista.splice(lista.indexOf(m), 1); const c = Object.assign(nuovaCarta(s, s.dati, m.id, l, 0, m.di), { z: zi, vis: true, ord: ++s.ord, copia: true }); s.zone[zi].c[l].push(c); evento(s, { e: "rinasce", u: c.u, z: zi, l, nuova: Object.assign({}, c), da: da.u }); } }
   function togli(s, c) { for (const z of s.zone) for (const l of [0, 1]) { const i = z.c[l].indexOf(c); if (i >= 0) { z.c[l].splice(i, 1); return; } } }
   const posto = (s, zi, l) => s.zone[zi].c[l].length < POSTI;
   function distruggi(s, b, da) {
     if (!b || b.z < 0 || s.prof > 40) return; ricalcola(s); if (b.immune) { evento(s, { e: "para", u: b.u, da: da && da.u }); return; }
-    const z = b.z; togli(s, b); if (!b.ped) s.lati[b.l].uccise++; evento(s, { e: "muore", u: b.u, da: da && da.u, z, l: b.l });
-    const morti = ab(b).filter(a => a.q === "D"); for (const a of morti) { b.z = z; if (!a.se || cond(s, b, a)) fai(s, b, a); } if (!s.zone.some(q => q.c[b.l].includes(b))) b.z = -1;
+    const z = b.z; togli(s, b); if (!b.ped) { s.lati[b.l].uccise++; if (b.id) s.lati[b.l].tomba.push({ id: b.id, p: b.b ?? b.p, di: b.l }); } evento(s, { e: "muore", u: b.u, da: da && da.u, z, l: b.l });
+    const morti = ab(b).filter(a => a.q === "D"); for (const a of morti) { b.z = z; if (!a.se || cond(s, b, a)) fai(s, b, a); } if (!s.zone.some(q => q.c[b.l].includes(b))) b.z = -1; if (!b.ped) catena(s, b.l, "Od", b);
   }
   function peggio(s, l, tranne) { const l2 = s.zone.map((z, i) => i).filter(i => i !== tranne && posto(s, i, l)); if (!l2.length) return -1; return l2.reduce((a, b) => totaleSenzaK(s, b, l) - totaleSenzaK(s, b, 1 - l) < totaleSenzaK(s, a, l) - totaleSenzaK(s, a, 1 - l) ? b : a); }
   function sposta(s, c, zi) {
     if (zi < 0 || zi === c.z || !posto(s, zi, c.l)) return false; const da = c.z; togli(s, c); c.z = zi; s.zone[zi].c[c.l].push(c); c.mosso++; if (c.vis) s.lati[c.l].mosse++; evento(s, { e: "sposta", u: c.u, da, z: zi });
-    if (c.vis) { ricalcola(s); for (const a of ab(c)) if (a.q === "M" && (!a.se || cond(s, c, a))) fai(s, c, a); } return true;
+    if (c.vis) { ricalcola(s); for (const a of ab(c)) if (a.q === "M" && (!a.se || cond(s, c, a))) fai(s, c, a); catena(s, c.l, "Om", c); } return true;
   }
-  function pedina(s, zi, l, n) { if (!posto(s, zi, l)) return null; const c = { u: ++s.uid, id: "", ped: true, l, c: 0, sc: 0, p: n, m: 0, a: "", t: "", z: zi, vis: true, turno: s.turno, mosso: 0, rientri: 0, k: 0, ab: true, spost: 0, ord: ++s.ord }; s.zone[zi].c[l].push(c); evento(s, { e: "pedina", u: c.u, z: zi, l, n }); return c; }
+  function pedina(s, zi, l, n, muta) { if (!posto(s, zi, l)) return null; const c = { u: ++s.uid, id: "", ped: true, l, c: 0, sc: 0, p: n, m: 0, a: "", t: "", z: zi, vis: true, turno: s.turno, mosso: 0, rientri: 0, k: 0, ab: true, spost: 0, ord: ++s.ord }; s.zone[zi].c[l].push(c); evento(s, { e: "pedina", u: c.u, z: zi, l, n }); if (n >= 0 && !muta) catena(s, l, "Op", c); return c; }
   function fai(s, c, a) {
     if (++s.prof > 60) { s.prof--; return; }
     const L = s.lati[c.l], N = s.lati[1 - c.l], n = a.n; ricalcola(s);
@@ -248,14 +267,17 @@ const ZM = (() => {
       case "doppia": for (const b of bersagli(s, c, a.su)) if (base(b) > 0) cambia(s, b, base(b), c); break;
       case "scamb": { const b = bersagli(s, c, a.su)[0]; if (b && base(b) !== base(c)) { const d = base(b) - base(c); if (d > 0 && b.scudo) { evento(s, { e: "para", u: b.u, da: c.u }); break; } cambia(s, b, -d, c); cambia(s, c, d, b); } break; }
       case "scambZ": { const x = estremo(s, s.zone[c.z].c[c.l].filter(q => q.vis && q !== c), -1)[0], y = bersagli(s, c, "neForte")[0]; if (x && y && base(y) > base(x)) { const A = s.zone[c.z].c[c.l], B = s.zone[c.z].c[1 - c.l]; A[A.indexOf(x)] = y; B[B.indexOf(y)] = x; y.l = c.l; x.l = 1 - c.l; evento(s, { e: "lato", u: x.u, u2: y.u, da: c.u }); } break; }
-      case "sp": { const b = bersagli(s, c, a.su)[0]; if (b) sposta(s, b, b.l === c.l ? peggio(s, b.l, b.z) : (scegli(s, s.zone.map((z, i) => i).filter(i => i !== b.z && posto(s, i, b.l))) ?? -1)); break; }
+      case "sp": if (a.su === "altre") { for (const b of bersagli(s, c, a.su)) sposta(s, b, peggio(s, b.l, b.z)); break; } else { const b = bersagli(s, c, a.su)[0]; if (b) sposta(s, b, b.l === c.l ? peggio(s, b.l, b.z) : (scegli(s, s.zone.map((z, i) => i).filter(i => i !== b.z && posto(s, i, b.l))) ?? -1)); break; }
       case "muto": for (const b of bersagli(s, c, a.su)) if (b.ab && b.a && b.a !== "N") { b.ab = false; evento(s, { e: "muto", u: b.u, da: c.u }); } break;
       case "rip": { const p = L.giocate.filter(x => x.u !== c.u).pop(); if (p) for (const b of leggi(p.a)) if (b.q === "S" && b.op !== "rip" && b.op !== "copiaS" && (!b.se || cond(s, c, b))) fai(s, c, b); break; }
       case "copiaS": { const p = bersagli(s, c, a.su)[0]; if (p) for (const b of leggi(p.a)) if (b.q === "S" && b.op !== "rip" && b.op !== "copiaS" && (!b.se || cond(s, c, b))) fai(s, c, b); break; }
       case "pesca": if (a.unaVolta) { if (c.usata) break; c.usata = true; } for (let i = 0; i < n; i++) pesca(s, c.l); break;
       case "pescaD": if (L.mazzo.length) pesca(s, c.l, L.mazzo.reduce((x, y) => costo(y) > costo(x) ? y : x)); break;
       case "pescaN": for (let i = 0; i < n; i++) pesca(s, 1 - c.l); break;
-      case "scarta": for (let i = 0; i < n; i++) { const b = scegli(s, L.mano); if (!b) break; L.mano.splice(L.mano.indexOf(b), 1); L.scartate++; evento(s, { e: "scarta", u: b.u, l: c.l }); ricalcola(s); for (const q of leggi(b.a)) if (q.q === "X") fai(s, b, q); } break;
+      case "riv": riporta(s, c.l, L.tomba, n, c); break;
+      case "ripesca": riporta(s, c.l, L.buttate, n, c); break;
+      case "scattaF": for (const x of conTasto(s, c, "F")) for (const b of ab(x)) if (b.q === "F" && x.z >= 0 && b.op !== "scattaF" && (!b.se || cond(s, x, b))) fai(s, x, b); break;
+      case "scartaF": case "scarta": for (let i = 0; i < (a.op === "scartaF" ? 1 : n); i++) { const b = a.op === "scartaF" ? bersagli(s, c, "manoForte")[0] : scegli(s, L.mano); if (!b) break; L.mano.splice(L.mano.indexOf(b), 1); L.scartate++; if (b.id && !leggi(b.a).some(q => q.op === "campo")) L.buttate.push({ id: b.id, p: b.b ?? b.p, di: c.l }); evento(s, { e: "scarta", u: b.u, l: c.l }); ricalcola(s); for (const q of leggi(b.a)) if (q.q === "X") fai(s, b, q); catena(s, c.l, "Os", b); } break;
       case "en": s.enP[c.l] += n; evento(s, { e: "energia", l: c.l, n, da: c.u }); break;
       case "enN": s.enP[1 - c.l] += n; evento(s, { e: "energia", l: 1 - c.l, n, da: c.u }); break;
       case "rubaE": s.enP[1 - c.l] -= 1; evento(s, { e: "energia", l: 1 - c.l, n: -1, da: c.u }); break;
@@ -263,10 +285,10 @@ const ZM = (() => {
       case "copiaM": { const b = bersagli(s, c, "mieForte")[0]; if (b && !b.ped && L.mano.length < MANO_MAX) { const x = nuovaCarta(s, s.dati, b.id, c.l); x.copia = true; x.m = b.m; L.mano.push(x); evento(s, { e: "pesca", l: c.l, u: x.u, da: c.u }); } break; }
       case "mald": for (const b of bersagli(s, c, a.su)) { b.m -= 1; evento(s, { e: "mano", l: 1 - c.l, da: c.u, n: -1 }); } break;
       case "sc": { const bb = bersagli(s, c, a.su); for (const b of bb) if (costo(b) > 1) b.sc += n; if (bb.length) evento(s, { e: "sconto", l: c.l, da: c.u, n }); break; }
-      case "tok": case "tokN": { const v = a.op === "tokN" ? -n : n, al = s.zone.map((z, i) => i).filter(i => i !== c.z); if (a.su === "qui") pedina(s, c.z, c.l, v); else if (a.su === "ne") pedina(s, c.z, 1 - c.l, v); else if (a.su === "altrove") al.forEach(i => pedina(s, i, c.l, v)); else if (a.su === "neAltrove") al.forEach(i => pedina(s, i, 1 - c.l, v)); else { const i = scegli(s, al.filter(i => posto(s, i, c.l))); if (i !== null && i !== undefined) pedina(s, i, c.l, v); } break; }
-      case "torna": for (const b of bersagli(s, c, a.su)) { if (b.ped) { togli(s, b); evento(s, { e: "muore", u: b.u, da: c.u, z: c.z, l: b.l }); continue; } if (s.lati[b.l].mano.length >= MANO_MAX) continue; togli(s, b); b.z = -1; b.vis = false; b.k = 0; b.rientri++; b.usata = false; s.lati[b.l].rientrate++; s.lati[b.l].mano.push(b); evento(s, { e: "torna", u: b.u, da: c.u, l: b.l }); } break;
+      case "tok": case "tokN": { const v = a.op === "tokN" ? -n : n, al = s.zone.map((z, i) => i).filter(i => i !== c.z); if (a.su === "qui") pedina(s, c.z, c.l, v); else if (a.su === "ne") pedina(s, c.z, 1 - c.l, v, true); else if (a.su === "altrove") al.forEach(i => pedina(s, i, c.l, v)); else if (a.su === "neAltrove") al.forEach(i => pedina(s, i, 1 - c.l, v, true)); else { const i = scegli(s, al.filter(i => posto(s, i, c.l))); if (i !== null && i !== undefined) pedina(s, i, c.l, v); } break; }
+      case "torna": for (const b of bersagli(s, c, a.su)) { if (b.ped) { togli(s, b); evento(s, { e: "muore", u: b.u, da: c.u, z: c.z, l: b.l }); continue; } if (s.lati[b.l].mano.length >= MANO_MAX) continue; togli(s, b); b.z = -1; b.vis = false; b.k = 0; b.rientri++; b.usata = false; s.lati[b.l].rientrate++; s.lati[b.l].mano.push(b); evento(s, { e: "torna", u: b.u, da: c.u, l: b.l }); catena(s, b.l, "Or", b); } break;
       case "rin": { if (c.rinata) break; const zi = scegli(s, s.zone.map((z, i) => i).filter(i => i !== c.z && posto(s, i, c.l))); if (zi === null || zi === undefined) break; c.rinata = true; c.m = Math.max(c.m, 0) + n; c.z = zi; s.zone[zi].c[c.l].push(c); evento(s, { e: "rinasce", u: c.u, z: zi, l: c.l }); break; }
-      case "manoT": if (L.mano.length < MANO_MAX) { c.m += n; c.k = 0; c.vis = false; c.rientri++; L.rientrate++; L.mano.push(c); evento(s, { e: "torna", u: c.u, l: c.l }); c.z = -1; } break;
+      case "manoT": if (L.mano.length < MANO_MAX) { c.m += n; c.k = 0; c.vis = false; c.rientri++; L.rientrate++; L.mano.push(c); evento(s, { e: "torna", u: c.u, l: c.l }); c.z = -1; catena(s, c.l, "Or", c); } break;
       case "campo": { const zi = scegli(s, s.zone.map((z, i) => i).filter(i => posto(s, i, c.l))); if (zi === null || zi === undefined) break; c.m += n; c.z = zi; c.vis = true; c.ord = ++s.ord; s.zone[zi].c[c.l].push(c); evento(s, { e: "rinasce", u: c.u, z: zi, l: c.l }); break; }
     }
     ricalcola(s); s.prof--;
@@ -274,7 +296,7 @@ const ZM = (() => {
 
   // ---------- turno ----------
   function inizioTurno(s) {
-    s.turno++; s.prof = 0; if (s.turno <= 3) { const z = s.zone[s.turno - 1]; z.aperta = true; evento(s, { e: "zona", z: s.turno - 1 }); if (CAMPI_Z[z.id].pedine) for (const l of s.o) pedina(s, s.turno - 1, l, CAMPI_Z[z.id].pedine); }
+    s.turno++; s.prof = 0; if (s.turno <= 3) { const z = s.zone[s.turno - 1]; z.aperta = true; evento(s, { e: "zona", z: s.turno - 1 }); if (CAMPI_Z[z.id].pedine) for (const l of s.o) pedina(s, s.turno - 1, l, CAMPI_Z[z.id].pedine, true); }
     for (const l of s.o) { const q = s.reg && s.reg[l]; s.en[l] = Math.max(0, s.turno + s.enP[l] + (q && q.en && s.turno >= (q.da || 1) ? q.en : 0)); s.enP[l] = 0; pesca(s, l); } ricalcola(s); const d = davanti(s); if (s.turno === 1) s.primo = s.o[Math.floor(caso(s) * 2)]; else if (d) s.primo = d > 0 ? 0 : 1; evento(s, { e: "turno", n: s.turno, primo: s.primo });
   }
   const costoQui = (s, c, zi) => costo(c) + tutte(s, 1 - c.l).filter(x => x.z === zi && continui(s, x).some(a => a.op === "caro")).length;
@@ -321,7 +343,7 @@ const ZM = (() => {
     ricalcola(s); const manca = TURNI - s.turno, sc = 1.6 + manca * 1.9, t = totali(s); let p = [];
     for (const x of t) p.push(1 / (1 + Math.exp(-(x[l] - x[1 - l]) / sc)));
     const [a, b, c] = p, due = a * b * (1 - c) + a * c * (1 - b) + b * c * (1 - a) + a * b * c, tot = t.reduce((q, x) => q + x[l] - x[1 - l], 0);
-    let v = due + tot * .0025; if (manca) { const L = s.lati[l], N = s.lati[1 - l]; v += L.mano.length * .012 - N.mano.length * .006 + s.enP[l] * .018 - s.enP[1 - l] * .015 + L.mano.reduce((q, x) => q + x.m * .006 + x.sc * .008, 0); for (const z of s.zone) if (z.c[l].length >= POSTI) v -= .008 * manca; for (const x of tutte(s, l)) if (x.ab && x.a) for (const e of leggi(x.a)) if (e.q === "F" || e.q === "G" || e.q === "Go") v += .008 * manca; }
+    let v = due + tot * .0025; if (manca) { const L = s.lati[l], N = s.lati[1 - l]; v += L.mano.length * .012 - N.mano.length * .006 + s.enP[l] * .018 - s.enP[1 - l] * .015 + L.mano.reduce((q, x) => q + x.m * .006 + x.sc * .008, 0); for (const z of s.zone) if (z.c[l].length >= POSTI) v -= .008 * manca; for (const x of tutte(s, l)) if (x.ab && x.a) for (const e of leggi(x.a)) if (e.q === "F" || e.q === "G" || e.q[0] === "G" || e.q[0] === "O") v += .008 * manca; }
     return v;
   }
   function pensa(s0, l, liv = 2, r = Math.random) {
@@ -343,6 +365,7 @@ const ZM = (() => {
     }
     return { mosse: migliore.m, v: migliore.v };
   }
-  return { POSTI, TURNI, MANO_MAX, CARTE_MAZZO, CAMPI_Z, NOMI_Q, leggi, testi, testo, crea, copia, inizioTurno, risolvi, racconta, totale, totali, davanti, costo, costoQui, lecita, mobile, pot, tutte, ricalcola, foto, esito, pensa, valuta, conta };
+  const VERSIONE = 1;   // da alzare quando cambiano le regole: le partite registrate prima non si possono più rivedere
+  return { VERSIONE, POSTI, TURNI, MANO_MAX, CARTE_MAZZO, CAMPI_Z, NOMI_Q, leggi, testi, testo, crea, copia, inizioTurno, risolvi, racconta, totale, totali, davanti, costo, costoQui, lecita, mobile, pot, tutte, ricalcola, foto, esito, pensa, valuta, conta };
 })();
 if (typeof module !== "undefined") module.exports = ZM;

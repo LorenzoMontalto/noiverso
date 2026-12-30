@@ -139,6 +139,36 @@ async def giro(b, nome, w, h, mobile):
     except Exception as e: controlla(f"[{nome}] classificata: il tasto Classifica si tocca", False, str(e)[-200:])
     await pg.wait_for_timeout(900)
     controlla(f"[{nome}] classificata: in classifica ci sono le corone", await J("vista === 'classifica' && !Zone.attiva && /corona|corone/.test(document.querySelector('.ga-mio').innerText)"))
+    # 30 dic 2026: formato della settimana, posta, codici, Coppa e replay
+    controlla(f"[{nome}] classificata: il mazzo ha solo le serie della settimana", await J("(() => { const F = Gara.formato(), P = Banco.partite()[0]; return F.serie.length === 10 && new Set(F.serie).size === 10 && [...P.foto.mio, ...P.foto.ne].every(i => F.ok.has(i)); })()"))
+    controlla(f"[{nome}] formato: ogni serie torna entro quattro settimane", await J("""(() => { const v = new Set(), st = Gara.stato, l = st.settimana, t = new Set(CARTE.filter(c => c.rarita !== 'jolly').map(c => c.serie)); let ok = true; for (let g = 0; g < 8; g++) { v.clear(); for (let w = 0; w < 7; w++) { const d = new Date(Date.parse(l) + (g + w) * 6048e5); st.settimana = d.toISOString().slice(0, 10); Gara.formato().serie.forEach(s => v.add(s)); } if (v.size !== t.size) ok = false; } st.settimana = l; return ok; })()"""))
+    controlla(f"[{nome}] codice del mazzo: va e torna, e uno sbagliato non passa", await J("(() => { const m = ZONE_MAZZI[0].carte, c = Banco.codice(m); return new Set(CARTE.map(x => Banco.codice([x.id]).slice(2, 6))).size === CARTE.length && JSON.stringify(Banco.leggi('ecco: ' + c.toLowerCase())) === JSON.stringify(m) && !Banco.leggi(c.slice(0, 9) + (c[9] === 'A' ? 'B' : 'A') + c.slice(10)); })()"))
+    controlla(f"[{nome}] ogni modo di giocare costruisce un mazzo da 12", await J("ZONE_STILI.every(T => { const m = Zone.mazzoTema(T, [...Gara.formato().ok]); return m.length === 12 && new Set(m).size === 12; })"))
+    r0 = await J("Gara.mia().corone")
+    await J("vai('modo-gara')"); await pg.wait_for_timeout(700)
+    try: await pg.click("[data-azione=gara-gioca]", timeout=8000)
+    except Exception as e: controlla(f"[{nome}] classificata: seconda partita", False, str(e)[-200:])
+    for _ in range(60):
+        if await J("Zone.attiva && Zone._p() && Zone._p().fase === 'gioca'"): break
+        await pg.wait_for_timeout(250)
+    await J("(() => { const P = Zone._p(); P.vBot = .5; document.querySelector('[data-zona=rilancia]').click(); })()"); await pg.wait_for_timeout(1600)
+    controlla(f"[{nome}] posta: il rilancio raddoppia le corone", await J("Zone._p() && Zone._p().posta === 2 && /corone/.test(document.querySelector('.zb-info').innerText)"))
+    await J("Zone.finisci(1)")
+    for _ in range(40):
+        await pg.wait_for_timeout(250)
+        if await J("/\\d/.test((document.querySelector('.ga-prese strong') || {}).textContent || '')"): break
+    controlla(f"[{nome}] posta: chi perde lascia serie × (posta − 1) corone", await J(f"Gara.mia().corone <= Math.max(0, {r0} - 2) + 1 && Gara.stato.serie === 1"))
+    await J("document.querySelector('.zb-fin [data-banco=rivedi]').click()"); await pg.wait_for_timeout(2500)
+    controlla(f"[{nome}] replay: la partita si rivede", await J("Banco.rivedo && Zone.attiva && !!document.querySelector('.zb-rv')"))
+    await J("Banco.esci(); vai('modo-coppa')"); await pg.wait_for_timeout(1200)
+    try: await pg.click("[data-azione=coppa-gioca]", timeout=8000)
+    except Exception as e: controlla(f"[{nome}] coppa: il tasto si tocca", False, str(e)[-200:])
+    for _ in range(60):
+        if await J("Zone.attiva && Zone._p() && Zone._p().fase === 'gioca'"): break
+        await pg.wait_for_timeout(250)
+    await J("Zone.finisci(0)"); await pg.wait_for_timeout(1500)
+    controlla(f"[{nome}] coppa: la partita dà punti e passa alla seconda", await J("Coppa.fatte() === 1 && !!document.querySelector('#zb-premi [data-azione=coppa-gioca]')"))
+    await J("esciBattaglia()"); await pg.wait_for_timeout(500)
     # una tappa della storia giocata fino in fondo, con le mosse scelte dal computer anche per me
     await J("chiudiModale(); avviaStoria(0, 0)")
     for _ in range(600):

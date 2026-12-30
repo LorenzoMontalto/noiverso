@@ -66,12 +66,12 @@ const Online = (() => {
   // cosa sto facendo, per chi mi vede nell'elenco. seg = 1: non si può guardare (l'enigma è uguale per tutti: sarebbe barare)
   function cosaFaccio() {
     if (W) return `Guarda ${W.nome}`; if (P) return `Dal vivo contro ${P.avv.nome}`; const Q = Zone._p(), L = Q && livelloAttuale; if (!Q || !L) return "";
-    return L.storia ? `${L.storia.leg ? "Leggenda" : "Storia"}: ${Q.nome}` : L.id === "enigma" ? "Enigma del giorno" : L.arena ? "In Arena" : L.bossGruppo ? "Contro il boss della settimana" : L.bossGiorno ? "Contro il boss del giorno" : L.amico ? `Contro il mazzo di ${Q.nome}` : `Contro ${Q.nome}`;
+    return L.storia ? `${L.storia.leg ? "Leggenda" : "Storia"}: ${Q.nome}` : L.id === "enigma" ? "Enigma del giorno" : L.id === "coppa" ? "Coppa della settimana" : L.arena ? "In Arena" : L.bossGruppo ? "Contro il boss della settimana" : L.bossGiorno ? "Contro il boss del giorno" : L.amico ? `Contro il mazzo di ${Q.nome}` : `Contro ${Q.nome}`;
   }
   // 29 dic 2026: ci si annuncia solo se è cambiato qualcosa (e ogni 2 minuti, per sicurezza), non più ogni 20 secondi: meno messaggi per Supabase
   function annuncia(forza) {
     if (!canale) return;
-    const L = Zone.attiva && !W ? livelloAttuale : null, m = { gioco: "noiverso", nome: mioNome(), avatar: S.profilo.avatar || "", stato: W ? "guarda" : P || Zone.attiva ? "in-battaglia" : "libero", contro: P ? P.avv.nome : null, cosa: cosaFaccio(), seg: L && L.id === "enigma" ? 1 : 0, no: imp().guarda === false ? 1 : 0 }, k = JSON.stringify(m);
+    const L = Zone.attiva && !W ? livelloAttuale : null, m = { gioco: "noiverso", nome: mioNome(), avatar: S.profilo.avatar || "", stato: W ? "guarda" : P || Zone.attiva ? "in-battaglia" : "libero", contro: P ? P.avv.nome : null, cosa: cosaFaccio(), seg: L && ["enigma", "coppa"].includes(L.id) ? 1 : 0, no: imp().guarda === false ? 1 : 0 }, k = JSON.stringify(m);
     if (!forza && k === ultimaMeta && Date.now() - ultimoGiro < 120000) return; ultimaMeta = k; ultimoGiro = Date.now();
     try { canale.track(Object.assign(m, { t: Date.now() })); } catch (e) {}
   }
@@ -113,7 +113,7 @@ const Online = (() => {
   // ---------------- guardare le partite (29 dic 2026, vedi diretta.js) ----------------
   // Chi guarda riceve mazzi, seme e mosse e rifà la stessa identica partita. Nelle sfide dal vivo le carte in mano restano coperte.
   const diretta = Diretta.trasmetti({ gioco: "noiverso", sb, comune: () => canale, io,
-    foto: () => imp().guarda === false ? "In questo momento non vuole essere guardato." : livelloAttuale && livelloAttuale.id === "enigma" && Zone.attiva ? "L'enigma è uguale per tutti: non si può guardare." : Zone.istantanea() || "Adesso non sta giocando.",
+    foto: () => imp().guarda === false ? "In questo momento non vuole essere guardato." : livelloAttuale && ["enigma", "coppa"].includes(livelloAttuale.id) && Zone.attiva ? "Questa partita è uguale per tutti: non si può guardare." : Zone.istantanea() || "Adesso non sta giocando.",
     spettatori: n => { if (n.length > (diretta.nomi || []).length && Zone.attiva) mostraAvviso(`${n[n.length - 1]} ti sta guardando`); diretta.nomi = n; Zone.occhi(n); } });
   let dette = 0;
   // i cambiamenti della partita: partono solo se c'è qualcuno che guarda. Le carte appoggiate e riprese si raggruppano (3 al secondo)

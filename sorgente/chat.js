@@ -185,7 +185,7 @@ const Chat = (() => {
     return `<div class="chat-msg${mio ? " mio" : ""}${stesso ? " segue" : ""}${m.cancellato ? " cancellato" : ""}" data-id="${m.id}">
       ${!mio && !stesso ? `<span class="chat-av">${Cosmetici.avatar(String(m.avatar || ""), "", "mini")}</span>` : !mio ? `<span class="chat-av"></span>` : ""}
       <div class="chat-bolla">${!mio && !stesso ? `<button type="button" class="chat-nome ${nomeCl}" data-chat-chi="${esc(m.da)}" data-chat-nome="${esc(m.nome)}">${esc(m.nome)}${m.admin ? ` <em class="chat-admin">admin</em>` : ""}</button>` : ""}
-        <p>${m.cancellato ? "<i>messaggio cancellato</i>" : esc(m.testo)}</p>
+        <p>${m.cancellato ? "<i>messaggio cancellato</i>" : esc(m.testo)}</p>${!m.cancellato && /NV/i.test(m.testo) && Banco.leggi(m.testo) ? `<button type="button" class="btn piccolo oro" data-banco="da-chat" data-k="${esc(m.testo.match(/NV[A-Z2-9]{49}/i) ? m.testo.match(/NV[A-Z2-9]{49}/i)[0] : m.testo)}">Vedi il mazzo</button>` : ""}
         <small>${ora(m.creato)}${puoi ? ` · <button type="button" class="chat-canc" data-chat-canc="${m.id}" aria-label="Cancella il messaggio">cancella</button>` : ""}</small></div></div>`;
   }
   function disegnaCorpo(inFondo) {
