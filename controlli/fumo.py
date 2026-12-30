@@ -85,7 +85,11 @@ async def giro(b, nome, w, h, mobile):
         if await J("Zone._p() && Zone._p().s.turno === 3 && Zone._p().fase !== 'attesa'"): break
         await pg.wait_for_timeout(250)
     controlla(f"[{nome}] battaglia a zone: si arriva al turno 3", await J("!!Zone._p() && Zone._p().s.turno === 3"))
-    await J("(() => { document.querySelector('[data-zona=menu]').click(); document.querySelector('[data-zona=ritiro-si]').click(); document.querySelector('#zb-premi [data-azione=esci-battaglia]').click(); })()"); await pg.wait_for_timeout(400)
+    await J("(() => { document.querySelector('[data-zona=menu]').click(); document.querySelector('[data-zona=ritiro-si]').click(); })()"); await pg.wait_for_timeout(900)
+    # un clic vero, non dal codice: il 30 dic i tasti della fine c'erano ma non ricevevano i tocchi
+    try: await pg.click("#zb-premi [data-azione=esci-battaglia]", timeout=8000); controlla(f"[{nome}] fine partita: i tasti si toccano", True)
+    except Exception as e: controlla(f"[{nome}] fine partita: i tasti si toccano", False, str(e)[-200:])
+    await pg.wait_for_timeout(400)
     controlla(f"[{nome}] battaglia a zone: ci si ritira e si torna alla pagina", await J("!Zone.attiva && !document.querySelector('#zb')"))
     # una tappa della storia giocata fino in fondo, con le mosse scelte dal computer anche per me
     await J("chiudiModale(); avviaStoria(0, 0)")

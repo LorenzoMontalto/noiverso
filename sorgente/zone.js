@@ -495,7 +495,7 @@ const Zone = (() => {
   function preparaFinali(io) {
     if (!conFinali()) return; const s = document.getElementById("s-finali"); if (!s) return;
     if (!scaricate) scaricate = new Promise((ok, no) => { const e = document.createElement("script"); e.src = s.getAttribute("src"); e.onload = ok; e.onerror = () => { scaricate = null; no(); }; document.head.appendChild(e); });
-    scaricate.then(() => { if (P !== io || typeof Finali === "undefined" || !Finali) return; const d = document.createElement("div"); d.className = "zb-fin"; d.innerHTML = `<div class="zb-fin-fx"></div>`; io.d.appendChild(d); io.palco = new Finali.Palco(d, d.firstChild, null); io.palco.scalda(); }).catch(() => {});
+    scaricate.then(() => { if (P !== io || typeof Finali === "undefined" || !Finali) return; const d = document.createElement("div"); d.className = "zb-mosse"; d.innerHTML = `<div class="zb-mosse-fx"></div>`; io.d.appendChild(d); io.palco = new Finali.Palco(d, d.firstChild, null); io.palco.scalda(); }).catch(() => {});
   }
   async function mossaFinale(el, c, io, sopra) {
     const q = io.palco; if (!q || io.fretta || !c.id || c.ped || !Finali.MOSSE[c.id]) return; const [x, y] = [el._p.x + el._p.w / 2, el._p.y + el._p.w * .7], m = PER_ID[c.id].mosse; q.box.classList.toggle("sopra", !!sopra);
