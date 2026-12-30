@@ -108,7 +108,7 @@ const Zone = (() => {
   }
   // Carte › Mazzi: il mazzo da costruire (e le carte da potenziare) e i mazzi di prova
   // 29 dic 2026: la collezione. In alto lo scaffale con i mazzi, sotto tutte le tue carte; toccando un mazzo si apre e le carte
-  // hanno il + per entrarci. Ordine e filtri stanno in due tasti in basso e si aprono in un foglio.
+  // hanno il + per entrarci. Ricerca, filtri e ordine sono scritti sopra la lista (30 dic 2026).
   let aperto = false, foglio = "";
   const volto = m => m.slice().sort((a, b) => mieiDati(b).c - mieiDati(a).c || GRADO[rarCarta(b)] - GRADO[rarCarta(a)])[0];
   // l'icona di un mazzo: la faccia di una sua carta (se resta nel mazzo) o un simbolo. Senza scelta è la carta più costosa. S.zone.i = { mazzo: id | "s:lettera" }
@@ -124,8 +124,7 @@ const Zone = (() => {
       <div class="zp-prove">${ZONE_MAZZI.map(m => `<article class="zp-prova${provaSel === m.id ? " scelta" : ""}"><div class="zp-prova-t"><h3>${esc(m.nome)}</h3>${curva(m.carte)}</div><p>${esc(m.come)}</p><div class="zp-fila">${m.carte.slice().sort((a, b) => dati()[a].c - dati()[b].c).map(i => htmlMini(i, m.id)).join("")}</div>
         <div class="azioni"><button class="btn oro" data-zona="usa-prova" data-k="${m.id}">Provalo contro il computer</button><button class="btn piccolo" data-zona="copia-prova" data-k="${m.id}">Copia le carte che ho</button></div></article>`).join("")}</div></section>`;
     return `<section class="zp col${aperto ? " modifica" : ""}">${aperto ? htmlAperto() : `<div class="md-scaffale">${[0, 1, 2].map(htmlScatola).join("")}<button class="md prova" data-zona="scheda" data-k="prova"><span class="md-scena"><i class="md-base"></i><span class="md-piu">★</span></span><b>Di prova</b><small>${ZONE_MAZZI.length} pronti</small></button><button class="md prova" data-zona="regole"><span class="md-scena"><i class="md-base"></i><span class="md-piu">?</span></span><b>Regole</b><small>Come si gioca</small></button></div>`}
-      <div id="zona-lista">${htmlLista()}</div>
-      <div class="col-tasti"><button class="col-t sx" data-zona="foglio" data-k="ordina" aria-label="Ordina le carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M14 7h8M14 12h6M14 17h4"/></svg></button><button class="col-t dx" data-zona="foglio" data-k="filtri" aria-label="Filtri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 9v7l-4-2v-5z" fill="currentColor"/></svg>${attivi() ? `<em>${attivi()}</em>` : ""}</button></div></section>`;
+      ${htmlFiltri()}<div id="zona-lista">${htmlLista()}</div></section>`;
   }
   function cellaCarta(id, dentro) {
     const d = mieiDati(id), b = mioBonus(id), q = infoCarta(id), nome = esc(PER_ID[id].nome);
@@ -138,27 +137,29 @@ const Zone = (() => {
   }
   const pienaP = id => mieiDati(id).p + mioBonus(id), ORDINI = { costo: { n: "costo", f: () => 0 }, pot: { n: "potenza", f: (a, b) => pienaP(b) - pienaP(a) }, liv: { n: "livello", f: (a, b) => livello(b) - livello(a) }, rar: { n: "rarità", f: (a, b) => (haUltra(b) - haUltra(a)) || GRADO[rarCarta(b)] - GRADO[rarCarta(a)] } };
   const attivi = () => ["costo", "chiave", "serie", "cerca", "rar", "pot"].filter(k => filtro[k]).length;
-  // il foglio che sale dal basso: i filtri (ogni riga è una griglia di tasti tutti larghi uguali) o l'ordine
-  function htmlFoglio() {
-    const f = filtro, t = (k, v, si, dentro, cl = "") => `<button class="zf ${cl}" data-zona="filtra" data-f="${k}" data-k="${v}" aria-pressed="${si}">${dentro}</button>`, riga = (nome, n, l) => `<div class="zf-r"><h4>${nome}</h4><div class="zf-g ${n}">${l.join("")}</div></div>`, n = filtrate().length;
-    if (foglio === "retro") { const a = stato().a, m = mazzoMio(a), ic = icona(a), b = k => `<button class="ic-b" data-zona="icona" data-k="${k}" aria-pressed="${ic === k}" aria-label="${k.startsWith("s:") ? PAROLE[k.slice(2)].n : esc(PER_ID[k].nome)}">${htmlIcona(k)}</button>`;
-      return `<h3>Mazzo ${a + 1}</h3><div class="zf-r"><h4>Icona</h4><div class="ic-g">${m.map(b).join("")}${Object.keys(PAROLE).map(k => b("s:" + k)).join("")}</div></div><div class="zf-r"><h4>Dorso delle carte</h4>${Cosmetici.htmlRetri()}</div><button class="zf" data-zona="foglio" data-k=""><span>Fatto</span></button>`; }
-    if (foglio === "ordina") return `<h3>Ordina per</h3><div class="zf-g n2">${Object.entries(ORDINI).map(([k, o]) => `<button class="zf" data-zona="ordina" data-k="${k}" aria-pressed="${f.ord === k}"><span>${o.n[0].toUpperCase() + o.n.slice(1)}</span></button>`).join("")}</div>`;
+  // i filtri, scritti sopra la lista: si vedono sempre tutti e mostrano da soli cosa è acceso
+  function htmlFiltri() {
+    const f = filtro, t = (k, v, si, dentro, cl = "") => `<button class="fl-b ${cl}" data-zona="filtra" data-f="${k}" data-k="${v}" aria-pressed="${si}">${dentro}</button>`;
     const ser = [...new Set(mie().map(i => PER_ID[i].serie))].sort((a, b) => SERIE[a].nome.localeCompare(SERIE[b].nome)), su = mie().filter(i => infoCarta(i).pronta).length;
-    return `<h3>Filtri</h3>
-      <div class="zm-cerca"><input type="search" id="zona-cerca" placeholder="Cerca un nome o un effetto" value="${esc(f.cerca)}"><select id="zona-serie" aria-label="Serie"><option value="">Tutte le serie</option>${ser.map(s => `<option value="${s}"${f.serie === s ? " selected" : ""}>${esc(SERIE[s].nome)}</option>`).join("")}</select></div>
-      ${riga("Costo", "n6", [1, 2, 3, 4, 5, 6].map(n => t("costo", n, f.costo === n, `<b>${n}</b>`, "f-costo")))}
-      ${riga("Rarità", "n3", ["comune", "rara", "epica", "leggendaria", "jolly", "ultra"].map(k => t("rar", k, f.rar === k, `<span>${nomeRar(k)}</span>`, "f-" + k)))}
-      ${riga("Abilità", "n3", Object.entries(PAROLE).map(([q, p]) => t("chiave", q, f.chiave === q, `${segno(q)}<span>${p.n}</span>`, "f-ab")))}
-      ${t("pot", 1, f.pot, `<svg class="zf-su" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg><span>Da potenziare · ${su}</span>`, "f-su")}
-      <div class="zf-g n2 fg-fine"><button class="zf" data-zona="f-via"${attivi() ? "" : " disabled"}><span>Togli i filtri</span></button><button class="btn oro" data-zona="foglio" data-k="" id="zona-mostra">Mostra ${n}</button></div>`;
+    const sel = (id, nome, v, l) => `<label class="fl-s${v && id !== "zona-ord" ? " si" : ""}"><span>${nome}</span><select id="${id}">${l.map(([k, n]) => `<option value="${k}"${v === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
+    return `<div class="fl" id="zona-filtri"><div class="fl-r su"><input type="search" id="zona-cerca" class="fl-cerca" placeholder="Cerca un nome o un effetto" aria-label="Cerca un nome o un effetto" autocomplete="off" value="${esc(f.cerca)}">${t("pot", 1, f.pot, `Da potenziare <b>${su}</b>`, "f-su")}</div>
+      <div class="fl-r costo"><span>Costo</span>${[1, 2, 3, 4, 5, 6].map(n => t("costo", n, f.costo === n, n)).join("")}</div>
+      <div class="fl-r rar"><span>Rarità</span>${["comune", "rara", "epica", "leggendaria", "jolly", "ultra"].map(k => t("rar", k, f.rar === k, nomeRar(k), "f-" + k)).join("")}</div>
+      <div class="fl-r scelte">${sel("zona-abilita", "Abilità", f.chiave, [["", "Tutte"], ...Object.entries(PAROLE).map(([k, p]) => [k, p.n])])}${sel("zona-serie", "Serie", f.serie, [["", "Tutte"], ...ser.map(x => [x, SERIE[x].nome])])}${sel("zona-ord", "Ordina", f.ord, Object.entries(ORDINI).map(([k, o]) => [k, o.n[0].toUpperCase() + o.n.slice(1)]))}</div></div>`;
+  }
+  // accende i tasti giusti senza ridisegnare la pagina: così non perdi il punto in cui eri né la tastiera
+  function filtri() { const f = filtro, e = $q("#zona-filtri"); if (e) { $t(".fl-b", e).forEach(b => { const k = b.dataset.f, v = b.dataset.k; b.setAttribute("aria-pressed", k === "costo" ? f.costo === +v : k === "pot" ? f.pot : f[k] === v); }); [["#zona-abilita", f.chiave], ["#zona-serie", f.serie], ["#zona-ord", f.ord]].forEach(([q, v]) => { const x = $q(q, e); x.value = v; if (q !== "#zona-ord") x.parentNode.classList.toggle("si", !!v); }); const c = $q("#zona-cerca", e); if (c.value !== f.cerca) c.value = f.cerca; } quante = 40; lista(); }
+  // il foglio che sale dal basso: icona del mazzo e dorso delle carte
+  function htmlFoglio() {
+    const a = stato().a, m = mazzoMio(a), ic = icona(a), b = k => `<button class="ic-b" data-zona="icona" data-k="${k}" aria-pressed="${ic === k}" aria-label="${k.startsWith("s:") ? PAROLE[k.slice(2)].n : esc(PER_ID[k].nome)}">${htmlIcona(k)}</button>`;
+      return `<h3>Mazzo ${a + 1}</h3><div class="zf-r"><h4>Icona</h4><div class="ic-g">${m.map(b).join("")}${Object.keys(PAROLE).map(k => b("s:" + k)).join("")}</div></div><div class="zf-r"><h4>Dorso delle carte</h4>${Cosmetici.htmlRetri()}</div><button class="zf" data-zona="foglio" data-k=""><span>Fatto</span></button>`;
   }
   function disegnaFoglio() {
     let e = $q("#col-foglio"); if (!foglio) { if (e) e.remove(); return; }
-    if (!e) { e = document.createElement("div"); e.id = "col-foglio"; e.innerHTML = `<button class="fg-velo" data-zona="foglio" data-k="" aria-label="Chiudi"></button><div class="fg" role="dialog" aria-label="Filtri e ordine"></div>`; document.body.appendChild(e); }
+    if (!e) { e = document.createElement("div"); e.id = "col-foglio"; e.innerHTML = `<button class="fg-velo" data-zona="foglio" data-k="" aria-label="Chiudi"></button><div class="fg" role="dialog" aria-label="Icona del mazzo e dorso delle carte"></div>`; document.body.appendChild(e); }
     const d = $q(".fg", e), y = d.scrollTop; d.innerHTML = htmlFoglio(); d.scrollTop = y;
   }
-  function htmlLista() { const l = filtrate(), m = mazzoMio(stato().a); return `<p class="zg-conta"><b>${l.length}</b> ${l.length === 1 ? "carta" : "carte"} per ${ORDINI[filtro.ord].n}${attivi() ? `<button data-zona="f-via">Togli i filtri ×</button>` : ""}</p>${l.length ? `<div class="zg">${l.slice(0, quante).map(id => cellaCarta(id, m.includes(id))).join("")}</div>` : `<p class="nota">Nessuna delle tue carte ha queste caratteristiche. Togli un filtro.</p>`}${l.length > quante ? `<div class="azioni centro"><button class="btn" data-zona="altre">Mostra altre ${Math.min(40, l.length - quante)}</button></div>` : ""}`; }
+  function htmlLista() { const l = filtrate(), m = mazzoMio(stato().a); return `<p class="zg-conta"><b>${l.length}</b> ${l.length === 1 ? "carta" : "carte"}${attivi() ? `<button data-zona="f-via">Togli i filtri ×</button>` : ""}</p>${l.length ? `<div class="zg">${l.slice(0, quante).map(id => cellaCarta(id, m.includes(id))).join("")}</div>` : `<p class="nota">Nessuna delle tue carte ha queste caratteristiche. Togli un filtro.</p>`}${l.length > quante ? `<div class="azioni centro"><button class="btn" data-zona="altre">Mostra altre ${Math.min(40, l.length - quante)}</button></div>` : ""}`; }
   // il mazzo aperto: le 12 caselle restano in vista mentre scorri le carte
   function htmlAperto() {
     const m = mazzoMio(stato().a), g = Object.entries(gruppi(m)).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]), k = {}; m.forEach(i => chiavi(i).forEach(q => k[q] = (k[q] || 0) + 1));
@@ -595,7 +596,7 @@ const Zone = (() => {
   // ---------- comandi ----------
   function aggiornaRetri() { if (vista === "squadra" || vista === "negozio") { const y = scrollY; disegna(); scrollTo(0, y); } if (foglio) disegnaFoglio(); }
   const ridisegna = () => { disegna(); disegnaFoglio(); }, fermo = () => { const y = scrollY; ridisegna(); scrollTo(0, y); };   // fermo = senza che la pagina salti
-  function lista() { const l = $q("#zona-lista"); if (l) l.innerHTML = htmlLista(); const b = $q("#zona-mostra"); if (b) b.textContent = `Mostra ${filtrate().length}`; }
+  function lista() { const l = $q("#zona-lista"); if (l) l.innerHTML = htmlLista(); }
   function comando(b) {
     const k = b.dataset.k, s = stato();
     switch (b.dataset.zona) {
@@ -606,12 +607,11 @@ const Zone = (() => {
       case "svuota": s.m[s.a] = []; salva(); ridisegna(); break;
       case "metti": { const id = b.dataset.id, m = mazzoMio(s.a); if (m.includes(id)) s.m[s.a] = m.filter(x => x !== id); else if (m.length >= 12) { mostraAvviso("Il mazzo ha già 12 carte: toccane una in alto per toglierla."); return; } else s.m[s.a] = [...m, id]; allinea(); salva(); { const y = scrollY; ridisegna(); scrollTo(0, y); } Vista.aggiorna(); break; }
       case "altre": quante += 40; lista(); break;
-      case "filtra": { const f = b.dataset.f, v = f === "costo" ? +k : f === "pot" ? true : k; filtro[f] = filtro[f] === v ? (f === "costo" ? 0 : f === "pot" ? false : "") : v; quante = 40; fermo(); break; }
+      case "filtra": { const f = b.dataset.f, v = f === "costo" ? +k : f === "pot" ? true : k; filtro[f] = filtro[f] === v ? (f === "costo" ? 0 : f === "pot" ? false : "") : v; filtri(); break; }
       case "apri-mazzo": s.a = +b.dataset.i; provaSel = ""; aperto = true; quante = 40; allinea(); salva(); ridisegna(); scrollTo(0, 0); break;
       case "chiudi-mazzo": aperto = false; ridisegna(); scrollTo(0, 0); break;
       case "foglio": foglio = k; disegnaFoglio(); break;
-      case "ordina": filtro.ord = k; foglio = ""; quante = 40; ridisegna(); break;
-      case "f-via": Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", rar: "", pot: false }); quante = 40; fermo(); break;
+      case "f-via": Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", rar: "", pot: false }); filtri(); break;
       case "usa-prova": provaSel = k; scheda = "mazzo"; if (k) vai("modo-zone"); else ridisegna(); scrollTo(0, 0); break;
       case "copia-prova": { const m = ZONE_MAZZI.find(x => x.id === k).carte, h = m.filter(i => S.carte[i]); if (!h.length) { mostraAvviso("Di questo mazzo non hai ancora nessuna carta."); return; } s.m[s.a] = h; provaSel = ""; scheda = "mazzo"; aperto = true; allinea(); salva(); ridisegna(); mostraAvviso(`Copiate ${h.length} carte su 12 nel Mazzo ${s.a + 1}.`); break; }
       case "gioca": avviaSfida(LIVELLI_SFIDA[+b.dataset.i].id); if (P && !s.visto) regole(); break;
@@ -631,7 +631,7 @@ const Zone = (() => {
   function misuraEtichette(tutte) { const l = $t(tutte ? ".zg-et" : ".zg-et:not([data-m])"); if (!l.length) return; l.forEach(e => e.classList.remove("due")); const due = l.map(e => e.scrollWidth > e.clientWidth); l.forEach((e, i) => { e.dataset.m = 1; e.classList.toggle("due", due[i]); }); }
   new MutationObserver(() => misuraEtichette()).observe($q("#vista"), { childList: true, subtree: true }); let misT = 0; addEventListener("resize", () => { clearTimeout(misT); misT = setTimeout(() => misuraEtichette(true), 120); }); if (document.fonts) document.fonts.ready.then(() => misuraEtichette(true));
   document.addEventListener("input", e => { if (e.target.id === "zona-cerca") { filtro.cerca = e.target.value; quante = 40; lista(); } });
-  document.addEventListener("change", e => { if (e.target.id === "zona-serie") { filtro.serie = e.target.value; quante = 40; fermo(); } });
+  document.addEventListener("change", e => { const k = { "zona-serie": "serie", "zona-abilita": "chiave", "zona-ord": "ord" }[e.target.id]; if (k) { filtro[k] = e.target.value; filtri(); } });
   return { mettiRetro, aggiornaRetri, aspMio, aspPulito, mieiDati, variante, scelta, passiDi, varMie, livMiei, gradi, html, PAROLE, nomiChiavi, mazziDi, daPotenziare: () => { scheda = "mazzo"; aperto = false; Object.assign(filtro, { costo: 0, chiave: "", serie: "", cerca: "", rar: "", pot: true }); }, htmlMazzi, htmlScelta, regole, htmlScheda, htmlTesto, htmlCartaZ, get attiva() { return !!P; }, menu: () => Vista.aperta ? Vista.chiudi() : menu(), Vista, _p: () => P, dati, completa, daGioco, nemico, semeDi, bonusMazzo, bonusLivello, mioBonus, gruppi, chiavi, stato, mazzoMio, allinea,
     parti, controComputer, mostraFine, chiudi: () => smonta(true), get prova() { return provaSel; }, _prova: id => { provaSel = id; }, istantanea, arriva, occhi: n => { const e = P && $q(".zb-occhi", P.d); if (e) { e.hidden = !n.length; $q("b", e).textContent = n.length; e.title = n.length ? `Ti guarda: ${n.join(", ")}` : ""; P.occhi = n; } }, passa: () => { if (P && P.fase === "gioca") fineTurno(); }, tempo: s => { if (!P) return; P.sec = s; const f = $q(".zb-fine", P.d); $q("small", f).textContent = s === null ? `${P.s.turno}/6` : `${s} s`; f.classList.toggle("poco", s !== null && s <= 10); }, finisci: (v, come) => { if (P && P.fase !== "finita") fine(v, come); }, avviso: h => { if (P && P.fase !== "finita") info(h, "domanda"); }, get fase() { return P ? P.fase : ""; } };
 })();

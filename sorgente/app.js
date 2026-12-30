@@ -150,12 +150,6 @@ const haLode = id => infoCarta(id).lode;
 const possedute = () => CARTE.filter(c => S.carte[c.id] > 0);
 // In quali squadre è una carta (numeri da 1): serve a capire quali conviene potenziare
 const squadreDi = id => Zone.mazziDi(id);   // in quali mazzi sta una carta (1, 2, 3)
-function htmlBadgeSquadra(id) {
-  const sq = squadreDi(id); if (!sq.length) return "";
-  const attiva = sq.includes(Zone.stato().a + 1);
-  const testo = sq.length === 1 ? `Mazzo ${sq[0]}` : `Mazzi ${sq.join(" · ")}`;
-  return `<span class="badge-squadra ${attiva ? "attiva" : ""}" title="${attiva ? "Nel mazzo che usi adesso" : "In uno dei tuoi mazzi"}">⚑ ${testo}</span>`;
-}
 const potenziabili = () => possedute().filter(c => infoCarta(c.id).puoi).length;
 // Etichetta sulle carte: verde "▲ Potenzia" se puoi farla salire adesso,
 // arancione con le monete che mancano se hai già i potenziatori ma non abbastanza monete.
@@ -483,11 +477,7 @@ function htmlCarta(c, opz = {}) {
 // Esempio: 12 carte trovate della serie, sei sulla terza → «3/12», ‹ porta alla seconda, › alla quarta; dall'ultima si torna alla prima.
 function vicineAlbum(id) {
   const c = PER_ID[id]; if (!c || vista !== "album" || B || !S.carte[id]) return null;
-  const fa = filtri.album, filtrando = !!(fa.ruolo || fa.cerca), rarOra = x => S.carte[x.id] ? rarCarta(x.id) : x.rarita;
-  const cs = statSerie(c.serie).carte.filter(x => S.carte[x.id] && (!filtrando || passaFiltri(x, fa)))
-    .sort((a, b) => (!!b.ultra - !!a.ultra) || rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome));
-  const i = cs.findIndex(x => x.id === id), n = cs.length;
-  return n > 1 && i >= 0 ? { prec: cs[(i - 1 + n) % n].id, succ: cs[(i + 1) % n].id, i, n } : null;
+  return Schermate.vicine(id);
 }
 // La scheda di una carta. 29 nov 2026: la stessa si usa anche aprendo le bustine (solo: true), senza potenziamento,
 // Ascesa, Jolly, confronto e scelta della cornice; e toccando la foto la vedi intera a tutto schermo.
@@ -917,9 +907,9 @@ function testaGruppo(v) {
 }
 const htmlVista = v => testaGruppo(v) + FUNZIONI_VISTE()[v]();
 let vista = "strada";
-let filtroAlbum = "tutte", albumScheda = "carte";
+let filtroAlbum = "", albumScheda = "carte";
 // Ricerca per tipo, serie e nome (album e squadre)
-const filtri = { album: { ruolo: "", cerca: "" } };
+const filtri = { album: { ruolo: "", cerca: "", vedi: "" } };
 const normCerca = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 function passaFiltri(c, f) {
   if (f.ruolo && !Zone.chiavi(c.id).includes(f.ruolo)) return false;
@@ -992,7 +982,7 @@ function vai(v, indietro = false) {
   const cambiata = v !== vista;
   if (cambiata && ultimaVistaDisegnata === vista) posizioni[vista] = scrollY;
   if (cambiata) { confrontoAlbum = null; }
-  if (cambiata && v === "album" && !indietro) limSerieAlb = PASSO_ALB;   // con Indietro tengo le serie già caricate, per ritrovare il punto
+  if (cambiata && v === "album" && !indietro) Schermate.da();   // si riparte dall'elenco delle serie; con Indietro si ritrova la serie aperta
   vista = v; Lobby.ricorda(v);
   if (location.hash.slice(1) !== v) {
     try { if (cambiata && location.hash && !indietro) history.pushState(null, "", "#" + v); else history.replaceState(null, "", "#" + v); } catch (e) { location.hash = v; }
@@ -1036,7 +1026,6 @@ function disegna() {
   if (vista === "pass") dopoPass();
   Lobby.dopo();
   if (vista === "storia" || vista === "leggenda") dopoStoria();
-  if (vista === "album") avviaAltreAlbum();
 }
 
 // ---------- STRADA (home) ----------
@@ -1581,70 +1570,7 @@ function chiudiApertura(perRiepilogo) {
   disegna();
   if (versioneNuova && !perRiepilogo) setTimeout(applicaAggiornamento, 600);
 }
-// Fine bustina: riepilogo di tutte le carte (nuova, oppure quanti potenziatori ha dato il doppione) e,
-// se ne hai altre dello stesso tipo, il tasto per aprire subito la prossima senza tornare indietro
-function etichettaEsito(e) {
-  const parti = [];
-  if (e.nuova) parti.push(`<b class="rb-nuova">Nuova!</b>`);
-  else if (e.pot) parti.push(`<b class="rb-pot">+${e.pot} potenziator${e.pot > 1 ? "i" : "e"}</b>`);
-  else if (e.extra) parti.push(`<b class="rb-monete">+${e.extra} monete${e.framm ? ` · +${e.framm} ◈` : ""}</b>`);
-  if (e.ultra) parti.push(`<span class="rb-ultra">◆ Ultra</span>`); else if (e.olo) parti.push(`<span class="rb-olo">✦ Olografica</span>`);
-  if (e.pronta) parti.push(`<span class="rb-pronta">▲ può salire di livello</span>`);
-  return parti.join("");
-}
-function mostraRiepilogoBustina(entrata) {
-  const u = ultimaBustina; if (!u) { chiudiApertura(); return; }
-  if (u.blocco) { mostraRiepilogoBlocco(entrata); return; }
-  if (apertura || !$("#apertura").hidden) chiudiApertura(true);
-  if ($("#modale-corpo .apertura2d")) chiudiModale();
-  const T = TIPI_BUSTINA[u.tipo] || {}, resta = S.inventario[u.tipo] || 0;
-  const ord = u.esiti.map((e, i) => ({ e, i, v: e.ultra ? 9 : rangoRarita(PER_ID[e.id].rarita) })).sort((a, b) => a.v - b.v || a.i - b.i);
-  const nuove = u.esiti.filter(e => e.nuova).length, pot = u.esiti.reduce((n, e) => n + (e.nuova ? 0 : e.pot || 0), 0);
-  setTimeout(() => mostraAvviso.libera(), 0);
-  apriModale(`<div class="riepilogo-bustina">
-    <h2>Riepilogo · ${esc(T.nome || "Bustina")}</h2>
-    <p class="nota centro">${nuove ? `<b>${nuove}</b> ${nuove > 1 ? "carte nuove" : "carta nuova"}` : "Nessuna carta nuova"}${pot ? ` · <b>+${pot}</b> potenziatori dai doppioni` : ""} · tocca una carta per le statistiche</p>
-    <div class="rb-griglia">${ord.map(({ e, i }) => `<button type="button" class="rb-carta" data-rb-carta="${i}">
-      ${htmlCarta(PER_ID[e.id], { liv: e.liv, lode: e.lode, olo: e.olo, ultra: e.ultra })}<span class="rb-esito">${etichettaEsito(e)}</span></button>`).join("")}</div>
-    <div class="azioni centro">
-      ${resta > 0 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri un'altra · ne hai ${resta}</button>` : ""}
-      <button class="btn ${resta > 0 ? "" : "primario"}" data-azione="chiudi-riepilogo">Chiudi</button>
-    </div></div>`, { bloccata: true, tipo: "bustina" });
-}
-// Riepilogo di un blocco: le copie della stessa carta stanno in una casella sola (×3), dalla più rara alla meno rara
-function mostraRiepilogoBlocco(entrata) {
-  const u = ultimaBustina, T = TIPI_BUSTINA[u.tipo] || {}, resta = S.inventario[u.tipo] || 0;
-  const gruppi = {};
-  u.esiti.forEach((e, i) => {
-    const g = gruppi[e.id] || (gruppi[e.id] = { id: e.id, n: 0, nuova: false, pot: 0, extra: 0, framm: 0, olo: false, ultra: false, pronta: false, i, liv: e.liv, lode: e.lode });
-    g.n++; g.nuova = g.nuova || e.nuova; g.pot += e.nuova ? 0 : e.pot || 0; g.extra += e.extra || 0; g.framm += e.framm || 0;
-    g.olo = g.olo || e.olo; g.ultra = g.ultra || e.ultra; g.pronta = g.pronta || e.pronta; g.i = i; g.liv = e.liv; g.lode = e.lode;
-  });
-  const valore = g => (g.ultra ? 9 : rangoRarita(PER_ID[g.id].rarita)) * 10 + (g.nuova ? 1 : 0);
-  const lista = Object.values(gruppi).sort((a, b) => valore(b) - valore(a) || PER_ID[a.id].nome.localeCompare(PER_ID[b.id].nome));
-  const nuove = lista.filter(g => g.nuova).length, pot = lista.reduce((n, g) => n + g.pot, 0), monete = lista.reduce((n, g) => n + g.extra, 0);
-  const etichetta = g => {
-    const p = [];
-    if (g.nuova) p.push(`<b class="rb-nuova">Nuova!</b>`);
-    if (g.pot) p.push(`<b class="rb-pot">+${g.pot} potenziator${g.pot > 1 ? "i" : "e"}</b>`);
-    if (g.extra) p.push(`<b class="rb-monete">+${g.extra} monete${g.framm ? ` · +${g.framm} ◈` : ""}</b>`);
-    if (g.ultra) p.push(`<span class="rb-ultra">◆ Ultra</span>`); else if (g.olo) p.push(`<span class="rb-olo">✦ Olografica</span>`);
-    if (g.pronta) p.push(`<span class="rb-pronta">▲ può salire di livello</span>`);
-    return p.join("");
-  };
-  setTimeout(() => mostraAvviso.libera(), 0);
-  apriModale(`<div class="riepilogo-bustina blocco">
-    <h2>${u.blocco} × ${esc(T.nome || "Bustina")}</h2>
-    <p class="nota centro"><b>${u.esiti.length}</b> carte · ${nuove ? `<b>${nuove}</b> ${nuove > 1 ? "nuove" : "nuova"}` : "nessuna nuova"}${pot ? ` · <b>+${pot}</b> potenziatori dai doppioni` : ""}${monete ? ` · <b>+${monete}</b> monete` : ""}${u.su ? ` · pass al livello <b>${u.su}</b>` : ""} · tocca una carta per le statistiche</p>
-    <div class="rb-griglia${entrata && !ridotto ? " entra" : ""}">${lista.map((g, k) => `<button type="button" class="rb-carta" data-rb-carta="${g.i}" style="--k:${Math.min(k, 40)}">
-      <span class="rb-carta-box">${htmlCarta(PER_ID[g.id], { liv: g.liv, lode: g.lode, olo: g.olo, ultra: g.ultra, piccola: true })}${g.n > 1 ? `<i class="rb-copie">×${g.n}</i>` : ""}</span><span class="rb-esito">${etichetta(g)}</span></button>`).join("")}</div>
-    <div class="azioni centro">
-      ${resta > 1 ? `<button class="btn primario" data-fx="onda" data-azione="altro-blocco">Apri altre ${quanteInBlocco(u.tipo)} insieme · ne hai ${resta}</button>` : ""}
-      ${resta === 1 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri l'ultima</button>` : ""}
-      <button class="btn ${resta > 0 ? "" : "primario"}" data-azione="chiudi-riepilogo">Chiudi</button>
-    </div></div>`, { bloccata: true, tipo: "bustina" });
-  SerieCompleta.svuota();
-}
+// il riepilogo di fine bustina è in schermate.js
 function chiudiRiepilogoBustina(poi) {
   chiudiSchedaCarta(); chiudiModale(); Trofei.controlla(); mostraAvviso.libera(); disegna();
   if (poi) poi(); else if (versioneNuova) setTimeout(applicaAggiornamento, 600);
@@ -1673,146 +1599,16 @@ function mostraApertura2D(esiti) {
     </div>`, { bloccata: true });
 }
 
-// ---------- ALBUM (diviso per serie) ----------
+// ---------- ALBUM ----------
 const ORDINE_SERIE = Object.keys(SERIE);
-// nell'album le serie Jolly vengono per prime (l'ordine vero delle serie non cambia: lo usano eventi e sorteggi)
+// la pagina dell'album è in schermate.js; nell'album degli amici le serie Jolly vengono per prime (l'ordine vero delle serie non cambia: lo usano eventi e sorteggi)
 const ORDINE_ALBUM = [...ORDINE_SERIE.filter(k => SERIE[k].jolly), ...ORDINE_SERIE.filter(k => !SERIE[k].jolly)];
 function statSerie(id) {
   const cs = CARTE.filter(c => c.serie === id), mie = cs.filter(c => S.carte[c.id]);
   return { tot: cs.length, mie: mie.length, pct: Math.round(mie.length / cs.length * 100), carte: cs };
 }
-function htmlSezioneSerie(id, conTitolo) {
-  const se = SERIE[id], st = statSerie(id);
-  const fa = filtri.album, filtrando = !!(fa.ruolo || fa.cerca);
-  // con un filtro attivo si vedono solo le carte già trovate (le altre restano una sorpresa)
-  // rarità attuale: una carta salita con l'Ascesa conta (e si ordina) con la rarità nuova
-  const rarOra = c => S.carte[c.id] ? rarCarta(c.id) : c.rarita;
-  const elenco = [...st.carte].filter(c => !filtrando || (S.carte[c.id] && passaFiltri(c, fa))).sort((a, b) => (!!b.ultra - !!a.ultra) || rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome));   // la carta con l'Ultra sempre per prima, anche se non ce l'hai
-  if (filtrando && !elenco.length) return conTitolo ? "" : `<section class="serie-sezione" style="--c:${se.colore}"><p class="nota">Nessuna carta trovata di questa serie con questi filtri.</p></section>`;
-  // Esempio: 3 leggendarie nella serie, ne hai trovate 2 e una comune è salita a leggendaria → "Leggendaria 2/3 +1 ⬆";
-  // e quella comune non conta più tra le comuni ("Comune 3/5" invece di 4/5).
-  const perRarita = [...ORDINE_RARITA, "jolly"].slice().reverse().filter(r => st.carte.some(c => c.rarita === r || rarOra(c) === r)).map(r => {
-    const cs = st.carte.filter(c => c.rarita === r), qui = cs.filter(c => S.carte[c.id] && rarOra(c) === r).length;
-    const salite = st.carte.filter(c => c.rarita !== r && S.carte[c.id] && rarOra(c) === r).length, andate = cs.filter(c => S.carte[c.id] && rarOra(c) !== r).length;
-    const titolo = [salite ? `${salite} salite a ${RARITA[r].nome.toLowerCase()} con l'Ascesa` : "", andate ? `${andate} salite alla rarità dopo` : ""].filter(Boolean).join(" · ");
-    return `<span class="rar-conta"${titolo ? ` title="${titolo}"` : ""}><span class="pallino r-${r}"></span>${RARITA[r].nome} ${cs.length ? `${qui}/${cs.length}` : ""}${salite ? ` <b class="rar-salite">+${salite} ⬆</b>` : ""}</span>`; }).join("");
-  return `
-  <section class="serie-sezione" style="--c:${se.colore}">
-    <div class="serie-testa">
-      <span class="serie-stemma" aria-hidden="true">${se.simbolo}</span>
-      <div class="serie-info">
-        ${conTitolo ? `<h3>${esc(se.nome)}</h3>` : `<h2>${esc(se.nome)}</h2>`}
-        <p class="nota">${esc(se.desc)}</p>
-        <p class="sin-album"><b>In battaglia</b> <span>con 4 carte ${esc(se.nome)} nel mazzo, quelle carte partono con +1</span></p>
-        <div class="serie-rarita">${perRarita}</div>
-      </div>
-      <div class="serie-progresso"><b>${st.mie}<small>/${st.tot}</small></b><div class="barra"><i style="--p:${st.pct}%;background:${se.colore}"></i></div>${st.mie === st.tot ? `<span class="completa">Serie completa!</span>` : ""}</div>
-    </div>
-    <div class="griglia">
-      ${elenco.map((c, i) => `<div class="cella" style="--i:${i}">${S.carte[c.id] ? htmlCarta(c, { click: true }) + htmlBadgeSquadra(c.id) : S.admin ? htmlCarta(c, { coperta: true }) : `<div class="coperta-tocca" data-mistero="${c.id}" role="button" tabindex="0" aria-label="Carta da scoprire: crea con ${Frammenti.COSTO[c.rarita]} frammenti">${htmlCarta(c, { coperta: true })}<span class="mistero-costo ${Frammenti.quanti() >= Frammenti.COSTO[c.rarita] ? "ok" : ""}">◈ ${Frammenti.COSTO[c.rarita].toLocaleString("it-IT")}</span></div>`}</div>`).join("")}
-    </div>
-  </section>`;
-}
-// ---------- carte da potenziare ----------
-const cartePronte = () => possedute().filter(c => infoCarta(c.id).pronta);
-function htmlLegendaPot() {
-  return `<p class="legenda-pot"><span class="potenziabile finto"><b>▲</b><em>Potenzia</em></span> puoi farla salire di livello adesso
-    <span class="potenziabile manca finto"><b>▲</b><em>-50 🪙</em></span> hai i potenziatori, ti mancano solo le monete</p>`;
-}
-function htmlCopertinaPot() {
-  const pr = cartePronte(); if (!pr.length && filtroAlbum !== "pot") return "";
-  const ora = pr.filter(c => infoCarta(c.id).puoi).length;
-  return `<button class="copertina copertina-pot ${filtroAlbum === "pot" ? "scelta" : ""}" data-fx="gelatina" data-filtro="pot" aria-pressed="${filtroAlbum === "pot"}">
-    <span class="copertina-testo"><span class="pot-grande">▲</span><b>Da potenziare</b><small>${ora ? `${ora} adesso` : ""}${ora && pr.length > ora ? " · " : ""}${pr.length > ora ? `${pr.length - ora} senza monete` : ""}</small></span></button>`;
-}
-function htmlSezionePot() {
-  const sq = new Set(Zone.mazzoMio(Zone.stato().a));
-  const pr = cartePronte().filter(c => passaFiltri(c, filtri.album)).sort((a, b) => (sq.has(b.id) ? 1 : 0) - (sq.has(a.id) ? 1 : 0) || (infoCarta(b.id).puoi ? 1 : 0) - (infoCarta(a.id).puoi ? 1 : 0) || rangoRarita(b.rarita) - rangoRarita(a.rarita));
-  if (!pr.length) return `<section class="serie-sezione"><p class="nota">Nessuna carta da potenziare per ora: i potenziatori arrivano dai doppioni che trovi nelle bustine.</p></section>`;
-  return `<section class="serie-sezione sezione-pot">
-    <div class="serie-testa"><span class="serie-stemma" aria-hidden="true">▲</span><div class="serie-info"><h2>Da potenziare</h2>
-      <p class="nota">Queste carte hanno abbastanza potenziatori per salire di livello. Prima quelle del mazzo che usi. Tocca una carta e premi <b>Potenzia</b>.</p>${htmlLegendaPot()}</div></div>
-    <div class="griglia">${pr.map((c, i) => `<div class="cella" style="--i:${i}">${htmlCarta(c, { click: true }) + htmlBadgeSquadra(c.id)}</div>`).join("")}</div>
-  </section>`;
-}
-function htmlSchedeAlbum() {
-  const n = { trofei: Trofei.pronti(), scambi: Scambi.inArrivo };
-  return `<div class="schede-album" role="tablist">${[["carte", "Carte"], ["trofei", "Trofei"], ["scambi", "Scambi"]].map(([k, t]) =>
-    `<button class="scheda ${albumScheda === k ? "sel" : ""}" role="tab" aria-selected="${albumScheda === k}" data-scheda-album="${k}">${t}${n[k] ? `<span class="badge">${n[k]}</span>` : ""}</button>`).join("")}</div>`;
-}
-function vistaAlbum() {
-  if (albumScheda === "trofei") return `<section>${htmlSchedeAlbum()}${Trofei.html()}</section>`;
-  if (albumScheda === "scambi") return `<section>${htmlSchedeAlbum()}${Scambi.html()}</section>`;
-  const tot = possedute().length, olo = Object.keys(S.olo || {}).filter(id => S.olo[id] && PER_ID[id]).length;
-  return `
-  <section>
-    ${htmlConfrontoAlbum()}
-    ${htmlSchedeAlbum()}
-    <div class="titolo-riga"><h2>Album</h2><p class="nota">${tot}/${CARTE.length} carte trovate in ${ORDINE_SERIE.length} serie${S.admin ? "" : ` · <span class="framm-testo" title="Frammenti: tocca una carta coperta per crearla">◈ ${Frammenti.quanti()} frammenti</span>`}${olo ? ` · <span class="olo-testo">✦ ${olo} olografiche</span>` : ""}.</p></div>
-    ${htmlBarraFiltri("album")}${filtri.album.ruolo || filtri.album.cerca ? `<p class="nota">Con un filtro attivo vedi solo le carte che hai già trovato.${filtroAlbum === "pot" ? "" : " Tocca una serie qui sotto per cercare solo lì."}</p>` : ""}
-    <div class="serie-copertine">
-      ${htmlCopertinaPot()}
-      ${ORDINE_ALBUM.map((id, k) => {
-        const se = SERIE[id], st = statSerie(id);
-        const anteprima = [...st.carte].sort((a, b) => (S.carte[b.id] ? 1 : 0) - (S.carte[a.id] ? 1 : 0) || rangoRarita(b.rarita) - rangoRarita(a.rarita)).slice(0, 3);
-        return `<button class="copertina ${filtroAlbum === id ? "scelta" : ""}" data-inclina data-fx="gelatina" data-filtro="${id}" style="--c:${se.colore};--i:${k}" aria-pressed="${filtroAlbum === id}">
-          <span class="copertina-carte">${anteprima.map(c => `<img src="${imgCarta(c.id)}" alt="" class="${S.carte[c.id] ? "" : "buia"}">`).join("")}</span>
-          <span class="copertina-testo"><span class="serie-stemma piccolo">${se.simbolo}</span><b>${esc(se.nome)}</b><small>${st.mie}/${st.tot}</small></span>
-          <span class="barra"><i style="--p:${st.pct}%;background:${se.colore}"></i></span>
-        </button>`;
-      }).join("")}
-      <button class="copertina tutte ${filtroAlbum === "tutte" ? "scelta" : ""}" data-fx="gelatina" data-filtro="tutte" aria-pressed="${filtroAlbum === "tutte"}"><span class="copertina-testo"><b>Tutte le serie</b><small>${tot}/${CARTE.length}</small></span></button>
-    </div>
-    ${filtroAlbum === "pot" ? "" : htmlMultiversoAlbum()}
-    ${filtroAlbum === "pot" ? htmlSezionePot() : filtroAlbum === "tutte" ? htmlTutteSerie() : htmlSezioneSerie(filtroAlbum, false)}
-  </section>`;
-}
-
-// nov 2026: «Tutte le serie» si disegna a blocchi di 3 serie (prima tutte e 23 insieme: con la collezione completa
-// erano 7.500 elementi, troppi per i telefoni). Le altre arrivano da sole quando scorri verso il fondo.
-// Con un filtro attivo si vedono solo le carte trovate che passano il filtro, quindi poche: lì disegno tutto.
-const PASSO_ALB = 3;
-let limSerieAlb = PASSO_ALB, osservaAlb = null;
-function htmlTutteSerie() {
-  const fa = filtri.album, filtrando = !!(fa.ruolo || fa.cerca), quante = filtrando ? ORDINE_ALBUM.length : limSerieAlb;
-  return ORDINE_ALBUM.slice(0, quante).map(id => htmlSezioneSerie(id, true)).join("")
-    + (quante < ORDINE_ALBUM.length ? `<div class="altre-serie" data-altre-album><span>Carico le altre serie…</span></div>` : "");
-}
-function altreSerieAlbum() {
-  const box = $("#vista [data-altre-album]"); if (!box) return;
-  const da = limSerieAlb; limSerieAlb = Math.min(ORDINE_ALBUM.length, limSerieAlb + PASSO_ALB);
-  box.insertAdjacentHTML("beforebegin", ORDINE_ALBUM.slice(da, limSerieAlb).map(id => htmlSezioneSerie(id, true)).join(""));
-  if (limSerieAlb >= ORDINE_ALBUM.length) { box.remove(); if (osservaAlb) osservaAlb.disconnect(); }
-}
-function avviaAltreAlbum() {
-  if (osservaAlb) osservaAlb.disconnect();
-  const box = $("#vista [data-altre-album]"); if (!box) return;
-  if (!("IntersectionObserver" in window)) { while ($("#vista [data-altre-album]")) altreSerieAlbum(); return; }
-  osservaAlb = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) altreSerieAlbum(); }, { rootMargin: "900px 0px" });
-  osservaAlb.observe(box);
-}
 // Carte › Mazzi: i tre mazzi da 12 (zone.js)
 function vistaSquadra() { return possedute().length ? Zone.htmlMazzi() : vuoto("Non hai ancora carte.", "Apri la tua prima bustina", "vai-bustine"); }
-
-
-// ---------------- Album: il Multiverso, persona per persona (le versioni che non hai trovato restano un "?") ----------------
-function htmlMultiversoAlbum() {
-  const perPersona = {};
-  for (const c of CARTE) if (c.persona) (perPersona[c.persona] = perPersona[c.persona] || []).push(c);
-  const persone = Object.entries(perPersona).filter(([, l]) => l.length >= 2)
-    .map(([p, l]) => ({ p, l: l.sort((a, b) => ORDINE_SERIE.indexOf(a.serie) - ORDINE_SERIE.indexOf(b.serie)), mie: l.filter(c => S.carte[c.id]).length }))
-    .sort((a, b) => b.mie - a.mie || a.p.localeCompare(b.p));
-  if (!persone.length) return "";
-  return `<details class="multiverso-album">
-    <summary><span class="sin-ico">∞</span><span><b>Multiverso</b><small>Gli amici che esistono in più di una versione</small></span></summary>
-    <div class="mv-lista">${persone.map(x => `<div class="mv-persona ${x.mie >= 3 ? "tre" : x.mie >= 2 ? "due" : ""}">
-      <div class="mv-testa"><b>${esc(x.p)}</b><small>${x.mie}/${x.l.length} versioni</small></div>
-      <div class="mv-carte">${x.l.map(c => S.carte[c.id]
-        ? `<button class="mv-carta" data-dettaglio="${c.id}" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}"><img src="${imgCarta(c.id)}" alt="" loading="lazy"><span>${esc(c.nome)}</span></button>`
-        : `<span class="mv-carta buia" style="--c:${SERIE[c.serie].colore}" title="Da trovare (${esc(SERIE[c.serie].nome)})"><i>?</i><span>${SERIE[c.serie].simbolo}</span></span>`).join("")}</div>
-    </div>`).join("")}</div>
-  </details>`;
-}
 
 
 // Aggiornamento "morbido": invece di ricreare tutta la pagina (e ricaricare decine di immagini, con le carte
@@ -1843,10 +1639,7 @@ function disegnaQuieto() {
   t.innerHTML = htmlVista(vista);
   main.classList.add("quieta");
   morfaFigli(main, t);
-  if (vista === "album") avviaAltreAlbum();
 }
-// album: dopo aver toccato una serie, la pagina scende da sola fin dove iniziano le sue carte
-function scorriAlleCarteAlbum() { scorriA("#vista .serie-sezione"); }
 function scorriA(sel) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const el = document.querySelector(sel); if (!el) return;
@@ -2031,11 +1824,7 @@ function iconaPremio(p) {
       : t === "cornice" ? `<span class="cornice-avatar cosm-${p.cosm}"><span class="avatar"></span></span>`
       : t === "nome" ? `<b class="cosm-${p.cosm}">Aa</b>` : `<span class="mini-sfondo cosm-${p.cosm}"></span>`}</span>`;
   }
-  if (p.pot) return `<span class="ico-pot"><b>+${p.pot}</b></span>`;
-  if (p.monete && !p.bustine) return `<span class="ico-monete"><i></i><i></i><i></i></span>`;
-  const tipi = Object.keys(p.bustine || {}), tot = tipi.reduce((a, t) => a + p.bustine[t], 0);
-  const migliore = ["ultra", "leggendaria", "epica", "normale"].find(t => tipi.includes(t)) || "normale";
-  return `<span class="ico-bustina b-${migliore}">${tot > 1 ? `<em>×${tot}</em>` : ""}</span>`;
+  return Premi3D.premio(p);
 }
 const vistaPass = () => Pannelli.pass();
 
@@ -2214,7 +2003,7 @@ async function apriScrignoBonus(origine) {
   try { await animaPremio(r, origine); } catch (e) {}
   const altri = bonusDisponibili();
   apriModale(`<div class="bonus-rivela">
-    <div class="scrigno-grande" aria-hidden="true"><span class="scrigno-ico aperto"><i></i></span><div class="bonus-premio">${iconaPremio(p)}</div></div>
+    <div class="scrigno-grande" aria-hidden="true">${Premi3D.img("scrigno")}<div class="bonus-premio">${iconaPremio(p)}</div></div>
     <p class="serie-nome">Scrigno a sorpresa</p>
     <h2>${esc(testoPremio(p))}</h2>
     <div class="azioni centro">${altri ? `<button class="btn oro" data-fx="coriandoli" data-azione="pass-bonus">Apri il prossimo (${altri})</button>` : ""}<button class="btn" data-azione="chiudi">Chiudi</button></div>
@@ -2455,59 +2244,6 @@ function segmento(chiave, etichetta, opzioni, aiuto) {
   return `<div class="imp-riga"><div><b>${etichetta}</b>${aiuto ? `<small>${aiuto}</small>` : ""}</div>
     <div class="segmenti" role="radiogroup" aria-label="${esc(etichetta)}">${opzioni.map(([val, testo]) => `<button type="button" class="seg ${String(v) === String(val) ? "sel" : ""}" data-fx="gelatina" data-imp="${chiave}" data-val="${val}" role="radio" aria-checked="${String(v) === String(val)}">${testo}</button>`).join("")}</div></div>`;
 }
-// nov 2026: il titolo (quello che gli altri vedono accanto al tuo nome in classifica) si sceglie anche dal profilo
-function htmlTitoliProfilo() {
-  const miei = Trofei.titoliPresi(), ora = Trofei.titoloAttuale(), restano = Trofei.titoliTotali() - miei.length;
-  return `<div class="profilo-titoli"><h3>Titolo <small class="nota">${ora ? `ora: «${esc(ora)}»` : "nessuno"}</small></h3>
-    ${miei.length ? `<div class="titoli-scelta">
-      <button type="button" class="chip-titolo ${ora ? "" : "sel"}" data-titolo-profilo="">Nessuno</button>
-      ${miei.map(t => `<button type="button" class="chip-titolo ${t.id === S.titolo ? "sel" : ""}" data-titolo-profilo="${t.id}" title="${esc(t.nome)}">${esc(t.titolo)}</button>`).join("")}</div>`
-      : `<p class="nota">Non hai ancora titoli: li dà ogni trofeo che conquisti.</p>`}
-    ${restano > 0 ? `<p class="nota piccola">Altri ${restano} titoli si sbloccano con i trofei · <button type="button" class="link" data-azione="vai-trofei">vedi i trofei</button></p>` : ""}</div>`;
-}
-function apriProfilo() {
-  avatarScelto = avatarValido(S.profilo.avatar) ? S.profilo.avatar : "";
-  const tipo = S.admin ? "Account admin" : Archivio.modo === "cloud" ? (window.NOIVERSO_SUPABASE ? `Account · ${Archivio.nomeAccount}` : "Account Claude") : "Profilo su questo dispositivo";
-  apriModale(`
-    <div class="profilo-modale">
-      <div class="profilo-testa">${Cosmetici.avatar(S.profilo.avatar, S.admin ? "" : Cosmetici.stato().cornice, "grande")}<div><small>${tipo}</small><h2 class="${S.admin ? "" : Cosmetici.classeNome(Cosmetici.stato().nome)}">${esc(S.profilo.nome || "Giocatore")}</h2>
-        ${!S.admin && Trofei.titoloAttuale() ? `<span class="titolo-profilo">«${esc(Trofei.titoloAttuale())}»</span>` : ""}
-        <span class="nota">${S.admin ? "Monete infinite · tutte le carte · fuori classifica" : `${S.stats.vittorie} vittorie · ${possedute().length}/${CARTE.length} carte · pass Lv ${livelloPass()}`}</span>
-        ${!S.admin && S.lv ? `<button class="btn piccolo lv-profilo" data-azione="livello-pagina">${Livello.badge(Livello.info().liv, "mini")} Livello giocatore ${Livello.info().liv} · vedi livelli e premi${Livello.daRiscuotere().length ? ` (${Livello.daRiscuotere().length} da riscuotere)` : ""}</button>` : ""}</div></div>
-      <details class="profilo-modifica" ${!S.profilo.avatar && possedute().length ? "open" : ""}>
-        <summary>${S.profilo.avatar ? "Cambia nome e avatar" : "Scegli il tuo avatar"}</summary>
-        <form id="form-modifica">
-          <label for="nome-modifica">Nome in gioco</label>
-          <input id="nome-modifica" maxlength="20" value="${esc(S.profilo.nome || "")}">
-          ${htmlSceltaAvatar(avatarScelto)}
-          <button class="btn primario" data-fx="onda" type="submit">Salva profilo</button>
-        </form>
-      </details>
-      ${S.admin ? "" : htmlTitoliProfilo()}
-      ${Vetrina.htmlProfilo()}
-      <h3>Impostazioni</h3>
-      ${segmento("velocita", "Velocità animazioni", [["normale", "Normale"], ["veloce", "Veloce"], ["turbo", "Turbo"]], "Bustine e menu.")}
-      ${segmento("ritmo", "Ritmo della battaglia", [["calmo", "Calmo"], ["normale", "Normale"], ["veloce", "Veloce"]], "Quanto tempo hai per vedere cosa fa ogni carta quando si gira.")}
-      ${window.MOTO_CHIESTO ? segmento("moto", "Animazioni complete", [["1", "Sì"], ["0", "No"]], "Questo dispositivo è impostato per ridurre le animazioni, quindi il gioco ne toglie molte. Con «Sì» le vedi tutte. Vale per questo dispositivo.") : ""}
-      ${segmento("effetti", "Effetti speciali", [["true", "Sì"], ["false", "No"]], "Lampi ed esplosioni quando apri le bustine e in battaglia.")}
-      ${segmento("mosse", "Mosse all'entrata", [["true", "Sì"], ["false", "No"]], "In battaglia ogni carta entra in campo con la sua mossa finale. Con «No» si gira e basta, e la partita è più rapida.")}
-      ${segmento("grafica", "Grafica", [["alta", "3D alta"], ["bassa", "3D leggera"], ["2d", "2D"]], "Se il telefono scalda o va a scatti, prova la leggera o il 2D.")}
-      ${segmento("musica", "Musica", [["0", "No"], ["30", "Bassa"], ["60", "Media"], ["100", "Alta"]], "Tre brani originali nei menu; in battaglia si spegne e restano i suoni. Vale per questo dispositivo.")}
-      ${segmento("suoni", "Suoni", [["0", "No"], ["40", "Bassi"], ["80", "Medi"], ["100", "Alti"]], "Bottoni, carte e bustine. Vale per questo dispositivo.")}
-      ${segmento("guarda", "Fatti guardare", [["true", "Sì"], ["false", "No"]], "Gli amici possono vedere le tue partite mentre giochi. Nelle sfide dal vivo le carte in mano restano coperte.")}
-      <h3>Account</h3>
-      <div class="azioni">
-        ${S.admin ? `<button class="btn oro" data-fx="salto" data-azione="vai-admin">⚙ Pannello admin</button>` : ""}
-        ${Archivio.proprietario && Archivio.modo === "cloud" ? (S.admin ? `<button class="btn" data-fx="onda" data-azione="esci-admin">Torna al tuo profilo</button>` : `<button class="btn oro" data-fx="coriandoli" data-azione="entra-admin">Passa ad admin</button>`) : ""}
-        <button class="btn" data-fx="salto" data-azione="rifai-tutorial">Rifai il tutorial</button>
-        <button class="btn" data-fx="salto" data-azione="vai-accesso">${Archivio.modo === "cloud" ? "Torna all'accesso" : "Cambia giocatore"}</button>
-        ${window.NOIVERSO_SUPABASE && !matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches && !navigator.standalone ? `<a class="btn oro" data-fx="salto" href="installa.html" target="_blank" rel="noopener">Installa l'app</a>` : ""}
-        ${window.NOIVERSO_SUPABASE ? `<button class="btn" data-fx="scuoti" data-azione="esci-account">Esci dall'account</button>` : ""}
-      </div>
-      ${window.NOIVERSO_SUPABASE ? `<p class="nota piccola">Questo dispositivo resta collegato: non devi rimettere la password. "Esci dall'account" serve se il dispositivo non è tuo.</p>` : ""}
-    </div>`);
-}
-
 async function vaiAccesso() {
   chiudiModale();
   await Archivio.aspettaScritture();
@@ -3528,7 +3264,7 @@ document.addEventListener("click", e => {
   if (t.dataset.negozioScheda) { negozioScheda = t.dataset.negozioScheda; disegna(); return; }
   if (t.dataset.albumAmico) { Vetrina.apriAlbumAmico(t.dataset.albumAmico); return; }
   if (t.dataset.vista) { if (B) return; vai(t.dataset.vista); return; }
-  if (t.dataset.filtro) { filtroAlbum = t.dataset.filtro; limSerieAlb = PASSO_ALB; disegnaQuieto(); scorriAlleCarteAlbum(); return; }
+  if (t.dataset.filtro !== undefined) { Schermate.apriSerie(t.dataset.filtro); return; }
   if (t.dataset.filtra) {
     const [dove, campo, val] = t.dataset.filtra.split(":"), f = filtri[dove];
     if (campo === "azzera") Object.assign(f, { tipo: "", ruolo: "", cerca: "" }, "serie" in f ? { serie: "", pot: false } : {}, "rar" in f ? { rar: "" } : {});
@@ -3548,9 +3284,7 @@ document.addEventListener("click", e => {
   if (t.dataset.trofeo) { Trofei.riscuoti(t.dataset.trofeo, t); return; }
   if (t.dataset.titolo !== undefined) { Trofei.scegliTitolo(t.dataset.titolo); return; }
   if (t.dataset.titoloProfilo !== undefined) {
-    const corpo = $("#modale-corpo"), su = corpo ? corpo.scrollTop : 0, aperto = !!$(".profilo-modifica[open]");
     Trofei.scegliTitolo(t.dataset.titoloProfilo); apriProfilo();
-    const c2 = $("#modale-corpo"); if (c2) c2.scrollTop = su; if (!aperto) { const d = $(".profilo-modifica"); if (d) d.open = false; }
     mostraAvviso(t.dataset.titoloProfilo ? `Ora sei «${Trofei.titoloAttuale()}»: lo vedono tutti in classifica.` : "Titolo tolto."); return;
   }
   if (t.dataset.scambioAmico) { Scambi.sceltoAmico(t.dataset.scambioAmico); return; }

@@ -65,6 +65,24 @@ async def giro(b, nome, w, h, mobile):
         await J(f"chiudiModale(); vai('{v}')"); await pg.wait_for_timeout(700)
         controlla(f"[{nome}] pagina {v}", await J(f"vista === '{v}' && document.querySelector('#vista').innerText.length > 40"))
         controlla(f"[{nome}] pagina {v}: niente esce di lato", await J("document.documentElement.scrollWidth <= innerWidth + 1"))
+    # 30 dic 2026: album, profilo e filtri con clic veri
+    async def tocca(sel, cosa, prova):
+        try: await pg.click(sel, timeout=8000); await pg.wait_for_timeout(500); controlla(f"[{nome}] {cosa}", await J(prova))
+        except Exception as e: controlla(f"[{nome}] {cosa}", False, str(e)[-200:])
+    await J("chiudiModale(); vai('album')"); await pg.wait_for_timeout(600)
+    await tocca(".al-t", "album: una serie si apre", "!!filtroAlbum && !!document.querySelector('.al-testa') && document.querySelectorAll('.al-c').length > 3")
+    await tocca(".al-testa .md-ind", "album: si torna alle serie", "!filtroAlbum && document.querySelectorAll('.al-t').length === ORDINE_SERIE.length")
+    await tocca("[data-scheda-album=trofei]", "album: trofei", "document.querySelectorAll('.tr').length > 20")
+    await tocca("[data-scheda-album=carte]", "album: di nuovo le carte", "!!document.querySelector('.al-g')")
+    for k in ["aspetto", "impostazioni", "account", "profilo"]:
+        if k == "aspetto": await tocca("#profilo-btn", "profilo: si apre", "!!document.querySelector('.pf.mio')")
+        await tocca(f"[data-pf-scheda={k}]", f"profilo: scheda {k}", f"Schermate.scheda === '{k}' && document.querySelector('.pf-corpo').innerText.length > 40")
+    await tocca("[data-pf-posto='0']", "profilo: si sceglie una carta per la vetrina", "document.querySelectorAll('.pf-lista [data-pf-metti]').length > 0")
+    await tocca(".pf-lista [data-pf-metti]", "profilo: la carta va in vetrina", "Vetrina.lista().length === 1 && document.querySelectorAll('.pf-v .zc-arte').length === 1")
+    await tocca("#modale-chiudi", "profilo: si chiude", "document.querySelector('#modale').hidden")
+    await J("vai('squadra')"); await pg.wait_for_timeout(500)
+    await tocca('.fl-b[data-f=rar][data-k=comune]', "mazzi: filtro per rarità sopra la lista", "document.querySelector('.fl-b[data-f=rar][data-k=comune]').getAttribute('aria-pressed') === 'true'")
+    await J("document.querySelector('[data-zona=f-via]')?.click()")
     # nov 2026: il menu a 5 sezioni e le schede del negozio
     for g, attesa in [("sfida", "sfida"), ("carte", "bustine|album|squadra"), ("negozio", "negozio"), ("amici", "classifica|pass"), ("strada", "strada")]:
         await J(f"chiudiModale(); document.querySelector('.nav [data-vista=\"{g}\"]').click()"); await pg.wait_for_timeout(700)

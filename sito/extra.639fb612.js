@@ -203,18 +203,7 @@ const Cosmetici = (() => {
           <div class="prodotto-prezzi">${bottone(id)}</div></div>`).join("")}</div>`;
   }
   const avatar = (avatarId, corniceId, cls = "") => `<span class="cornice-avatar ${classeCornice(corniceId)}">${htmlAvatar(avatarId, cls)}</span>`;
-  function htmlProfilo() {
-    const s = stato();
-    return Object.entries(TIPI).map(([tipo, nomeTipo]) => {
-      const miei = Object.keys(CAT).filter(id => CAT[id].tipo === tipo && ha(id));
-      return `<div class="cosm-riga"><b>${nomeTipo}</b><div class="filtri">
-        <button class="chip" data-cosm-usa="${tipo}:" aria-pressed="${!s[tipo]}">Nessuno</button>
-        ${miei.map(id => `<button class="chip cosm-chip" data-cosm-usa="${tipo}:${id}" aria-pressed="${s[tipo] === id}">${tipo === "nome" ? `<span class="${classeNome(id)}">${esc(CAT[id].nome)}</span>` : esc(CAT[id].nome)}</button>`).join("")}
-        ${miei.length ? "" : `<span class="nota">Ancora nessuno: si trovano nel negozio, con i livelli, i gradi e l'Arena.</span>`}</div></div>`;
-    }).join("") + (() => { const n = Object.keys(CAT).filter(id => CAT[id].tipo === "carta" && ha(id)).length, m = possedute().filter(c => Maestria.stelle(c.id) >= 5).length;
-      return `<div class="cosm-riga"><b>Cornici delle carte</b><p class="nota">Ne hai ${n}${m ? `, più ${m} ${m === 1 ? "Cornice del Maestro" : "Cornici del Maestro"} (una per ogni carta con 5 stelle)` : ""}. Si mettono dal dettaglio di ogni carta.</p></div>`; })();
-  }
-  return { CAT, MAESTRO, compra, htmlNegozio, htmlRetri, corniceCarta, usaCarta, mettiCarta, htmlTelaio, htmlSceltaCarta, ha, sblocca, usa, stato, classeCornice, classeNome, classeSfondo, avatar, htmlProfilo };
+  return { CAT, MAESTRO, compra, htmlNegozio, htmlRetri, corniceCarta, usaCarta, mettiCarta, htmlTelaio, htmlSceltaCarta, ha, sblocca, usa, stato, classeCornice, classeNome, classeSfondo, avatar };
 })();
 
 // ---------------- Maestria delle carte ----------------
@@ -345,62 +334,11 @@ const Vetrina = (() => {
   const seriePreferita = () => { const t = {}; for (const [id, n] of Object.entries(S.usi || {})) if (PER_ID[id]) t[PER_ID[id].serie] = num(t[PER_ID[id].serie]) + n; const e = Object.entries(t).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : ""; };
   const lista = () => (Array.isArray(S.vetrina) ? S.vetrina : []).filter(id => PER_ID[id] && S.carte[id]).slice(0, 3);
   function metti(i, id) { const v = lista().concat(["", "", ""]).slice(0, 3); v[i] = id && S.carte[id] ? id : ""; S.vetrina = v.filter(Boolean).filter((x, k, a) => a.indexOf(x) === k); salva(); Archivio.pubblicaClassifica(); apriProfilo(); }
-  const pct = (v, p) => v + p ? Math.round(v / (v + p) * 100) : 0;
-  const quando = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)} min fa` : m < 1440 ? `${Math.round(m / 60)} h fa` : `${Math.round(m / 1440)} g fa`; };
-  // nov 2026: le carte della vetrina come sono nella collezione (livello, lode, rarità dopo le ascese, olografica, Ultra,
-  // cornice e stelle di maestria). Le mie le leggo dal salvataggio, quelle di un amico arrivano dal server.
-  function cartaVetrina(id, d) {
-    const c = PER_ID[id];
-    if (d.mio) return htmlCarta(c, { piccola: true });
-    const x = (Array.isArray(d.dett) ? d.dett : []).find(y => y && y.id === id);
-    if (!x) return htmlCarta(c, { piccola: true, liv: 0, lode: false });
-    return htmlCarta(c, { piccola: true, liv: Math.min(LIVELLO_MAX, num(x.liv) || 1), lode: !!x.lode, olo: !!x.olo, ultra: !!x.ultra && !!c.ultra,
-      rar: rarDopo(c.rarita, num(x.asc)), stelle: Math.min(5, num(x.stelle)), cc: typeof x.cc === "string" && (Cosmetici.CAT[x.cc] || x.cc === Cosmetici.MAESTRO) ? x.cc : "" });
-  }
-  // il riquadro (anche per gli amici, dai dati della classifica)
-  function htmlRiquadro(d) {
-    const v = (d.vetrina || []).filter(id => PER_ID[id]);
-    return `<div class="vetrina-profilo ${Cosmetici.classeSfondo(d.sfondo)}">
-      <div class="vp-carte">${[0, 1, 2].map(i => v[i] ? cartaVetrina(v[i], d) : `<div class="vp-vuota">${d.mio ? "Scegli una carta" : "—"}</div>`).join("")}</div>
-      <div class="vp-numeri">
-        <div><b>${d.livello ? Livello.badge(d.livello, "mini") : "–"}</b><span>Livello</span></div>
-        <div><b>${esc(Gradi.nome(num(d.punti)))}</b><span>Grado</span></div>
-        <div><b>${pct(num(d.vittorie), num(d.sconfitte))}%</b><span>Vittorie (${num(d.vittorie)}/${num(d.vittorie) + num(d.sconfitte)})</span></div>
-        <div><b>${num(d.stelle)} ★</b><span>Maestria</span></div>
-        <div><b>${d.preferita && PER_ID[d.preferita] ? esc(PER_ID[d.preferita].nome) : "–"}</b><span>Carta più usata</span></div>
-        <div><b>${d.serie && SERIE[d.serie] ? `${SERIE[d.serie].simbolo} ${esc(SERIE[d.serie].nome)}` : "–"}</b><span>Serie preferita</span></div>
-      </div>
-      <div class="vp-record"><span class="vp-record-tit">Record</span>
-        <div><b>⚔️ ${d.arenaMax != null && (num(d.arenaMax) || num(d.arene)) ? `${num(d.arenaMax)} vittorie` : "–"}</b><span>Arena (su 7)</span></div>
-      </div></div>`;
-  }
-  const miei = () => ({ mio: true, vetrina: lista(), sfondo: Cosmetici.stato().sfondo, livello: S.lv ? Livello.info().liv : 1, punti: Gradi.mieiPunti(), vittorie: S.stats.vittorie, sconfitte: S.stats.sconfitte, stelle: Maestria.totaleStelle(), preferita: preferita(), serie: seriePreferita(),
-     arenaMax: S.stats.arenaMax, arene: S.stats.arene });
-  function htmlProfilo() {
-    if (S.admin) return "";
-    const v = lista(), mie = possedute().slice().sort((a, b) => a.nome.localeCompare(b.nome));
-    const scelta = i => `<select data-vetrina="${i}"><option value="">— vuoto —</option>${mie.map(c => `<option value="${c.id}" ${v[i] === c.id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}</select>`;
-    const st = Array.isArray(S.storico) ? S.storico : [];
-    return `<h3>La tua vetrina</h3><p class="nota">Le 3 carte che vuoi mostrare: le vedono gli amici toccando il tuo nome in classifica.</p>
-      ${htmlRiquadro(miei())}
-      <div class="vp-scelte">${[0, 1, 2].map(scelta).join("")}</div>
-      <h3>Ultime partite</h3>
-      ${st.length ? `<ul class="storico">${st.map(p => `<li class="${p.vinto ? "vinta" : "persa"}"><b>${p.vinto ? "Vinta" : "Persa"}</b><span>${esc(p.tipo)}${p.nome ? ` · ${esc(p.nome)}` : ""}</span><small>${quando(p.t)}</small></li>`).join("")}</ul>` : `<p class="nota">Ancora nessuna partita registrata.</p>`}
-      <h3>Cosmetici</h3>${Cosmetici.htmlProfilo()}`;
-  }
-  // profilo di un amico (dalla riga della classifica)
-  function apriAmico(r) {
-    if (!r) return;
-    apriModale(`<div class="profilo-modale"><div class="profilo-testa">${Cosmetici.avatar(String(r.avatar || ""), r.cornice, "grande")}<div><small>Giocatore</small>
-      <h2 class="${Cosmetici.classeNome(r.stileNome)}">${esc(String(r.nome || "Giocatore"))}</h2>${r.titolo ? `<span class="nota">«${esc(r.titolo)}»</span>` : ""}</div></div>
-      ${htmlRiquadro({ vetrina: r.vetrina || [], sfondo: r.sfondo, livello: num(r.livello), punti: num(r.punti), vittorie: num(r.vittorie), sconfitte: num(r.sconfitte), stelle: num(r.stelle), preferita: r.preferita, serie: r.seriePref,
-        arenaMax: r.arenaMax, arene: r.arene, dett: r.vetrinaDett })}
-      <div class="azioni centro">${r.id && r.id !== Archivio.uid ? `<button class="btn primario" data-fx="spinta" data-album-amico="${esc(r.id)}">📒 Vedi il suo album</button>${Chat.htmlTastoScrivi(r)}${Regali.htmlTasto(r)}` : ""}<button class="btn" data-azione="chiudi">Chiudi</button></div></div>`);
-  }
+  // la pagina del profilo (mia e degli amici) è in schermate.js
   // nov 2026: l'album di un amico, letto dal server (album_amico): tutte le carte, con quanto le ha potenziate
   let albumA = null;
   async function apriAlbumAmico(id) {
-    apriModale(`<div class="album-amico"><p class="nota">Apro l'album…</p></div>`);
+    apriModale(`<div class="album-amico"><p class="nx-nota attesa">Apro l'album…</p></div>`, { tipo: "profilo" });
     let d;
     try { d = await rpcSociale("album_amico", { amico: id }); }
     catch (e) { const el = $("#modale-corpo .album-amico"); if (el) el.innerHTML = `<p class="nota">Non riesco a leggere il suo album adesso. ${String(e && e.message || "").includes("function") ? "Hai eseguito di nuovo schema.sql su Supabase?" : "Riprova tra poco."}</p><div class="azioni centro"><button class="btn" data-azione="chiudi">Chiudi</button></div>`; return; }
@@ -412,28 +350,14 @@ const Vetrina = (() => {
   }
   function disegnaAlbumAmico() {
     const el = $("#modale-corpo .album-amico"); if (!el || !albumA) return;
-    const A = albumA, C = A.carte, ids = Object.keys(C).filter(k => PER_ID[k]);
-    const al30 = ids.filter(k => num(C[k][0]) >= LIVELLO_MAX).length, lode = ids.filter(k => C[k][1]).length;
-    const nSerie = s => CARTE.filter(c => c.serie === s).length, hSerie = s => CARTE.filter(c => c.serie === s && C[c.id]).length;
-    const lista = CARTE.filter(c => c.serie === A.serie && (!A.solo || C[c.id])).sort((a, b) => rangoRarita(b.rarita) - rangoRarita(a.rarita));
-    const carta = c => { const x = C[c.id];
-      if (!x) return `<div class="aa-carta">${htmlCarta(c, { piccola: true, coperta: true })}</div>`;
-      const cc = typeof x[6] === "string" && (Cosmetici.CAT[x[6]] || x[6] === Cosmetici.MAESTRO) ? x[6] : "";
-      return `<div class="aa-carta">${htmlCarta(c, { piccola: true, liv: Math.min(LIVELLO_MAX, num(x[0]) || 1), lode: !!x[1], olo: !!x[2], ultra: !!x[3] && !!c.ultra, rar: rarDopo(c.rarita, num(x[4])), stelle: Math.min(5, num(x[5])), cc })}</div>`; };
-    el.innerHTML = `<span class="codice-tag">Album</span><h2>L'album di ${esc(A.nome)}</h2>
-      <div class="aa-numeri"><div><b>${ids.length}<small>/${CARTE.length}</small></b><span>carte</span></div><div><b>${al30}</b><span>al livello 30</span></div><div><b>${lode}</b><span>con la lode</span></div></div>
-      <div class="aa-filtri"><label class="filtro-ruolo"><span class="filtri-etichetta">Serie</span><select data-aa-serie aria-label="Serie">
-        ${ORDINE_ALBUM.filter(s => nSerie(s)).map(s => `<option value="${s}" ${s === A.serie ? "selected" : ""}>${SERIE[s].simbolo} ${esc(SERIE[s].nome)} · ${hSerie(s)}/${nSerie(s)}</option>`).join("")}</select></label>
-        <label class="aa-solo"><input type="checkbox" data-aa-solo ${A.solo ? "checked" : ""}> Solo quelle che ha</label></div>
-      <div class="aa-griglia">${lista.length ? lista.map(carta).join("") : `<p class="nota">Di questa serie non ha ancora nessuna carta.</p>`}</div>
-      <div class="azioni centro"><button class="btn" data-azione="chiudi">Chiudi</button></div>`;
+    el.innerHTML = Schermate.albumAmico(albumA);
   }
   document.addEventListener("change", e => {
     if (!albumA || !e.target.closest(".album-amico")) return;
     if (e.target.matches("[data-aa-serie]")) { albumA.serie = e.target.value; disegnaAlbumAmico(); }
     else if (e.target.matches("[data-aa-solo]")) { albumA.solo = e.target.checked; disegnaAlbumAmico(); }
   });
-  return { fineBattaglia, preferita, seriePreferita, lista, metti, htmlProfilo, apriAmico, htmlRiquadro, apriAlbumAmico };
+  return { fineBattaglia, preferita, seriePreferita, lista, metti, apriAmico: r => Schermate.amico(r), apriAlbumAmico };
 })();
 
 // ---------------- Gradi della stagione ----------------
@@ -672,8 +596,13 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-arredi";
+  const VERSIONE = "2026-12-album";
   const NUOVE = [
+    { ico: "📒", titolo: "L'album è nuovo", testo: "Le serie sono divise per argomento, e ognuna ha la sua pagina. In alto cerchi una carta o una serie e vedi solo quelle da finire, da potenziare, olografiche o Ultra. Rifatti anche i trofei e gli scambi." },
+    { ico: "✨", titolo: "Il riepilogo te lo scrive", testo: "Se in una bustina c'è una Ultra o un'olografica lo leggi in grande, con il nome della carta." },
+    { ico: "👤", titolo: "Il profilo è una vetrina", testo: "Mostra tre carte grandi, il titolo e la medaglia del livello. Gli amici vedono la stessa pagina. Nome, avatar e colori si cambiano in Personalizza." },
+    { ico: "🎁", titolo: "Premi in 3D", testo: "Bustine, monete, potenziatori e scrigno del pass sono oggetti veri, e la medaglia del livello cambia metallo mentre sali." },
+    { ico: "🔎", titolo: "Filtri sopra le carte", testo: "In Carte › Mazzi ricerca, costo, rarità, abilità, serie e ordine sono scritti prima della lista." },
     { ico: "🎲", titolo: "Gli stili sono a sorpresa", testo: "Quando fai salire lo stile di una leggendaria non sai cosa esce: finiture, effetti e cornici, anche in colori diversi. Servono sempre i potenziatori." },
     { ico: "✪", titolo: "Potenziatori con le monete", testo: "Nel Negozio, scheda Offerte, compri i potenziatori universali: valgono per qualsiasi carta." },
     { ico: "🏟", titolo: "Tavoli e animazioni di vittoria", testo: "Nel Negozio, scheda Battaglia: scegli i neon della tua metà del campo e lo spettacolo quando vinci. Li vede anche il tuo avversario. I graffiti non ci sono più: chi ne aveva ha riavuto le monete." },
@@ -684,7 +613,7 @@ const Novita = (() => {
     { ico: "🂠", titolo: "Dorsi e icone dei mazzi", testo: "Ogni mazzo ha la sua icona e il suo dorso, quello che si vede quando le carte sono coperte. I dorsi si comprano nel negozio o si sbloccano con i livelli e i traguardi. Mai nelle bustine." },
     { ico: "🖼", titolo: "Le cornici si vedono dappertutto", testo: "Quelle che hai comprato o vinto adesso ci sono anche nei mazzi e in battaglia." },
     { ico: "⚔️", titolo: "Costo e potenza in 3D", testo: "Sulle carte il costo adesso è un portale blu e la potenza uno scudo rosso con le spade. Numero verde: la carta è più forte del normale. Scudo grigio: le hanno tolto potenza." },
-    { ico: "🗂", titolo: "La Collezione è nuova", testo: "In alto i tuoi mazzi, sotto tutte le carte. Tocca un mazzo per aprirlo: ogni carta ha il suo +. La freccia verde vuol dire che puoi potenziarla. Ordine e filtri sono nei due tasti in basso." },
+    { ico: "🗂", titolo: "La Collezione è nuova", testo: "In alto i tuoi mazzi, sotto tutte le carte. Tocca un mazzo per aprirlo: ogni carta ha il suo +. La freccia verde vuol dire che puoi potenziarla." },
     { ico: "✂️", titolo: "Via Forza, Difesa e Velocità", testo: "Non servivano a niente. Le carte e le zone che ne parlavano adesso guardano il costo o l'abilità. Se avevi bustine «per stile», ti sono tornate 150 monete l'una." },
     { ico: "🎬", titolo: "Adesso si capisce chi fa cosa", testo: "Quando le carte si girano, si accende solo quella che sta agendo: sopra vedi il segno della sua abilità, poi il colpo arriva alle carte colpite. Dal profilo scegli il ritmo: calmo, normale o veloce." },
     { ico: "🃏", titolo: "Nuova pagina dei mazzi", testo: "Livello grande sotto ogni carta, e se è verde lo tocchi per potenziarla. Filtri per costo e rarità. Sotto ogni carta leggi livello e rarità; Ultra e Olografica sono scritte ai lati dell'immagine." },

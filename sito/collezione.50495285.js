@@ -99,22 +99,16 @@ const Trofei = (() => {
     if (id && !presi()[id]) return;
     S.titolo = id || ""; salva(); Archivio.pubblicaClassifica(); disegna();
   }
+  // 30 dic 2026: divisi in tre gruppi (da riscuotere, in corso, conquistati), con la coppa in 3D
   function html() {
-    const v = elenco(), fatti = v.filter(t => presi()[t.id]).length;
-    const ordine = t => presi()[t.id] ? 2 : raggiunto(t) ? 0 : 1;
-    return `
-    <div class="titolo-riga"><h2>Trofei</h2><p class="nota">${fatti}/${v.length} conquistati. Ogni trofeo dà monete e un titolo da mostrare in classifica.</p></div>
-    <div class="titolo-scelto">Il tuo titolo: <b>${esc(titoloAttuale() || "nessuno")}</b>${titoloAttuale() ? ` <button class="btn piccolo" data-titolo="">Toglilo</button>` : ""}</div>
-    <div class="trofei">${[...v].sort((a, b) => ordine(a) - ordine(b)).map(t => {
-      const p = Math.min(t.prog(), t.max), preso = presi()[t.id], pronto = raggiunto(t) && !preso, usato = S.titolo === t.id;
-      return `<div class="trofeo ${preso ? "preso" : pronto ? "pronto" : ""}" ${t.colore ? `style="--c:${t.colore}"` : ""}>
-        <div class="trofeo-icona">${preso ? "🏆" : pronto ? "✦" : "🔒"}</div>
-        <div class="trofeo-testo"><b>${esc(t.nome)}</b><small>${esc(t.desc)}</small>
-          <div class="missione-barra"><i style="--p:${Math.round(p / t.max * 100)}%"></i><span>${t.max >= 1000 ? `${p.toLocaleString("it-IT")}/${t.max.toLocaleString("it-IT")}` : `${p}/${t.max}`}</span></div>
-          <small class="trofeo-premio">Titolo «${esc(t.titolo)}» · ${t.premio} monete</small></div>
-        <div class="trofeo-azione">${pronto ? `<button class="btn oro piccolo" data-fx="coriandoli" data-trofeo="${t.id}">Riscuoti</button>`
-          : preso ? (usato ? `<span class="chip sel">In uso</span>` : `<button class="btn piccolo" data-titolo="${t.id}">Usa titolo</button>`) : ""}</div>
-      </div>`; }).join("")}</div>`;
+    const v = elenco(), stato = t => presi()[t.id] ? "preso" : raggiunto(t) ? "pronto" : "corso", num = x => x.toLocaleString("it-IT"), fatti = v.filter(t => stato(t) === "preso").length;
+    const riga = t => { const st = stato(t), p = Math.min(t.prog(), t.max), usato = S.titolo === t.id;
+      return `<li class="tr ${st}"><span class="tr-i">${st === "corso" ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>` : Premi3D.img("coppa-" + (t.premio >= 1000 ? "oro" : t.premio >= 400 ? "argento" : "bronzo"))}</span>
+        <div class="nx-corpo"><b>${esc(t.nome)}</b><small>${esc(t.desc)}</small>${st === "preso" ? "" : `<span class="nx-barra"><i style="--p:${Math.round(p / t.max * 100)}%"></i><em>${num(p)} / ${num(t.max)}</em></span>`}<div class="nx-tgs"><span class="nx-tg">«${esc(t.titolo)}»</span><span class="nx-tg mon">${num(t.premio)} monete</span></div></div>
+        ${st === "pronto" ? `<button class="btn oro" data-fx="coriandoli" data-trofeo="${t.id}">Riscuoti</button>` : st === "preso" ? usato ? `<span class="tr-uso">In uso</span>` : `<button class="btn piccolo" data-titolo="${t.id}">Usa titolo</button>` : ""}</li>`; };
+    const gruppo = (t, k) => { const l = v.filter(x => stato(x) === k); if (k === "corso") l.sort((a, b) => b.prog() / b.max - a.prog() / a.max); return l.length ? `<div class="nx-tit"><h3>${t}</h3><span>${l.length}</span></div><ul class="nx-lista tr-l">${l.map(riga).join("")}</ul>` : ""; };
+    return `<div class="al-eroe tr-eroe">${Premi3D.img("coppa-oro")}<div><h2><b>${fatti}</b>/${v.length} trofei</h2><p>Ogni trofeo dà monete e un titolo da mostrare accanto al nome.</p><p class="tr-tit">Il tuo titolo: <b>${esc(titoloAttuale() || "nessuno")}</b>${titoloAttuale() ? `<button class="btn piccolo" data-titolo="">Toglilo</button>` : ""}</p></div></div>
+      ${gruppo("Da riscuotere", "pronto")}${gruppo("In corso", "corso")}${gruppo("Conquistati", "preso")}`;
   }
   // trofei di cui si occupa qualcun altro (la serie completata si annuncia quando giri la carta, non prima)
   const silenzia = ids => ids.forEach(id => annunciati.add(id));
@@ -249,38 +243,27 @@ const Scambi = (() => {
     carica();
   }
 
+  const cartaS = (id, mia) => `<div class="sc-c"><span class="zc">${mia && S.carte[id] ? Schermate.mia(id) : Zone.htmlCartaZ(id)}</span><b>${esc(PER_ID[id].nome)}</b></div>`;
   function htmlRiga(x) {
     const ricevuta = x.a === Archivio.uid, a = PER_ID[x.offro], b = PER_ID[x.chiedo];
     if (!a || !b) return "";
-    const chi = esc(nome(ricevuta ? x.da : x.a));
-    const stato = { aperto: "In attesa", accettato: "Accettato", rifiutato: "Rifiutato", annullato: "Annullato" }[x.stato];
-    return `<li class="scambio-riga ${x.stato}">
-      <div class="scambio-chi"><b>${chi}</b><small>${ricevuta ? "ti offre ⇄ ti chiede" : "gli offri ⇄ gli chiedi"}</small></div>
-      <div class="scambio-coppia">${htmlCarta(a, { mini: true })}<span>⇄</span>${htmlCarta(b, { mini: true })}</div>
-      <div class="scambio-nomi"><span>${esc(a.nome)}</span><span>${esc(b.nome)}${ricevuta ? ` <small>(costa ${costo(b.id)} pot., ne hai ${potLiberi(b.id)})</small>` : ""}</span></div>
-      <div class="scambio-azioni">${daRitirare(x) ? `<button class="btn primario piccolo" data-fx="stelle" data-scambio-ritira="${x.id}">${S.carte[x.chiedo] ? "Ricevi potenziatori" : "Ricevi carta"}</button>` : x.stato === "aperto" ? (ricevuta
-        ? `<button class="btn primario piccolo" data-fx="onda" data-scambio-accetta="${x.id}">Accetta</button><button class="btn piccolo" data-scambio-rifiuta="${x.id}">Rifiuta</button>`
-        : `<button class="btn piccolo" data-scambio-annulla="${x.id}">Annulla</button>`) : `<span class="scambio-stato">${stato}</span>`}</div>
-    </li>`;
+    const chi = esc(nome(ricevuta ? x.da : x.a)), stato = { aperto: "In attesa", accettato: "Accettato", rifiutato: "Rifiutato", annullato: "Annullato" }[x.stato];
+    return `<li class="sc-r ${x.stato}"><div class="sc-chi"><b>${chi}</b><small>${x.stato === "aperto" ? ricevuta ? "ti propone uno scambio" : "deve ancora rispondere" : stato}</small></div>
+      <div class="sc-due"><div><small>${ricevuta ? "Ricevi" : "Dai"}</small>${cartaS(a.id, !ricevuta)}</div><i aria-hidden="true">⇄</i><div><small>${ricevuta ? "Dai" : "Ricevi"}</small>${cartaS(b.id, ricevuta)}</div></div>
+      ${ricevuta && x.stato === "aperto" ? `<p class="sc-costo">Ti costa ${costo(b.id)} potenziatori di ${esc(b.nome)}, ne hai ${potLiberi(b.id)}.</p>` : ""}
+      <div class="sc-az">${daRitirare(x) ? `<button class="btn primario" data-fx="stelle" data-scambio-ritira="${x.id}">${S.carte[x.chiedo] ? "Ricevi potenziatori" : "Ricevi carta"}</button>` : x.stato === "aperto" ? (ricevuta
+        ? `<button class="btn primario" data-fx="onda" data-scambio-accetta="${x.id}">Accetta</button><button class="btn" data-scambio-rifiuta="${x.id}">Rifiuta</button>`
+        : `<button class="btn" data-scambio-annulla="${x.id}">Annulla</button>`) : ""}</div></li>`;
   }
   function html() {
-    if (!attivo()) return `<div class="titolo-riga"><h2>Scambi</h2></div><p class="nota">Gli scambi funzionano nella versione online del gioco.</p>`;
+    if (!attivo()) return `<div class="nx-vuoto"><b>Scambi</b><p>Gli scambi funzionano nella versione online del gioco.</p></div>`;
     if (!lista && !errore) setTimeout(carica, 0);
     if (!classificaDati) setTimeout(avviaClassifica, 0);   // per i nomi degli amici
-    const ricevute = (lista || []).filter(x => x.a === Archivio.uid && x.stato === "aperto");
-    const mie = (lista || []).filter(x => x.da === Archivio.uid && x.stato === "aperto");
-    const pronte = (lista || []).filter(daRitirare);
-    const vecchie = (lista || []).filter(x => x.stato !== "aperto" && !daRitirare(x)).slice(0, 8);
-    return `
-    <div class="titolo-riga"><h2>Scambi</h2><p class="nota">Scambia con gli amici qualsiasi carta della stessa rarità. Dare una copia costa i potenziatori di un doppione di quella carta (10 comune, 12 rara, 24 epica, 60 leggendaria) e la carta resta nel tuo album. Chi riceve una carta che non ha la trova nell'album; se ce l'ha già riceve quei potenziatori: così vi aiutate a potenziare.</p>
-      <button class="btn primario" data-fx="onda" data-azione="nuovo-scambio" ${S.admin ? "disabled" : ""}>Nuovo scambio</button></div>
-    ${errore ? `<p class="errore">${esc(errore)}</p>` : !lista ? `<p class="nota">Carico gli scambi…</p>` : `
-    ${pronte.length ? `<h3 class="scambi-titolo">Accettati: ritira la carta <span class="badge-in">${pronte.length}</span></h3><ul class="scambi">${pronte.map(htmlRiga).join("")}</ul>` : ""}
-    <h3 class="scambi-titolo">Proposte per te ${ricevute.length ? `<span class="badge-in">${ricevute.length}</span>` : ""}</h3>
-    ${ricevute.length ? `<ul class="scambi">${ricevute.map(htmlRiga).join("")}</ul>` : `<p class="nota">Nessuna proposta in arrivo.</p>`}
-    <h3 class="scambi-titolo">Le tue proposte</h3>
-    ${mie.length ? `<ul class="scambi">${mie.map(htmlRiga).join("")}</ul>` : `<p class="nota">Non hai proposte aperte.</p>`}
-    ${vecchie.length ? `<h3 class="scambi-titolo">Ultimi scambi</h3><ul class="scambi vecchi">${vecchie.map(htmlRiga).join("")}</ul>` : ""}`}`;
+    const ricevute = (lista || []).filter(x => x.a === Archivio.uid && x.stato === "aperto"), mie = (lista || []).filter(x => x.da === Archivio.uid && x.stato === "aperto"), pronte = (lista || []).filter(daRitirare), vecchie = (lista || []).filter(x => x.stato !== "aperto" && !daRitirare(x)).slice(0, 8);
+    const gruppo = (t, l, vuoto, cl = "") => l.length || vuoto ? `<div class="nx-tit"><h3>${t}</h3>${l.length ? `<span>${l.length}</span>` : ""}</div>${l.length ? `<ul class="sc-l ${cl}">${l.map(htmlRiga).join("")}</ul>` : `<p class="nx-nota">${vuoto}</p>`}` : "";
+    return `<div class="al-eroe sc-eroe"><div><h2>Scambi</h2><p>Scambia con gli amici una carta della stessa rarità. La tua resta nell'album: ti costa solo i potenziatori di un doppione.</p></div><button class="btn primario" data-fx="onda" data-azione="nuovo-scambio" ${S.admin ? "disabled" : ""}>Nuovo scambio</button></div>
+      ${errore ? `<p class="errore">${esc(errore)}</p>` : !lista ? `<p class="nx-nota">Carico gli scambi…</p>` : gruppo("Accettati: ritira la carta", pronte) + gruppo("Proposte per te", ricevute, "Nessuna proposta in arrivo.") + gruppo("Le tue proposte", mie, "Non hai proposte aperte: creane una con «Nuovo scambio».") + gruppo("Ultimi scambi", vecchie, "", "vecchi")}
+      <details class="nx-info"><summary>Come funziona</summary><p>Dare una copia costa 10 potenziatori se la carta è comune, 12 rara, 24 epica, 60 leggendaria. Chi riceve una carta che non ha la trova nell'album; se ce l'ha già riceve quei potenziatori: così vi aiutate a potenziare.</p></details>`;
   }
   // ogni minuto ricontrolla gli scambi, così una proposta accettata compare anche senza riaprire il gioco
   setInterval(() => { if (attivo() && !B && document.visibilityState === "visible") carica(); }, 60000);
