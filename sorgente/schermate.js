@@ -4,7 +4,7 @@
 // ============================================================
 // Oggetti in 3D (fatti con Blender: strumenti/premi3d/premi.py) per i premi e per il livello
 const Premi3D = (() => {
-  const img = (n, cl = "") => `<img class="p3${cl ? " " + cl : ""}" src="${Ambienti.url("pr-" + n)}" alt="" draggable="false">`;
+  const img = (n, cl = "") => `<img class="og3${cl ? " " + cl : ""}" src="${Ambienti.url("pr-" + n)}" alt="" draggable="false">`;
   // la medaglia: la cornice è l'immagine, il numero lo scrive il gioco. Il metallo cambia salendo.
   const METALLI = ["argento", "viola", "oro", "rosso", "nero"];
   function medaglia(l, soglie = [50, 100, 200, 400], cl = "") { const k = soglie.filter(x => l >= x).length; return `<span class="md3 m-${METALLI[k]}${cl ? " " + cl : ""} c${String(l).length}" title="Livello ${l}">${img("medaglia-" + METALLI[k])}<b>${l}</b></span>`; }
@@ -144,12 +144,12 @@ const Schermate = (() => {
     const chip = [[l.reduce((t, g) => t + g.n, 0), "carte", ""], [nuove, nuove === 1 ? "nuova" : "nuove", "nu"], [som("pot") && `+${n(som("pot"))}`, "potenziatori", "po"], [som("extra") && `+${n(som("extra"))}`, "monete", "mo"], [som("framm") && `+${n(som("framm"))}`, "frammenti", "fr"], [u.su, "livello del pass", "pa"]].filter((x, i) => !i || x[0]);
     const pill = g => [g.ultra && `<span class="rs-p ul">Ultra</span>`, g.olo && `<span class="rs-p ol">Olografica</span>`, g.nuova && `<span class="rs-p nu">Nuova</span>`, g.pot && `<span class="rs-p po">+${g.pot} ${blocco ? "pot." : g.pot > 1 ? "potenziatori" : "potenziatore"}</span>`, g.extra && `<span class="rs-p mo">+${n(g.extra)} monete</span>`, g.framm && `<span class="rs-p fr">+${g.framm} ◈</span>`, g.pronta && `<span class="rs-p su">Può salire di livello</span>`].filter(Boolean).join("");
     setTimeout(() => mostraAvviso.libera(), 0);
-    apriModale(`<div class="riepilogo-bustina rs${blocco ? " blocco" : ""}${ridotto ? "" : " entra"}" style="--c:${T.colore || "#35d6ff"}">
+    apriModale(`<div class="riepilogo-bustina rs${blocco ? " blocco" : ""}${ridotto || blocco && entrata ? "" : " entra"}" style="--c:${T.colore || "#35d6ff"}">
       <header><small>${blocco ? `${u.blocco} × ` : ""}${esc(T.nome || "Bustina")}</small>${titoloEsiti(l)}<div class="rs-chip">${chip.map(([a, b, k]) => `<span class="${k}"><b>${a}</b> ${b}</span>`).join("")}</div></header>
       <div class="rs-g">${l.map((g, k) => `<button type="button" class="rb-carta rs-c${g.ultra ? " ul" : g.olo ? " ol" : ""} r-${rarCarta(g.id)}" data-rb-carta="${g.i}" style="--k:${Math.min(k, 30)}" aria-label="${esc(PER_ID[g.id].nome)}: apri"><span class="rs-q"><span class="zc">${mia(g.id, { liv: g.liv || livello(g.id), subito: 1 })}</span>${g.n > 1 ? `<i class="rs-n">×${g.n}</i>` : ""}</span><b class="rs-nome">${esc(PER_ID[g.id].nome)}</b><span class="rs-pp">${pill(g)}</span></button>`).join("")}</div>
       <div class="azioni centro">${blocco ? `${resta > 1 ? `<button class="btn primario" data-fx="onda" data-azione="altro-blocco">Apri altre ${quanteInBlocco(u.tipo)} insieme · ne hai ${resta}</button>` : ""}${resta === 1 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri l'ultima</button>` : ""}`
         : resta > 0 ? `<button class="btn primario" data-fx="onda" data-azione="altra-bustina">Apri un'altra · ne hai ${resta}</button>` : ""}<button class="btn ${resta > 0 ? "" : "primario"}" data-azione="chiudi-riepilogo">Chiudi</button></div></div>`, { bloccata: true, tipo: "bustina" });
-    if (blocco) SerieCompleta.svuota();
+    if (blocco && entrata && !ridotto) Blocco.svela($("#modale-corpo .rs"), l.map(g => g.ultra || g.olo || rarCarta(g.id) === "leggendaria")); else if (blocco) SerieCompleta.svuota();
   }
 
   // ============================================================ PROFILO

@@ -1414,37 +1414,8 @@ function usaBlocco(tipo) {
   Archivio.pubblicaClassifica();
   aggiornaTesta();
   ultimaBustina = { esiti, tipo, blocco: n, su };
-  mostraAperturaBlocco();
+  Blocco.mostra();   // l'animazione è in blocco.js
 }
-// L'animazione: la pila di bustine trema e si accende del colore della carta migliore, poi esplode e le carte
-// escono tutte insieme nel riepilogo (dalla più rara).
-function mostraAperturaBlocco() {
-  const u = ultimaBustina, T = TIPI_BUSTINA[u.tipo] || {};
-  const COLORI = { comune: "#9aa3ad", rara: "#4c95ff", epica: "#b866ff", leggendaria: "#f2c14e", ultra: "#ffe9a8", jolly: "#ffffff" };
-  const rar = e => e.ultra ? "ultra" : PER_ID[e.id].rarita, val = r => r === "ultra" ? 5 : rangoRarita(r);
-  const top = u.esiti.map(rar).reduce((m, r) => val(r) > val(m) ? r : m, "comune"), migliore = val(top), col = COLORI[top] || "#ff2e46";
-  apriModale(`<div class="blocco-apertura" style="--c:${col}" data-blocco-tocca>
-    <div class="bl-pila">${[2, 1, 0].map(k => `<div class="bl-strato" style="--k:${k}">${htmlBustina(u.tipo)}</div>`).join("")}<b class="bl-quante">×${u.blocco}</b></div>
-    <h2>${u.blocco} × ${esc(T.nome || "Bustina")}</h2>
-    <p class="nota">${u.esiti.length} carte in un colpo solo · tocca per aprire</p>
-  </div>`, { bloccata: true, tipo: "bustina" });
-  let aperta = false;
-  const apri = () => {
-    if (aperta) return; aperta = true;
-    const box = $("#modale-corpo .blocco-apertura"); if (!box) return;
-    const dur = ridotto ? 0 : 900 + migliore * 260;
-    box.style.setProperty("--dur", `${dur}ms`); box.classList.add("trema");
-    setTimeout(() => {
-      const r = box.querySelector(".bl-pila").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      if (!ridotto) { FX.esplosione(x, y, { n: 60 + migliore * 25, colori: [col, "#ffffff", "#f2c14e"], velocita: 10 }); if (migliore >= 3) setTimeout(() => FX.esplosione(x, y, { n: 60, forma: "stella", colori: [col, "#ffffff"], velocita: 8 }), 220); }
-      mostraRiepilogoBustina(true);
-    }, dur);
-  };
-  const box = $("#modale-corpo .blocco-apertura");
-  if (box) box.addEventListener("click", apri);
-  setTimeout(apri, ridotto ? 0 : 2600);   // se non tocchi, parte da sola
-}
-
 // ---------- Serie completata: annuncio al centro quando giri la carta che la completa ----------
 const SerieCompleta = (() => {
   let attese = {}, coda = [], aperto = false;
@@ -1494,15 +1465,21 @@ const SerieCompleta = (() => {
 })();
 
 // ---------- Apertura bustina (3D, con riserva 2D) ----------
+// la stanza dove si aprono le bustine (una o tante): l'immagine e, sopra, le luci che corrono nel tunnel (sfondi.js)
+const htmlStanza = () => `<div class="ap-sfondo" aria-hidden="true"><img alt="" src="${Ambienti.url(Ambienti.meglio("camera-" + (innerWidth < innerHeight ? "alto" : "largo")))}"></div><div class="ap-tinta" aria-hidden="true"></div>`;
+function avviaStanza(ov) {
+  const box = $(".ap-sfondo", ov), im = box.querySelector("img"), alto = innerWidth < innerHeight, parte = () => { if (!box.isConnected) return; const v = Sfondi.vivo(box, { modo: 2, img: im, q: [0, 0, .5, alto ? .5 : .5], posto: () => { const W = box.clientWidth, H = box.clientHeight, k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; return [(W - w) / 2, (H - h) / 2, w, h]; } }); if (v) { const oss = setInterval(() => { if (!box.isConnected) { clearInterval(oss); v.ferma(); } }, 1000); } };
+  if (im.complete && im.naturalWidth) parte(); else im.onload = parte;
+}
 let apertura = null;
 let ultimaBustina = null;
 function mostraApertura(esiti, tipo, livelloSu) {
   ultimaBustina = { esiti, tipo };
   if (usa3D()) {
-    const ov = $("#apertura"), nomeSf = Ambienti.meglio("camera-" + (innerWidth < innerHeight ? "alto" : "largo"));
+    const ov = $("#apertura");
     ov.hidden = false;
     ov.innerHTML = `
-      <div class="ap-sfondo" aria-hidden="true"><img alt="" src="${Ambienti.url(nomeSf)}"></div><div class="ap-tinta" aria-hidden="true"></div>
+      ${htmlStanza()}
       <div class="apertura-tela" id="tela-bustina"></div>
       <div class="apertura-ui">
         <p class="suggerimento" id="sugg">Tocca la bustina per aprirla</p>
@@ -1511,10 +1488,7 @@ function mostraApertura(esiti, tipo, livelloSu) {
           <button class="btn primario" data-fx="onda" data-azione="riepilogo-bustina" hidden>Skippa</button>
         </div>
       </div>`;
-    { // la stanza viva: le luci corrono nel tunnel (sfondi.js)
-      const box = $(".ap-sfondo"), im = box.querySelector("img"), alto = innerWidth < innerHeight, parte = () => { if (!box.isConnected) return; const v = Sfondi.vivo(box, { modo: 2, img: im, q: [0, 0, .5, alto ? .5 : .5], posto: () => { const W = box.clientWidth, H = box.clientHeight, k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; return [(W - w) / 2, (H - h) / 2, w, h]; } }); if (v) { const oss = setInterval(() => { if (!box.isConnected) { clearInterval(oss); v.ferma(); } }, 1000); } };
-      if (im.complete && im.naturalWidth) parte(); else im.onload = parte;
-    }
+    avviaStanza(ov);
     try {
       // le animazioni possono finire dopo che hai già premuto Skippa (schermata chiusa): ogni scrittura controlla che l'elemento ci sia ancora
       const scriviSugg = t => { const el = $("#sugg"); if (el) el.textContent = t; }, mostraEl = q => { const el = $(q); if (el) el.hidden = false; };

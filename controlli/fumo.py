@@ -59,6 +59,19 @@ async def giro(b, nome, w, h, mobile):
     await pg.wait_for_timeout(1000)
     controlla(f"[{nome}] bustina aperta con riepilogo delle carte", await J("document.querySelectorAll('.riepilogo-bustina .rb-carta').length >= 4"))
     await J("document.querySelector('[data-azione=\"chiudi-riepilogo\"]')?.click()"); await pg.wait_for_timeout(600)
+    # 30 dic 2026: tante bustine insieme, dall'inizio al riepilogo (tocco vero, carte tutte girate)
+    await J("(() => { S.inventario.normale = 3; SerieCompleta.prepara = () => {}; usaBlocco('normale'); })()")
+    for _ in range(60):
+        await pg.wait_for_timeout(300)
+        if await J("!!document.querySelector('.bk')"): await pg.mouse.click(180, 260)
+        if await J("!!document.querySelector('.rs.svelato')"): break
+    controlla(f"[{nome}] tante bustine insieme: le carte si girano tutte", await J("document.querySelector('#apertura').hidden && document.querySelectorAll('.rs-c').length > 3 && !document.querySelector('.rs-c:not(.su)')"))
+    await J("document.querySelector('[data-azione=\"chiudi-riepilogo\"]')?.click()"); await pg.wait_for_timeout(500)
+    await J("S.inventario.normale = 3; salva()")
+    # il podio: foto, nome e grado al centro del loro gradino, anche con nomi lunghi
+    await J("(() => { chiudiModale(); vai('classifica'); const d = document.createElement('div'); d.id = 'prova-podio'; d.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto'; document.body.appendChild(d); d.innerHTML = Pannelli.classifica([['a', 'MassimilianoRossi22', 99], ['b', 'ilgrandelorenzo99999', 40], ['c', 'Simone De Montis Junior', 9]].map(([id, nome, punti]) => ({ id, nome, punti }))); })()"); await pg.wait_for_timeout(500)
+    controlla(f"[{nome}] podio: tutto al centro del gradino", await J("[...document.querySelectorAll('#prova-podio .cl-p')].length === 3 && [...document.querySelectorAll('#prova-podio .cl-p')].every(p => { const q = p.getBoundingClientRect(), m = q.left + q.width / 2; return q.width > 40 && [...p.children].every(x => { const y = x.getBoundingClientRect(); return Math.abs(y.left + y.width / 2 - m) < 2 && y.width <= q.width + 1; }); })"))
+    await J("document.querySelector('#prova-podio')?.remove()")
     # le pagine principali
     for v in ["squadra", "album", "negozio", "sfida", "pass", "storia", "classifica", "strada",
               "modo-storia", "modo-leggenda", "leggenda", "modo-zone", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-vivo", "modo-amici"]:
