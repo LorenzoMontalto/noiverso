@@ -122,6 +122,23 @@ async def giro(b, nome, w, h, mobile):
     except Exception as e: controlla(f"[{nome}] fine partita: i tasti si toccano", False, str(e)[-200:])
     await pg.wait_for_timeout(400)
     controlla(f"[{nome}] battaglia a zone: ci si ritira e si torna alla pagina", await J("!Zone.attiva && !document.querySelector('#zb')"))
+    # 30 dic 2026: la Classificata: cerca l'avversario, si gioca, le corone arrivano in classifica
+    await J("vai('modo-gara')"); await pg.wait_for_timeout(900)
+    try: await pg.click("[data-azione=gara-gioca]", timeout=8000)
+    except Exception as e: controlla(f"[{nome}] classificata: il tasto si tocca", False, str(e)[-200:])
+    for _ in range(60):
+        if await J("Zone.attiva && Zone._p() && Zone._p().fase === 'gioca'"): break
+        await pg.wait_for_timeout(250)
+    controlla(f"[{nome}] classificata: si trova l'avversario e si gioca", await J("Zone.attiva && livelloAttuale && livelloAttuale.id === 'gara' && Zone._p().s.lati[1].mazzo.length + Zone._p().s.lati[1].mano.length === 12"))
+    await J("Zone.finisci(0)")
+    for _ in range(40):
+        await pg.wait_for_timeout(250)
+        if await J("/\\+\\d/.test((document.querySelector('.ga-prese strong') || {}).textContent || '')"): break
+    controlla(f"[{nome}] classificata: la vittoria dà corone e la serie sale", await J("Gara.mia().corone > 0 && Gara.stato.serie === 2"))
+    try: await pg.click("[data-azione=gara-classifica]", timeout=8000)
+    except Exception as e: controlla(f"[{nome}] classificata: il tasto Classifica si tocca", False, str(e)[-200:])
+    await pg.wait_for_timeout(900)
+    controlla(f"[{nome}] classificata: in classifica ci sono le corone", await J("vista === 'classifica' && !Zone.attiva && /corona|corone/.test(document.querySelector('.ga-mio').innerText)"))
     # una tappa della storia giocata fino in fondo, con le mosse scelte dal computer anche per me
     await J("chiudiModale(); avviaStoria(0, 0)")
     for _ in range(600):

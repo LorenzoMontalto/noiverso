@@ -157,7 +157,7 @@ revoke all on public.sfide_amici from anon;
 
 -- ---------------- Sfide dal vivo ----------------
 -- I due telefoni giocano la stessa battaglia e alla fine ognuno dice chi ha vinto.
--- Se dicono la stessa cosa la partita vale +3 al vincitore (chi perde prende 0). È l'unico modo di fare punti in classifica.
+-- Se dicono la stessa cosa la vittoria conta: 10 corone nella classifica della settimana (vedi gara_dai). Chi perde prende 0.
 -- Chi ammette di aver perso conferma subito; chi dice di aver vinto aspetta che l'altro confermi.
 -- Se l'altro è sparito (abbandono) vale +3 anche quella, ma una sola volta al giorno per coppia di amici
 -- (un abbandono non si può verificare, così nessuno si inventa vittorie). Se non sono d'accordo: niente punti.
@@ -231,7 +231,8 @@ begin
   update public.partite_vivo set stato = st, vincitore = case when st in ('ok', 'abbandono') then v end, punti = pt where id = partita;
   -- se i due avevano una partita del torneo da giocare, questa vale per il torneo
   if st in ('ok', 'abbandono') and v is not null then perform public.torneo_esito(p.a, p.b, v); end if;
-  -- la classifica si ricalcola subito per i due giocatori
+  -- 30 dic 2026: una vittoria dal vivo vale 10 corone nella classifica della settimana (le prime 5 del giorno)
+  if pt > 0 and v is not null and (select count(*) from public.partite_vivo where vincitore = v and punti > 0 and creata >= inizio) <= 5 then perform public.gara_dai(v, 10, true); end if;
   update public.classifica set aggiornato = now() where user_id in (p.a, p.b);
   return jsonb_build_object('stato', st, 'punti', pt);
 end $$;
@@ -1364,7 +1365,8 @@ drop trigger if exists controlla_salvataggio on public.salvataggi;
 create trigger controlla_salvataggio before insert or update on public.salvataggi
   for each row execute function public.controlla_salvataggio();
 
--- ---------------- Azzerare la classifica (es. ogni mese) ----------------
+-- ---------------- Classifica: premi e vecchi podi ----------------
+-- (fino al 30 dic 2026 la classifica contava solo le partite dal vivo e la azzerava l'admin ogni mese; i podi di allora restano in config 'classifica')
 -- La classifica conta le partite dal vivo giocate da "dal" in poi (config 'classifica').
 -- Azzerarla vuol dire spostare "dal" ad adesso: le partite restano (servono ai trofei), contano solo da qui in avanti.
 -- Prima di azzerare, il podio finisce nello storico.
@@ -1377,19 +1379,9 @@ language sql immutable as $$
   select 'Classifica di ' || (array['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'])[extract(month from t at time zone 'Europe/Rome')::int]
          || ' ' || extract(year from t at time zone 'Europe/Rome')::int;
 $$;
-create or replace function public.titolo_classifica(titolo text) returns void
-language plpgsql security definer set search_path = public as $$
-begin
-  if not public.sono_admin() then raise exception 'Solo l''admin può cambiare il titolo'; end if;
-  titolo := left(trim(coalesce(titolo, '')), 60);
-  insert into public.config (id, dati) values ('classifica', jsonb_build_object('titolo', titolo))
-    on conflict (id) do update set dati = public.config.dati || jsonb_build_object('titolo', titolo), aggiornato = now();
-end $$;
 -- se la classifica non ha ancora un titolo, prende quello del mese in corso
 insert into public.config (id, dati) values ('classifica', jsonb_build_object('titolo', public.titolo_mese(now())))
   on conflict (id) do update set dati = public.config.dati || jsonb_build_object('titolo', public.titolo_mese(now())) where not (public.config.dati ? 'titolo');
-revoke all on function public.titolo_classifica(text) from public, anon;
-grant execute on function public.titolo_classifica(text) to authenticated;
 -- Premi per i primi 3 quando si azzera la classifica: restano in attesa finché il giocatore non apre il gioco
 create table if not exists public.premi_classifica (
   id        bigint generated always as identity primary key,
@@ -1431,26 +1423,143 @@ grant execute on function public.riscatta_premi_classifica() to authenticated;
 create or replace function public.num_dati(d jsonb, k text) returns integer
 language sql immutable as $$ select case when d->>k ~ '^[0-9]+$' then (d->>k)::int else 0 end $$;
 
-create or replace function public.azzera_classifica() returns jsonb
+-- 30 dic 2026: la classifica non si azzera più a mano (vedi «le corone» qui sotto)
+drop function if exists public.azzera_classifica();
+drop function if exists public.titolo_classifica(text);
+
+-- ---------------- Classifica della settimana: le corone (30 dic 2026) ----------------
+-- Si gioca da soli, quando si vuole: partite «classificate» contro il mazzo vero di un amico (o uno fatto dal gioco), guidato
+-- dal computer. I livelli delle carte non contano. Chi vince prende corone = zone vinte × serie di vittorie (da ×1 a ×5).
+-- Esempio: vinci 2 zone con la serie a ×3 → 6 corone, e la prossima vale ×4. Se perdi prendi 1 corona per ogni zona vinta e la
+-- serie torna a ×1; il pareggio dà 1 corona e non tocca la serie.
+-- Le prime 10 partite del giorno valgono così; dalla undicesima una vittoria vale 1 corona e la serie resta ferma, così
+-- chi ha meno tempo non resta indietro. Una vittoria dal vivo contro un amico vale 10 corone (le prime 5 del giorno).
+-- La classifica riparte da sola ogni lunedì a mezzanotte (ora italiana): ogni settimana ha le sue righe, non c'è niente da azzerare.
+create table if not exists public.gara_giocatori (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  serie   integer not null default 1,
+  ultimo  uuid                                  -- l'ultimo amico incontrato: se si può, il prossimo è un altro
+);
+create table if not exists public.gara_settimane (
+  settimana  date not null,                     -- il lunedì
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  corone     integer not null default 0,
+  vinte      integer not null default 0,
+  giocate    integer not null default 0,
+  aggiornato timestamptz not null default now(),
+  primary key (settimana, user_id)
+);
+create table if not exists public.gara_partite (
+  id      uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  creata  timestamptz not null default now(),
+  piena   boolean not null default true,        -- una delle prime 10 del giorno
+  chiusa  boolean not null default false,
+  corone  integer not null default 0
+);
+create index if not exists gara_partite_utente on public.gara_partite (user_id, creata desc);
+-- le settimane finite a cui sono già stati dati i premi
+create table if not exists public.gara_premiate (settimana date primary key);
+alter table public.gara_giocatori enable row level security;
+alter table public.gara_settimane enable row level security;
+alter table public.gara_partite   enable row level security;
+alter table public.gara_premiate  enable row level security;
+revoke all on public.gara_giocatori, public.gara_settimane, public.gara_partite, public.gara_premiate from anon, authenticated;
+
+create or replace function public.gara_settimana() returns date language sql stable set search_path = public as $$ select date_trunc('week', now() at time zone 'Europe/Rome')::date $$;
+create or replace function public.gara_oggi(u uuid) returns integer language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.gara_partite where user_id = u and chiusa and piena and creata >= date_trunc('day', now() at time zone 'Europe/Rome') at time zone 'Europe/Rome' $$;
+
+create or replace function public.gara_dai(u uuid, n integer, vinta boolean) returns void
+language sql security definer set search_path = public as $$
+  insert into public.gara_settimane as x (settimana, user_id, corone, vinte, giocate) values (public.gara_settimana(), u, n, vinta::int, 1)
+    on conflict (settimana, user_id) do update set corone = x.corone + excluded.corone, vinte = x.vinte + excluded.vinte, giocate = x.giocate + 1, aggiornato = case when excluded.corone > 0 then now() else x.aggiornato end $$;
+
+-- I premi ai primi tre delle settimane finite. Non serve un orologio sul server: li assegna il primo che apre il gioco dopo il lunedì.
+create or replace function public.gara_premia() returns void
 language plpgsql security definer set search_path = public as $$
-declare podio jsonb; vecchio jsonb;
+declare s date;
 begin
-  if not public.sono_admin() then raise exception 'Solo l''admin può azzerare la classifica'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('nome', coalesce(dati->>'nome', 'Giocatore'), 'avatar', dati->>'avatar', 'punti', punti) order by ord), '[]'::jsonb) into podio
-    from (select dati, punti, row_number() over (order by punti desc, public.num_dati(dati, 'livello') desc, public.num_dati(dati, 'pass') desc, public.num_dati(dati, 'carte') desc, public.num_dati(dati, 'giocate_vivo') desc, aggiornato asc) as ord from public.classifica where punti > 0) t where ord <= 3;
-  select dati into vecchio from public.config where id = 'classifica';
-  -- premi ai primi 3 (solo a chi ha fatto almeno un punto)
-  insert into public.premi_classifica (user_id, posizione, titolo, punti, premio)
-    select user_id, pos, coalesce(vecchio->>'titolo', 'Classifica'), punti, public.premio_posizione(pos::int)
-    from (select user_id, punti, row_number() over (order by punti desc, public.num_dati(dati, 'livello') desc, public.num_dati(dati, 'pass') desc, public.num_dati(dati, 'carte') desc, public.num_dati(dati, 'giocate_vivo') desc, aggiornato asc) as pos from public.classifica where punti > 0) t where pos <= 3;
-  insert into public.config (id, dati) values ('classifica', jsonb_build_object('dal', now(), 'titolo', public.titolo_mese(now()),
-      'storico', (jsonb_build_array(jsonb_build_object('dal', vecchio->>'dal', 'al', now(), 'titolo', vecchio->>'titolo', 'podio', podio)) || coalesce(vecchio->'storico', '[]'::jsonb)) - 12))
-    on conflict (id) do update set dati = excluded.dati, aggiornato = now();
-  update public.classifica set aggiornato = now() where user_id is not null;   -- ricalcola i punti di tutti (Supabase vuole sempre un WHERE)
-  return jsonb_build_object('podio', podio);
+  for s in select distinct settimana from public.gara_settimane where settimana < public.gara_settimana() and settimana not in (select settimana from public.gara_premiate) loop
+    insert into public.gara_premiate (settimana) values (s) on conflict do nothing;
+    if found then
+      insert into public.premi_classifica (user_id, posizione, titolo, punti, premio, tipo)
+        select user_id, pos, 'Settimana dal ' || to_char(s, 'DD/MM'), corone, public.premio_posizione(pos::int), 'settimana'
+        from (select user_id, corone, row_number() over (order by corone desc, vinte desc, aggiornato) pos from public.gara_settimane where settimana = s and corone > 0) t where pos <= 3;
+    end if;
+  end loop;
+  delete from public.gara_partite where creata < now() - interval '14 days';
 end $$;
-revoke all on function public.azzera_classifica() from public, anon;
-grant execute on function public.azzera_classifica() to authenticated;
+
+create or replace function public.gara_stato() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); s date := public.gara_settimana();
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  perform public.gara_premia();
+  return jsonb_build_object('settimana', s, 'fine', ((s + 7)::timestamp at time zone 'Europe/Rome'), 'adesso', now(),
+    'serie', coalesce((select serie from public.gara_giocatori where user_id = me), 1), 'oggi', public.gara_oggi(me), 'piene', 10,
+    'righe', coalesce((select jsonb_agg(jsonb_build_object('id', user_id, 'corone', corone, 'vinte', vinte, 'giocate', giocate) order by corone desc, vinte desc, aggiornato) from public.gara_settimane where settimana = s), '[]'::jsonb),
+    -- i podi delle ultime 8 settimane finite
+    'albo', coalesce((select jsonb_agg(jsonb_build_object('settimana', settimana, 'podio', podio) order by settimana desc) from (
+      select settimana, jsonb_agg(jsonb_build_object('id', t.user_id, 'nome', coalesce(c.dati->>'nome', 'Giocatore'), 'corone', corone) order by pos) podio
+      from (select *, row_number() over (partition by settimana order by corone desc, vinte desc, aggiornato) pos from public.gara_settimane where settimana < s and settimana >= s - 56 and corone > 0) t
+        left join public.classifica c on c.user_id = t.user_id where pos <= 3 group by settimana) a), '[]'::jsonb));
+end $$;
+
+-- Inizia una partita: il server la segna e sceglie contro chi si gioca (metà delle volte il mazzo di un amico, se ce n'è uno pronto).
+-- Una partita iniziata e non finita (gioco chiuso a metà) conta come persa: se no basterebbe chiudere per non perdere la serie.
+create or replace function public.gara_inizia() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); g public.gara_giocatori; p record; avv uuid; nuova uuid; n int;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  perform pg_advisory_xact_lock(hashtext('gara:' || me::text));
+  insert into public.gara_giocatori (user_id) values (me) on conflict do nothing;
+  for p in update public.gara_partite set chiusa = true where user_id = me and not chiusa returning piena, creata loop
+    if p.piena then update public.gara_giocatori set serie = 1 where user_id = me; end if;
+    if p.creata >= public.gara_settimana()::timestamp at time zone 'Europe/Rome' then perform public.gara_dai(me, 0, false); end if;
+  end loop;
+  select * into g from public.gara_giocatori where user_id = me;
+  if (select count(*) from public.gara_partite where user_id = me and creata > now() - interval '1 day') >= 150 then raise exception 'Per oggi hai giocato abbastanza: riprova domani'; end if;
+  n := public.gara_oggi(me);
+  if random() < .5 then
+    select user_id into avv from public.salvataggi s where slot = 'partita' and user_id <> me and exists (select 1 from public.classifica c where c.user_id = s.user_id)
+      and jsonb_typeof(dati->'zone'->'m'->(case when dati->'zone'->>'a' in ('0', '1', '2') then (dati->'zone'->>'a')::int else 0 end)) = 'array'
+      and jsonb_array_length(dati->'zone'->'m'->(case when dati->'zone'->>'a' in ('0', '1', '2') then (dati->'zone'->>'a')::int else 0 end)) = 12
+      order by (user_id = g.ultimo) nulls first, random() limit 1;
+  end if;
+  if avv is not null then update public.gara_giocatori set ultimo = avv where user_id = me; end if;
+  insert into public.gara_partite (user_id, piena) values (me, n < 10) returning id into nuova;
+  return jsonb_build_object('id', nuova, 'serie', g.serie, 'piena', n < 10, 'oggi', n, 'chi', avv, 'amico', case when avv is not null then public.squadra_amico(avv) end);
+end $$;
+
+-- Fine partita. Il gioco dice solo com'è andata: le corone le conta il server. Ogni partita si chiude una volta sola.
+create or replace function public.gara_chiudi(partita uuid, esito text, zone integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); p public.gara_partite; g public.gara_giocatori; n int := 0; nuova int;
+begin
+  if me is null then raise exception 'Devi fare l''accesso'; end if;
+  if esito is null or esito not in ('vinta', 'persa', 'pari') or zone is null or zone not between 0 and 3 or (esito = 'persa' and zone > 1) then raise exception 'Risultato non valido'; end if;
+  perform pg_advisory_xact_lock(hashtext('gara:' || me::text));
+  select * into p from public.gara_partite where id = partita and user_id = me for update;
+  if p.id is null then raise exception 'Partita non trovata'; end if;
+  select * into g from public.gara_giocatori where user_id = me;
+  if p.chiusa then return public.gara_stato() || jsonb_build_object('prese', p.corone, 'segnata', false); end if;
+  if p.creata < now() - interval '3 hours' then raise exception 'Partita troppo vecchia'; end if;
+  if esito = 'vinta' and p.creata > now() - interval '20 seconds' then raise exception 'Troppo in fretta'; end if;
+  nuova := g.serie;
+  if p.piena then
+    n := case esito when 'vinta' then greatest(1, zone) * g.serie when 'pari' then 1 else zone end;
+    nuova := case esito when 'vinta' then least(5, g.serie + 1) when 'persa' then 1 else g.serie end;
+  elsif esito = 'vinta' then n := 1; end if;
+  update public.gara_partite set chiusa = true, corone = n where id = partita;
+  update public.gara_giocatori set serie = nuova where user_id = me;
+  perform public.gara_dai(me, n, esito = 'vinta');
+  return public.gara_stato() || jsonb_build_object('prese', n, 'valeva', g.serie, 'piena', p.piena, 'segnata', true);
+end $$;
+revoke all on function public.gara_settimana(), public.gara_oggi(uuid), public.gara_dai(uuid, integer, boolean), public.gara_premia(), public.gara_stato(), public.gara_inizia(), public.gara_chiudi(uuid, text, integer) from public, anon, authenticated;
+grant execute on function public.gara_stato(), public.gara_inizia(), public.gara_chiudi(uuid, text, integer) to authenticated;
 
 -- Livello giocatore (nov 2026) dai punti Fama del salvataggio: per arrivare al livello L servono 90·(L-1) + 5·(L-1)·(L-2) punti.
 -- Con n = L-1: 5n² + 85n ≤ punti  →  n = parte intera di (-85 + √(7225 + 20·punti)) / 10, fino al 100.
@@ -1477,8 +1586,8 @@ declare s jsonb;
 begin
   -- i numeri in classifica arrivano dal salvataggio, non da quello che manda il dispositivo
   select dati into s from public.salvataggi where user_id = new.user_id and slot = 'partita';
-  -- i punti in classifica vengono solo dalle sfide dal vivo: +3 per ogni vittoria, 0 per le sconfitte
-  new.punti := coalesce((select sum(punti) from public.partite_vivo where vincitore = new.user_id and stato in ('ok', 'abbandono') and creata >= public.inizio_classifica()), 0);
+  -- i punti sono le corone di questa settimana (il gioco le legge comunque da gara_stato, sempre aggiornata)
+  new.punti := coalesce((select corone from public.gara_settimane where user_id = new.user_id and settimana = public.gara_settimana()), 0);
   -- il titolo si vede solo se il trofeo risulta davvero conquistato (altrimenti finisce nel registro)
   if new.dati ? 'titolo_id' and coalesce(new.dati->>'titolo_id', '') <> '' and not public.titolo_valido(new.user_id, new.dati->>'titolo_id', s)
      and coalesce((select dati->>'titolo_id' from public.classifica where user_id = new.user_id), '') <> new.dati->>'titolo_id' then
@@ -1645,6 +1754,7 @@ begin
   select array_agg(distinct sfidato) into vittime from public.sfide_amici where sfidante = u and quando > now() - make_interval(days => giorni);
   delete from public.sfide_amici where sfidante = u and quando > now() - make_interval(days => giorni);
   get diagnostics n = row_count;
+  delete from public.gara_settimane where user_id = u and settimana = public.gara_settimana();   -- e le corone di questa settimana
   update public.classifica set aggiornato = now() where user_id = u or user_id = any (coalesce(vittime, '{}'));
   insert into public.registro (user_id, tipo, dettagli) values (u, 'rimedio', jsonb_build_object('cosa', 'sfide annullate', 'quante', n));
   return n;
@@ -2159,6 +2269,6 @@ grant execute on function public.chiave_foto() to authenticated;
 
 -- ---------------- Versione del database ----------------
 -- INIZIO VERSIONE (scritto da costruisci.py: non modificarlo a mano)
-create or replace function public.versione_schema() returns text language sql immutable as $$ select '5dbcf13da2'::text $$;
+create or replace function public.versione_schema() returns text language sql immutable as $$ select 'ff20d06e11'::text $$;
 grant execute on function public.versione_schema() to anon, authenticated;
 -- FINE VERSIONE

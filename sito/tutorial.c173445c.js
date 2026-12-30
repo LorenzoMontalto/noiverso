@@ -24,7 +24,7 @@ const Tutorial = (() => {
       { vista: "strada", bersaglio: ".nav", titolo: "Le sezioni", testo: "Da questa barra ti sposti tra le 5 parti del gioco: <b>Home</b>, <b>Gioca</b> (tutte le modalità), <b>Carte</b> (bustine, album e mazzi), <b>Negozio</b> e <b>Amici</b> (classifica e pass). Il numerino su una sezione vuol dire che lì c'è qualcosa da fare." },
       { vista: "strada", pannello: "missioni", bersaglio: ".nx-giorni", titolo: "Ogni giorno", testo: "Qui trovi il <b>premio di accesso</b> (7 giorni di fila danno premi sempre più grossi), le <b>missioni del giorno</b> e della settimana, le <b>sfide del pass</b> e il <b>boss del gruppo</b> da battere tutti insieme." },
       { vista: "strada", pannello: "eventi", bersaglio: ".nx-evento", titolo: "Serie della settimana", testo: "Ogni settimana una serie è <b>in evidenza</b>: la sua bustina costa meno e nella pagina Sfide trovi <b>3 sfide speciali</b> e 3 missioni su quella serie. Quando c'è un <b>torneo</b> tra amici lo vedi qui sopra: ti iscrivi e le partite si giocano dal vivo." },
-      { vista: "strada", pannello: "amici", bersaglio: ".nx-amici", titolo: "Amici online", testo: "Qui vedi chi è nel gioco adesso. Tocca <b>Sfida</b> per una battaglia <b>dal vivo</b>: giocate nello stesso momento e chi vince prende <b>3 punti</b> in classifica." },
+      { vista: "strada", pannello: "amici", bersaglio: ".nx-amici", titolo: "Amici online", testo: "Qui vedi chi è nel gioco adesso. Tocca <b>Sfida</b> per una battaglia <b>dal vivo</b>: giocate nello stesso momento e chi vince prende <b>10 corone</b> per la classifica." },
       { vista: "bustine", bersaglio: '[data-apri="benvenuto"]', titolo: "Le bustine",
         aspetta: () => !S.inventario.benvenuto && $("#apertura").hidden,
         compito: "Hai una <b>bustina di benvenuto</b>: 5 carte tutte diverse. Tocca <b>Apri</b>!",
@@ -38,7 +38,7 @@ const Tutorial = (() => {
       { vista: "modo-zone", bersaglio: ".livelli .livello", titolo: "La prima battaglia", saltaSe: () => !!B,
         aspetta: () => !!B,
         compito: "Facciamo la tua prima battaglia: tocca <b>Recluta</b>, l'avversario più facile.",
-        testo: "Qui sfidi il computer. Più è difficile l'avversario, più monete e XP del pass vinci. I punti in classifica invece si fanno solo con le sfide dal vivo contro gli amici." },
+        testo: "Qui sfidi il computer. Più è difficile l'avversario, più monete e XP del pass vinci. Per salire in classifica invece c'è la <b>Classificata</b>, in cima a Gioca." },
       // ---- dentro la battaglia ----
       { battaglia: true, bersaglio: ".zb-placca", titolo: "Le tre zone", testo: "Ci sono <b>3 zone</b> e <b>6 turni</b>. Alla fine vince chi ha più potenza in <b>almeno 2 zone</b>. Le zone si aprono una per turno e ognuna ha la sua regola: toccala per leggerla." },
       { battaglia: true, bersaglio: ".zb-giu", bolla: "alto", titolo: "Le carte e l'energia", testo: "Al turno 1 hai 1 energia, al turno 2 ne hai 2, e così via. <b>Trascina</b> una carta in una zona per giocarla, <b>toccala</b> per leggerla in grande. Quando hai finito premi <b>Fine turno</b>." },
@@ -47,7 +47,7 @@ const Tutorial = (() => {
       // ---- il resto ----
       { vista: "sfida", bersaglio: '[data-tessera="storia"]', titolo: "La storia", testo: () => `${STORIA.length} capitoli su mappe da esplorare, dalla città agli Inferi fino a Springfield, con dialoghi, tappe e un boss alla fine di ognuno. Ogni tappa vale fino a 3 stelle: con le stelle apri gli scrigni del capitolo.` },
       { vista: "pass", bersaglio: '.sotto-nav [data-vista="pass"]', titolo: "Il pass", testo: `Ogni battaglia e ogni bustina danno XP. Il pass ha ${PASS.livelli} livelli con un premio ciascuno, e ogni 10 scegli tu tra due premi. Finito il pass continui a trovare scrigni a sorpresa.` },
-      { vista: "classifica", bersaglio: '.sotto-nav [data-vista="classifica"]', titolo: "La classifica", testo: "La classifica del gruppo: ogni vittoria nelle sfide <b>dal vivo</b> vale <b>3 punti</b>, le sconfitte 0. Ogni mese la classifica riparte da zero e i <b>primi 3</b> ricevono dei premi." },
+      { vista: "classifica", bersaglio: '.sotto-nav [data-vista="classifica"]', titolo: "La classifica", testo: "Si sale con le <b>corone</b>: le vinci nella Classificata, contro i mazzi degli amici guidati dal computer. Ogni <b>lunedì a mezzanotte</b> si riparte da zero e i <b>primi 3</b> ricevono dei premi." },
       { vista: "strada", bersaglio: "#profilo-btn", titolo: "Il tuo profilo", testo: "Qui cambi nome e scegli il tuo <b>avatar</b>, che puoi prendere solo tra le carte che hai trovato: più carte trovi, più scelta hai. Qui trovi anche le impostazioni (se il telefono scalda o va a scatti prova la grafica leggera) e puoi <b>rifare questo tutorial</b>." },
       { titolo: "Sei pronto!", fine: true, testo: () => (S.tutorial && S.tutorial.premiato) || S.admin ? "Ora sai tutto. Buon divertimento!" : `Ora sai tutto. Per iniziare ti regalo <b>${PREMIO} monete</b>. Buon divertimento!` },
     ];

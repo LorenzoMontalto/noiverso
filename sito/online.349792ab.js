@@ -374,11 +374,11 @@ const Online = (() => {
   function htmlFine() {
     const e = livelloAttuale.esito || {}, nome = P ? P.avv.nome : livelloAttuale.nome;
     const motivo = P && P.motivo === "abbandono" ? `${esc(nome)} ha abbandonato la partita.` : P && P.motivo === "resa" ? (e.vinto ? `${esc(nome)} si è arreso.` : "Ti sei arreso.") : "";
-    const srv = !P ? "" : P.esitoServer === "ok" ? (e.vinto ? `<span class="punti-amico">+3 punti classifica</span>` : `<span class="nota">Risultato registrato.</span>`)
+    const srv = !P ? "" : P.esitoServer === "ok" ? (e.vinto ? `<span class="punti-amico">+10 corone in classifica (le prime 5 vittorie del giorno)</span>` : `<span class="nota">Risultato registrato.</span>`)
       : P.esitoServer === "attesa" ? `<small class="nota">Aspetto che anche ${esc(nome)} confermi il risultato…</small>`
-      : P.esitoServer === "abbandono" ? (P.puntiServer ? `<span class="punti-amico">+3 punti classifica (vittoria per abbandono)</span>` : `<small class="nota">Vittoria per abbandono: oggi contro ${esc(nome)} l'hai già avuta, questa non dà punti.</small>`)
-      : B.pari ? `<small class="nota">Pareggio: nessun punto.</small>`
-      : P.esitoServer === "contestata" ? `<small class="errore">Risultato contestato: nessun punto.</small>`
+      : P.esitoServer === "abbandono" ? (P.puntiServer ? `<span class="punti-amico">+10 corone in classifica (vittoria per abbandono)</span>` : `<small class="nota">Vittoria per abbandono: oggi contro ${esc(nome)} l'hai già avuta, questa non dà corone.</small>`)
+      : B.pari ? `<small class="nota">Pareggio: nessuna corona.</small>`
+      : P.esitoServer === "contestata" ? `<small class="errore">Risultato contestato: nessuna corona.</small>`
       : P.esitoServer === "errore" ? `<small class="errore">${esc(P.erroreServer || "Non riesco a registrare il risultato.")}</small>` : `<small class="nota">Registro il risultato…</small>`;
     return `<div class="fine ${e.vinto ? "vinto" : "perso"}">
       <b>${titoloFine()}</b>

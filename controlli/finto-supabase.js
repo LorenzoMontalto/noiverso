@@ -112,7 +112,16 @@
             x.stato = args.accetto ? "accettato" : "rifiutato"; scrivi(s); return { data: args.accetto ? { stato: "accettato", dai: x.chiedo, ricevi: x.offro, costo: costo(x.chiedo) } : { stato: "rifiutato" }, error: null }; }
           if (nome === "annulla_scambio") { const x = T.scambi.find(y => y.id === args.scambio && y.da === me && y.stato === "aperto"); if (x) x.stato = "annullato"; scrivi(s); return { data: null, error: null }; }
           if (nome === "ritira_scambi") { const r = T.scambi.filter(y => y.da === me && y.stato === "accettato" && !y.ritirato); r.forEach(y => { y.ritirato = true; }); scrivi(s); return { data: r.map(y => ({ id: y.id, dai: y.offro, ricevi: y.chiedo, costo: costo(y.offro) })), error: null }; }
-          if (nome === "azzera_classifica") { s.configClassifica = { dal: new Date().toISOString(), storico: [] }; scrivi(s); return { data: {}, error: null }; }
+          // la classifica della settimana: le stesse regole di supabase/schema.sql («le corone»), senza limiti di tempo
+          if (nome.startsWith("gara_")) {
+            const G = s.gara = s.gara || { serie: 1, oggi: 0, partite: {}, righe: [{ id: "amico-1", corone: 9, vinte: 3, giocate: 5 }] }, d = new Date(), lun = new Date(d); lun.setHours(0, 0, 0, 0); lun.setDate(lun.getDate() - (lun.getDay() + 6) % 7);
+            const stato = o => ({ settimana: lun.toISOString().slice(0, 10), fine: new Date(+lun + 7 * 864e5).toISOString(), adesso: d.toISOString(), serie: G.serie, oggi: G.oggi, piene: 10, righe: G.righe.slice().sort((a, b) => b.corone - a.corone), albo: [{ settimana: new Date(+lun - 6 * 864e5).toISOString().slice(0, 10), podio: [{ id: "amico-1", nome: "Alice", corone: 41 }] }], ...o });
+            if (nome === "gara_stato") return { data: stato(), error: null };
+            if (nome === "gara_inizia") { const id = "g" + Date.now(), altro = T.salvataggi.find(r => r.user_id !== me && r.slot === "partita" && ((((r.dati || {}).zone || {}).m || [])[0] || []).length === 12); G.partite[id] = { piena: G.oggi < 10 }; scrivi(s);
+              return { data: { id, serie: G.serie, piena: G.oggi < 10, oggi: G.oggi, chi: null, amico: altro ? { nome: altro.dati.profilo.nome, avatar: altro.dati.profilo.avatar, squadra: [], mazzo: altro.dati.zone.m[0].map(id => ({ id, liv: 1 })) } : null }, error: null }; }
+            if (nome === "gara_chiudi") { const p = G.partite[args.partita]; if (!p) return no("Partita non trovata"); if (p.chiusa) return { data: stato({ prese: p.corone, segnata: false }), error: null };
+              const v = args.esito === "vinta", n = p.piena ? v ? Math.max(1, args.zone) * G.serie : args.esito === "pari" ? 1 : args.zone : v ? 1 : 0, io = G.righe.find(r => r.id === me) || G.righe[G.righe.push({ id: me, corone: 0, vinte: 0, giocate: 0 }) - 1];
+              if (p.piena) { G.serie = v ? Math.min(5, G.serie + 1) : args.esito === "persa" ? 1 : G.serie; G.oggi++; } p.chiusa = true; p.corone = n; io.corone += n; io.vinte += v ? 1 : 0; io.giocate++; scrivi(s); return { data: stato({ prese: n, segnata: true }), error: null }; } }
           if (nome === "segnalazioni") return { data: s.segnalazioni || [], error: null };
           if (nome === "annulla_sfide_di") { const n = T.sfide_amici.filter(x => x.sfidante === args.u).length; T.sfide_amici = T.sfide_amici.filter(x => x.sfidante !== args.u); s.segnalazioni = (s.segnalazioni || []).filter(x => x.user_id !== args.u); scrivi(s); return { data: n, error: null }; }
           if (nome === "azzera_boss_di") return { data: null, error: null };

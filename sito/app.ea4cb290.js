@@ -885,7 +885,7 @@ const Riepilogo = {
 // ============================================================
 // nov 2026: il menu ha 5 sezioni (Home, Gioca, Carte, Negozio, Amici). Le pagine restano quelle di prima, ma ognuna sta
 // dentro una sezione: «Gioca» è la griglia delle modalità, e ogni modalità ha la sua pagina (modo-…) con «‹ Tutte le modalità».
-const MODI_PAGINA = ["modo-zone", "modo-storia", "modo-leggenda", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
+const MODI_PAGINA = ["modo-gara", "modo-zone", "modo-storia", "modo-leggenda", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
 const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "minigiochi", ...MODI_PAGINA];
 const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
 const VISTA_NAV = v => Object.keys(GRUPPI).find(g => GRUPPI[g].includes(v)) || v;
@@ -1083,7 +1083,7 @@ function apriComeSiGioca() {
       ["Con gli amici", "Dal vivo sfidi un amico connesso adesso; con «Sfida un amico» combatti contro il suo mazzo anche se non c'è."],
     ])}
     ${gruppo("Progressi e classifica", [
-      ["Classifica", "Si fanno punti solo con le sfide dal vivo: +3 per ogni vittoria, 0 per le sconfitte. I punti del mese danno un grado, da Bronzo a Leggenda: a fine stagione riscuoti il premio del più alto."],
+      ["Classifica", "Si sale con le corone, che vinci nella <b>Classificata</b> (Gioca): zone vinte per la tua serie di vittorie. Le corone danno anche un grado, da Bronzo a Leggenda. Ogni lunedì a mezzanotte si riparte da zero e arrivano i premi."],
       ["Pass", "Le sfide del pass (3 al giorno, 4 alla settimana) danno tanta esperienza; battaglie e bustine ne danno un po'. Ogni livello del pass sblocca un premio."],
       ["Livello giocatore", "Sale con tutto quello che fai e non finisce mai. Ogni livello ha un premio, alcuni anche un titolo o un cosmetico."],
       ["Trofei e titoli", "Nell'Album, scheda Trofei: ognuno dà monete e un titolo da mostrare sotto il tuo nome."],
@@ -1606,7 +1606,7 @@ function morfaFigli(vecchio, nuovo) {
 }
 function disegnaQuieto() {
   const main = $("#vista");
-  if (!main || ultimaVistaDisegnata !== vista || !["squadra", "album", "classifica"].includes(vista) || !main.firstElementChild) return disegna();
+  if (!main || ultimaVistaDisegnata !== vista || !["squadra", "album", "classifica", "modo-gara"].includes(vista) || !main.firstElementChild) return disegna();
   aggiornaTesta();
   if (B) return;
   const t = document.createElement("div");
@@ -1654,6 +1654,7 @@ function vuoto(testo, bottone, azione) {
 
 function tessereGioca() {
   const t = [], soc = socialeAttivo(), ingr = n => `Ingresso ${n} monete`;
+  { const g = Gara.stato, p = Gara.posto(); t.push({ g: "gara", id: "gara", ico: "👑", nome: "Classificata", desc: "Batti i mazzi dei tuoi amici, guidati dal computer, e scala la classifica della settimana", stato: !g ? "Riparte ogni lunedì" : p ? `${p}° posto · ${Gara.corone(Gara.mia().corone)}` : "Vinci la prima corona", vista: "modo-gara" }); }
   // per iniziare
   const p = prossimaTappa(), sc = scrigniPronti();
   t.push({ g: "inizia", id: "storia", ico: "📖", nome: "Storia", desc: "Il racconto a capitoli: batti i nemici tappa dopo tappa", stato: p ? `Capitolo ${p.k + 1} di ${STORIA.length}` : "Completata!", n: sc, vista: "modo-storia" });
@@ -1675,14 +1676,14 @@ function tessereGioca() {
   // con gli amici
   if (soc) {
     const on = Online.quantiOnline();
-    t.push({ g: "amici", id: "vivo", ico: "🟢", nome: "Dal vivo", desc: "Sfida un amico connesso adesso: si gioca nello stesso momento. Dà punti in classifica", stato: on ? `${on} ${on === 1 ? "amico online" : "amici online"}` : "Nessuno online adesso", vista: "modo-vivo" });
+    t.push({ g: "amici", id: "vivo", ico: "🟢", nome: "Dal vivo", desc: "Sfida un amico connesso adesso: si gioca nello stesso momento. Una vittoria vale 10 corone", stato: on ? `${on} ${on === 1 ? "amico online" : "amici online"}` : "Nessuno online adesso", vista: "modo-vivo" });
     t.push({ g: "amici", id: "amici", ico: "👥", nome: "Sfida un amico", desc: "Combatti contro il mazzo di un amico, guidato dal computer", stato: "Anche se non è online", vista: "modo-amici" });
   }
   return t;
 }
 function vistaSfida() {
   const t = tessereGioca();
-  const GR = [["inizia", "Storia e allenamento"], ["corse", "Torneo a scelta", "Si paga l'ingresso e il premio dipende da quante partite vinci. Le tue carte qui non contano."], ["eventi", "Eventi"], ["amici", "Con gli amici"]];
+  const GR = [["gara", "Classifica della settimana"], ["inizia", "Storia e allenamento"], ["corse", "Torneo a scelta", "Si paga l'ingresso e il premio dipende da quante partite vinci. Le tue carte qui non contano."], ["eventi", "Eventi"], ["amici", "Con gli amici"]];
   // nov 2026: ogni tessera ha lo sfondo della copertina della sua modalità
   const colSett = (SERIE[Settimana.serie()] || {}).colore;
   const tessera = x => `<button class="tessera tema-${x.id}${x.chiusa ? " chiusa" : ""}" data-fx="spinta" ${x.azione ? `data-azione="${x.azione}"` : `data-vista="${x.vista}"`} data-tessera="${x.id}"${x.id === "settimana" && colSett ? ` style="--c:${colSett}"` : ""}>
@@ -1700,7 +1701,7 @@ function vistaSfida() {
 const modoDentro = {};
 // 28 dic 2026: dietro a ogni modalità c'è uno dei posti veri del gioco (le stesse immagini dei campi), con il suo colore.
 // valori: immagine, punto da inquadrare, giro della tinta in gradi
-const LUOGO_MODO = { storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0],
+const LUOGO_MODO = { gara: ["stadio", "50% 30%", 0], storia: ["pioggia", "50% 12%", 0], leggenda: ["lava", "50% 0", -18], computer: ["camera", "50% 50%", 0], arena: ["stadio", "50% 0", 0],
   settimana: ["tempio", "50% 0", 0], boss: ["lava", "50% 20%", 0], bossgiorno: ["notte", "20% 10%", 85], enigma: ["camera", "50% 60%", 70], vivo: ["stadio", "50% 20%", 95], amici: ["lobby", "50% 45%", 0] };
 function decoroModo(id) {
   const [img, dove, giro] = LUOGO_MODO[id] || LUOGO_MODO.storia; let boss = "";
@@ -1741,7 +1742,7 @@ function apriRegoleModo(id) {
       `Se a fine settimana l'ultimo boss è ancora in piedi, chi l'ha colpito riceve lunedì un <b>premio di consolazione</b>: più l'avete distrutto, più è ricco (per esempio, 1° boss distrutto al 60%: ${testoPremio(Boss.premioConsolazione(1, .6))}).`,
       `<b>Record del gruppo</b>: il massimo di boss abbattuti in una settimana. Ogni boss che batte il record dà in più ${testoPremio(Boss.PREMIO_RECORD)} a tutti quelli che l'hanno colpito.`],
     bossgiorno: ["Si sblocca <b>finendo la storia</b> (battendo il boss dell'ultimo capitolo).", "Ogni giorno un boss diverso con un mazzo della sua serie, tutto al livello 30. Ha una <b>corazza</b> e un <b>punto debole</b> che cambiano ogni giorno: leggili prima di scegliere il mazzo.", `La prima vittoria del giorno dà ${piuMonete(600)} monete, una Bustina Leggendaria e più potenziatori alle carte che giochi.`],
-    vivo: ["Sfidi un amico <b>connesso adesso</b>: giocate insieme e di nascosto, poi si girano le carte di tutti e due.", "Il <b>livello delle carte non conta</b>: si parte tutti uguali, vince chi gioca meglio.", "Per ogni turno hai <b>60 secondi</b>. Se il tempo finisce parte quello che hai messo in campo fino a lì.", "È l'unica modalità che dà punti in classifica: <b>+3</b> per ogni vittoria, 0 per le sconfitte. I punti del mese danno il grado, da Bronzo a Leggenda.", "Durante la partita puoi mandare reazioni."],
+    vivo: ["Sfidi un amico <b>connesso adesso</b>: giocate insieme e di nascosto, poi si girano le carte di tutti e due.", "Il <b>livello delle carte non conta</b>: si parte tutti uguali, vince chi gioca meglio.", "Per ogni turno hai <b>60 secondi</b>. Se il tempo finisce parte quello che hai messo in campo fino a lì.", "Ogni vittoria vale <b>10 corone</b> nella classifica della settimana, fino a 5 vittorie al giorno.", "Durante la partita puoi mandare reazioni."],
     enigma: ["Ogni giorno una battaglia <b>uguale per tutti</b>: stesso mazzo, stesso avversario, stesse zone e stesse carte pescate. La tua collezione qui non conta.",
       "Vinci con <b>più vantaggio</b> che puoi: è la differenza tra la tua potenza totale e la sua. Esempio: 48 a 35 = <b>+13</b>. Puoi riprovare quante volte vuoi, conta il migliore del giorno.",
       `La <b>prima vittoria</b> del giorno dà ${piuMonete(150)} monete. Giocando online entri nella classifica di oggi con gli amici.`,
@@ -1776,6 +1777,7 @@ function copertinaPer(id) {
 // la pagina di una modalità: titolo, cosa si fa, e il pannello di sempre (con regole, premi e tasto per giocare)
 function vistaModo(id) {
   if (id === "zone") return Zone.html();
+  if (id === "gara") return Gara.html();
   const cop = copertinaPer(id);
   if (cop) return htmlCopertinaModo(id, cop);
   const x = tessereGioca().find(t => t.id === id) || { ico: "", nome: "" };
@@ -1786,7 +1788,7 @@ function vistaModo(id) {
   else if (id === "boss") corpo = Zone.htmlScelta() + Boss.htmlGrande();
   else if (id === "bossgiorno") corpo = (BossGiorno.sbloccato() ? Zone.htmlScelta() : "") + BossGiorno.htmlSfida();
   else if (id === "enigma") corpo = Enigma.htmlPagina();
-  else if (id === "vivo") corpo = Zone.htmlScelta() + Online.htmlAmici() + `<p class="nota">Le sfide dal vivo sono le uniche che danno punti in classifica: +3 per ogni vittoria.</p>`;
+  else if (id === "vivo") corpo = Zone.htmlScelta() + Online.htmlAmici() + `<p class="nota">Ogni vittoria dal vivo vale 10 corone nella classifica della settimana, fino a 5 al giorno.</p>`;
   return `<section class="modo-pagina modo-${id}">${testa}${corpo}</section>`;
 }
 
@@ -1988,11 +1990,11 @@ async function apriScrignoBonus(origine) {
 
 // ---------- CLASSIFICA ----------
 let classificaDati = null, classificaErrore = false, nomiCache = {};
-// Ordine della classifica (nov 2026): punti; a pari punti il livello giocatore, poi il livello del pass,
+// Ordine della classifica: corone della settimana; a pari corone le partite vinte, poi il livello giocatore, poi il livello del pass,
 // poi le carte in collezione, infine le partite dal vivo giocate (chi ne ha giocate di più sta sopra).
 const _n = x => Number(x) || 0;
-const ordinaClassifica = righe => righe.slice().sort((a, b) => _n(b.punti) - _n(a.punti) || _n(b.livello) - _n(a.livello) || _n(b.pass) - _n(a.pass) || _n(b.carte) - _n(a.carte) || _n(b.giocate_vivo) - _n(a.giocate_vivo));
-// Premi di fine mese per i primi 3 (li assegna il server quando l'admin azzera la classifica)
+const ordinaClassifica = righe => righe.slice().sort((a, b) => _n(b.punti) - _n(a.punti) || _n(b.vinte_gara) - _n(a.vinte_gara) || _n(b.livello) - _n(a.livello) || _n(b.pass) - _n(a.pass) || _n(b.carte) - _n(a.carte) || _n(b.giocate_vivo) - _n(a.giocate_vivo));
+// Premi della settimana per i primi 3 (li assegna il server da solo, dopo il lunedì)
 const PREMI_CLASSIFICA = ["1500 monete + Bustina Leggendaria", "900 monete + Bustina Epica", "450 monete + 2 Bustine"];
 async function ritiraPremiClassifica() {
   if (!socialeAttivo() || S.admin) return;
@@ -2010,9 +2012,9 @@ async function ritiraPremiClassifica() {
   const medaglie = ["🥇", "🥈", "🥉"];
   const mostra = () => {
     if (B || Tutorial.attivo || !$("#accesso").hidden || !$("#modale").hidden || !$("#apertura").hidden) { setTimeout(mostra, 2000); return; }
-    apriModale(`<div class="codice-modale premio-classifica"><span class="codice-tag">${righe.some(x => x.tipo === "torneo") ? "Premi" : "Classifica del mese"}</span>
+    apriModale(`<div class="codice-modale premio-classifica"><span class="codice-tag">${righe.some(x => x.tipo === "torneo") ? "Premi" : "Classifica della settimana"}</span>
       ${righe.map(x => `<div class="premio-podio"><span class="medaglia">${medaglie[x.posizione - 1] || "🏅"}</span>
-        <h2>${x.posizione}° posto!</h2><p>${x.tipo === "torneo" ? `🏆 ${esc(String(x.titolo || "Torneo"))}` : `${esc(String(x.titolo || "Classifica"))} · ${Number(x.punti) || 0} punti`}</p>
+        <h2>${x.posizione}° posto!</h2><p>${x.tipo === "torneo" ? `🏆 ${esc(String(x.titolo || "Torneo"))}` : `${esc(String(x.titolo || "Classifica"))} · ${Gara.corone(x.punti)}`}</p>
         <p class="codice-premio">Hai ricevuto: <b>${esc(x.tipo === "torneo" ? testoPremio(x.premio || {}) : PREMI_CLASSIFICA[x.posizione - 1] || "")}</b></p></div>`).join("")}
       <div class="azioni centro"><button class="btn oro" data-azione="chiudi">Grande!</button></div></div>`);
     FX.esplosione(innerWidth / 2, innerHeight / 3, { n: 110, forma: "coriandolo", colori: ["#f2c14e", "#fff3c4", "#ff2e46", "#3fd8ff"], velocita: 9, dimensione: 6 });
@@ -2033,14 +2035,12 @@ async function caricaAlbo() {
   finally { caricaAlbo.inCorso = false; }
   if ((vista === "classifica" || vista === "admin") && !B) disegna();
 }
-const titoloClassifica = () => (albo && albo.titolo) || "Classifica del gruppo";
 function htmlAlbo() {
   if (!albo) { setTimeout(caricaAlbo, 0); return ""; }
   const data = x => new Date(x).toLocaleDateString("it-IT", { day: "numeric", month: "long" });
   const medaglie = ["🥇", "🥈", "🥉"];
   const passate = albo.storico.filter(x => x && Array.isArray(x.podio) && x.podio.length).slice(0, 6);
-  return `${albo.dal ? `<p class="nota">Punti contati dal ${esc(data(albo.dal))}.</p>` : ""}
-    ${passate.length ? `<details class="albo"><summary>Albo d'oro (${passate.length})</summary><ul>${passate.map(x => `<li><small>${x.titolo ? `<b>${esc(String(x.titolo))}</b> · ` : ""}${x.dal ? `${esc(data(x.dal))} – ` : "fino al "}${esc(data(x.al))}</small>
+  return `${passate.length ? `<details class="albo"><summary>I vecchi podi del mese (${passate.length})</summary><ul>${passate.map(x => `<li><small>${x.titolo ? `<b>${esc(String(x.titolo))}</b> · ` : ""}${x.dal ? `${esc(data(x.dal))} – ` : "fino al "}${esc(data(x.al))}</small>
       <span>${x.podio.map((p, i) => `${medaglie[i] || ""} <b>${esc(String(p.nome || "Giocatore"))}</b> ${Number(p.punti) || 0}`).join(" · ")}</span></li>`).join("")}</ul></details>` : ""}`;
 }
 function vistaClassifica() {
@@ -2050,8 +2050,8 @@ function vistaClassifica() {
     <p class="nota">I tuoi numeri: ${S.stats.vinteVivo || 0} vittorie dal vivo, ${possedute().length} carte, pass livello ${livelloPass()}.</p></section>`;
   if (classificaErrore) return `<section class="vuoto"><h2>Classifica del gruppo</h2><p>Non riesco a leggere la classifica in questo momento. Riprova più tardi.</p></section>`;
   if (!classificaDati) return `<section class="vuoto"><h2>Classifica del gruppo</h2><p>Carico la classifica…</p></section>`;
-  if (!classificaDati.length) return `<section class="vuoto"><h2>Classifica del gruppo</h2><p>Nessuno in classifica per ora. Vinci una sfida dal vivo contro un amico per entrare per primo.</p></section>`;
-  return `<div class="titolo-riga cl-testa"><h2>${esc(titoloClassifica())}</h2></div>${Pannelli.classifica(classificaDati)}${htmlAlbo()}${Torneo.htmlTabellone()}`;
+  if (!classificaDati.length) return `<section class="vuoto"><h2>Classifica del gruppo</h2><p>Nessuno in classifica per ora. Vinci una Classificata per entrare per primo.</p></section>`;
+  return `<div class="titolo-riga cl-testa"><h2>Classifica della settimana</h2></div>${Gara.riquadro()}${Pannelli.classifica(classificaDati)}${Gara.albo()}${htmlAlbo()}${Torneo.htmlTabellone()}`;
 }
 
 let classificaTimer = null;
@@ -2062,10 +2062,10 @@ function avviaClassifica() {
   Archivio.ascoltaClassifica(async righe => {
     clearTimeout(classificaTimer); classificaErrore = false;
     // ogni salvataggio di un amico tocca la sua riga (anche solo l'ora): ridisegno solo se cambia qualcosa che si vede
-    const firma = JSON.stringify(righe.map(r => [r.id, r.punti, r.vinte_vivo, r.giocate_vivo, r.carte, r.pass, r.livello, r.nome, r.avatar, r.titolo_id, r.cornice, r.stileNome, r.sfondo, String(r.vetrina || ""), r.arenaMax]));
+    const firma = JSON.stringify(righe.map(r => [r.id, r.vinteVivo, r.vinte_vivo, r.giocate_vivo, r.carte, r.pass, r.livello, r.nome, r.avatar, r.titolo_id, r.cornice, r.stileNome, r.sfondo, String(r.vetrina || ""), r.arenaMax]));
     const uguale = classificaDati && firma === avviaClassifica._firma;
     avviaClassifica._firma = firma;
-    classificaDati = ordinaClassifica(righe);
+    classificaDati = ordinaClassifica(Gara.unisci(righe));
     if (uguale) { Amici.aggiornaElenco(); return; }
     try {
       const ids = righe.map(r => r.id).filter(id => !(id in nomiCache));
@@ -2174,7 +2174,7 @@ async function entra(slot, profiloLocale, daRicarica) {
   Tutorial.allIngresso();
   if (slot !== "admin") Missioni.finestraAccesso();
   Reazioni.carica(); Settimana.carica(); Stagioni.carica(); Torneo.carica(true);
-  if (slot !== "admin") { Amici.controllaRicevute(); Scambi.ritira(); Scambi.carica(); Online.avvia(); ritiraPremiClassifica(); Regali.carica(); Enigma.invia(); }
+  if (slot !== "admin") { Amici.controllaRicevute(); Scambi.ritira(); Scambi.carica(); Online.avvia(); ritiraPremiClassifica(); Regali.carica(); Enigma.invia(); Gara.carica(true); }
   Boss.carica();
 }
 
@@ -2229,7 +2229,7 @@ async function vaiAccesso() {
 // ---------- Da sistemare (solo admin): database da aggiornare e carte senza immagine ----------
 // La versione del database è un'impronta di supabase/schema.sql scritta da costruisci.py sia qui sia nel server:
 // se il server ne restituisce un'altra (o non ha ancora la funzione), schema.sql va eseguito di nuovo.
-const VERSIONE_SCHEMA = "5dbcf13da2";
+const VERSIONE_SCHEMA = "ff20d06e11";
 const StatoServer = (() => {
   let schema = null, mancano = null, quando = 0, inCorso = false;
   async function controlla(forza) {
@@ -2293,12 +2293,7 @@ function vistaAdmin() {
       <div class="admin-box largo" id="admin-codici">${htmlAdminCodici()}</div>
       <div class="admin-box largo" id="admin-controlli">${htmlAdminControlli()}</div>
       <div class="admin-box"><h3>Classifica</h3>
-        <form id="form-titolo-classifica" class="form-codice" autocomplete="off">
-          <label>Titolo della classifica <input name="titolo" maxlength="60" value="${esc(albo ? titoloClassifica() : "")}" placeholder="${albo ? "" : "Carico…"}"></label>
-          <div class="azioni"><button class="btn primario" type="submit">Salva il titolo</button></div>
-        </form>${albo ? "" : (setTimeout(caricaAlbo, 0), "")}
-        <p class="nota">Azzera punti e partite giocate di tutti, per esempio all'inizio di ogni mese. Il podio di adesso finisce nell'albo d'oro, visibile in classifica, i primi tre ricevono i premi (🥇 ${PREMI_CLASSIFICA[0]}, 🥈 ${PREMI_CLASSIFICA[1]}, 🥉 ${PREMI_CLASSIFICA[2]}) la prossima volta che aprono il gioco, e il titolo diventa quello del mese nuovo (poi puoi cambiarlo). Le vittorie restano valide per i trofei.</p>
-        <div class="azioni"><button class="btn" data-admin="azzera-classifica">Azzera la classifica</button></div></div>
+        <p class="nota">Si azzera da sola ogni lunedì a mezzanotte: il podio resta tra le settimane passate e i primi tre ricevono i premi (1° ${PREMI_CLASSIFICA[0]}, 2° ${PREMI_CLASSIFICA[1]}, 3° ${PREMI_CLASSIFICA[2]}) la prossima volta che aprono il gioco. Se qualcuno bara, «annulla le sue sfide» nei controlli gli toglie anche le corone di questa settimana.</p></div>
       <div class="admin-box"><h3>Il tuo profilo normale</h3>
         <p class="nota">Riparte da zero il tuo profilo da giocatore (non quello admin).</p>
         <button class="btn" data-fx="scuoti" data-admin="reset-normale">Azzera profilo normale</button></div>
@@ -2516,11 +2511,6 @@ async function azioneCodici(cosa, el) {
     caricaCodiciAdmin();
   }
 }
-async function salvaTitoloClassifica(form) {
-  const t = String(new FormData(form).get("titolo") || "").trim().slice(0, 60);
-  try { await rpcSociale("titolo_classifica", { titolo: t }); if (albo) albo.titolo = t; mostraAvviso(t ? `Titolo salvato: «${t}».` : "Titolo tolto: si vede «Classifica del gruppo»."); }
-  catch (e) { mostraAvviso(e.message); }
-}
 async function salvaCodiceAdmin(form) {
   const f = new FormData(form), esito = $("#codice-admin-esito");
   const codice = String(f.get("codice") || "").toUpperCase().replace(/\s+/g, "");
@@ -2694,17 +2684,6 @@ async function azioneAdmin(cosa, el) {
   if (cosa.startsWith("ctl-")) { azioneControlli(cosa, el); return; }
   if (cosa.startsWith("reaz-")) { Reazioni.azioneAdmin(cosa, el); return; }
   if (cosa.startsWith("torneo-")) { Torneo.admin(cosa, el); return; }
-  if (cosa === "azzera-classifica") {
-    apriModale(`<div class="conferma"><h2>Azzerare la classifica?</h2><p>Tutti ripartono da 0 punti e 0 partite giocate. Il podio di adesso viene salvato nell'albo d'oro. Non si può tornare indietro.</p>
-      <div class="azioni centro"><button class="btn" data-azione="chiudi">No</button><button class="btn primario" data-admin="azzera-classifica-si">Sì, azzera</button></div></div>`);
-    return;
-  }
-  if (cosa === "azzera-classifica-si") {
-    el.disabled = true;
-    try { await rpcSociale("azzera_classifica"); chiudiModale(); albo = null; caricaAlbo(); mostraAvviso("Classifica azzerata: si riparte da 0."); }
-    catch (e) { mostraAvviso(e.message); el.disabled = false; }
-    return;
-  }
   if (cosa === "ed-annulla") { bozza = nuovaBozza(); aggiornaEditor(true); return; }
   if (cosa === "ed-originali") { bozza = Object.fromEntries(CARTE.map(c => { const o = CARTE_ORIGINALI[c.id]; return [c.id, { serie: o.serie, rarita: o.rarita, stile: o.stile, persona: o.persona, ultra: o.ultra }]; })); aggiornaEditor(true); mostraAvviso("Valori di partenza caricati: premi Salva per applicarli a tutti."); return; }
   const metti = (L, lx = 0) => CARTE.forEach(c => { S.carte[c.id] = Math.max(1, S.carte[c.id] || 0); S.liv[c.id] = L; S.lodeXp[c.id] = lx; });
@@ -3309,6 +3288,8 @@ document.addEventListener("click", e => {
     case "framm-info": Frammenti.apriInfo(); break;
     case "vai-trofei": chiudiModale(); albumScheda = "trofei"; vai("album"); break;
     case "vai-missioni": Lobby.apri("missioni"); break;
+    case "gara-gioca": Gara.gioca(); break;
+    case "gara-classifica": chiudiModale(); if (B) esciBattaglia(); vai("classifica"); break;
     case "enigma-gioca": { const era = !!B; if (era) esciBattaglia(); setTimeout(() => Enigma.gioca(), era ? 150 : 0); break; }
     case "framm-cambia": Frammenti.cambia(t.dataset.n, t); break;
     case "regali-riscuoti": Regali.riscuoti(); break;
@@ -3389,7 +3370,6 @@ document.addEventListener("submit", e => {
   if (e.target.id === "form-profilo") inviaProfilo(e.target);
   if (e.target.id === "form-codice-promo") usaCodice();
   if (e.target.id === "form-codice") salvaCodiceAdmin(e.target);
-  if (e.target.id === "form-titolo-classifica") salvaTitoloClassifica(e.target);
   if (e.target.id === "form-torneo") Torneo.crea(e.target);
   if (e.target.id === "form-modifica") {
     const nome = $("#nome-modifica").value.trim().slice(0, 20);

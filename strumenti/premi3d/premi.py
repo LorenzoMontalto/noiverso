@@ -109,7 +109,21 @@ def coppa(nome, c1, c2):
     for s in (-1, 1):
         q = [(s * (.84 + .42 * math.sin(math.pi * i / 16)), .74 - .72 * i / 16) for i in range(17)]; c = bpy.data.curves.new('m', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = .075; c.bevel_resolution = 5; sp = c.splines.new('POLY'); sp.points.add(16); [setattr(sp.points[i], 'co', (q[i][0] - s * .12 * (i / 16), 0, q[i][1], 1)) for i in range(17)]; c.materials.append(m); o = bpy.data.objects.new('m', c); bpy.context.scene.collection.objects.link(o); l.append(o)
     st = lastra([((.34 if i % 2 == 0 else .15) * math.sin(i * math.pi / 5), (.34 if i % 2 == 0 else .15) * math.cos(i * math.pi / 5)) for i in range(10)], .12, mat(c2, .2, .2, c2, .4, 1)); st.location = (0, -.82, .42); st.rotation_euler = (-.2, 0, 0); l.append(smussa(st, .02)); b = mat('#1a1c3a', .4, .3, coat=1); l.append(smussa(ogg('b', [(i * .72, j * .72, k) for i in (-1, 1) for j in (-1, 1) for k in (-1.55, -1.27)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], b), .05)); gruppo(l, (6, 0, 14), (0, 0, .24), .92); scatta('coppa-' + nome)
+# ---------- corona della classifica ----------
+def corona():
+    pulito(); m = mat('#ffc23a', 1, .16); g1 = mat('#ff2e6a', .1, .08, '#ff2e6a', .7, 1); g2 = mat('#35d6ff', .1, .08, '#35d6ff', .7, 1); n = 120; punte = 6; v = []; l = []
+    for R, base in ((1.12, -.62), (1.0, -.62)):
+        for i in range(n): a = i / n * 2 * math.pi; q = (i / n * punte) % 1; h = .28 + .95 * max(0, 1 - abs(q - .5) * 2.35) ** 1.15; sv = 1 + .16 * max(0, h) ; v += [(R * math.sin(a), -R * math.cos(a), base), (R * sv * math.sin(a), -R * sv * math.cos(a), h)]
+    f = []; K = 2 * n
+    for i in range(n): j = (i + 1) % n; f += [(2 * i, 2 * j, 2 * j + 1, 2 * i + 1), (K + 2 * j, K + 2 * i, K + 2 * i + 1, K + 2 * j + 1), (2 * i + 1, 2 * j + 1, K + 2 * j + 1, K + 2 * i + 1), (2 * j, 2 * i, K + 2 * i, K + 2 * j)]
+    l.append(smussa(ogg('c', v, f, m), .02))
+    for z, r in ((-.6, .1), (-.14, .06)): bpy.ops.mesh.primitive_torus_add(major_radius=1.13, minor_radius=r, major_segments=90, minor_segments=16, location=(0, 0, z)); t = bpy.context.object; t.data.materials.append(m); [setattr(p, 'use_smooth', True) for p in t.data.polygons]; l.append(t)
+    for i in range(punte):
+        a = (i + .5) / punte * 2 * math.pi; bpy.ops.mesh.primitive_uv_sphere_add(radius=.14, location=(1.36 * math.sin(a), -1.36 * math.cos(a), 1.3)); t = bpy.context.object; t.data.materials.append(m); [setattr(p, 'use_smooth', True) for p in t.data.polygons]; l.append(t)
+        c = lastra([(0, .2), (.15, 0), (0, -.2), (-.15, 0)], .16, g1 if i % 2 else g2); c.location = (1.13 * math.sin(a), -1.13 * math.cos(a), -.37); c.rotation_euler = (0, 0, a); l.append(smussa(c, .04))
+    gruppo(l, (17, 0, 8), (0, 0, -.28), .93); scatta('corona')
 TUTTI = {
+    'corona': corona,
     'bustina-normale': lambda: bustina('normale', '#ff3a5a', '#5a0a24', '#ff5a78'), 'bustina-epica': lambda: bustina('epica', '#a84aff', '#2a0a6a', '#d79aff'), 'bustina-leggendaria': lambda: bustina('leggendaria', '#ffc83a', '#a84a04', '#fff0b0', .6), 'bustina-ultra': lambda: bustina('ultra', '#2a2438', '#0a080e', '#ffd76a', .7), 'bustina-mega': lambda: bustina('mega', '#2fb4ff', '#0a2a8a', '#a8ecff'), 'bustina-serie': lambda: bustina('serie', '#3adc8a', '#0a4a5a', '#c8ffe0', .35, '?'),
     'monete-1': m_poche, 'monete-2': m_medie, 'monete-3': m_tante, 'potenziatore': potenz, 'frammenti': frammenti, 'scrigno': scrigno,
     'medaglia-argento': lambda: medaglia('argento', '#dfe8ff', '#8a96c8', '#35d6ff'), 'medaglia-oro': lambda: medaglia('oro', '#ffc84a', '#c8780a', '#ff4a7a'), 'medaglia-viola': lambda: medaglia('viola', '#c890ff', '#6a2ad0', '#7df0ff'), 'medaglia-rosso': lambda: medaglia('rosso', '#ff8a9a', '#b0143a', '#ffd76a'), 'medaglia-nero': lambda: medaglia('nero', '#5a5a78', '#ffc84a', '#ff5ae0'),

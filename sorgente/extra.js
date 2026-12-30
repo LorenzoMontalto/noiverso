@@ -361,42 +361,27 @@ const Vetrina = (() => {
 })();
 
 // ---------------- Gradi della stagione ----------------
-// Dai punti dal vivo del mese (quelli della classifica, calcolati dal server): Bronzo → Leggenda.
-// A fine stagione (quando l'admin azzera la classifica) si riscuote il premio del grado più alto raggiunto.
+// Dalle corone della settimana (Gara): Bronzo → Leggenda. Il lunedì si riscuote il premio del grado più alto raggiunto.
+// Quanto ci vuole: 3 partite al giorno, vincendone due su tre, sono circa 75 corone a settimana (Platino); le 10 piene di ogni giorno portano a Leggenda.
 const Gradi = (() => {
   const GRADI = [
     { nome: "Bronzo", da: 0, ico: "🥉", premio: null },
-    { nome: "Argento", da: 9, ico: "🥈", premio: { monete: piuMonete(300) } },
-    { nome: "Oro", da: 21, ico: "🥇", premio: { monete: piuMonete(600), bustine: { epica: 1 } } },
-    { nome: "Platino", da: 36, ico: "💠", premio: { monete: piuMonete(1000), bustine: { epica: 2 } }, cosm: "cc-diamante" },
-    { nome: "Diamante", da: 54, ico: "💎", premio: { monete: piuMonete(1500), bustine: { leggendaria: 1 } }, cosm: "cornice-diamante" },
-    { nome: "Leggenda", da: 75, ico: "👑", premio: { monete: piuMonete(2500), bustine: { leggendaria: 1, ultra: 1 } }, cosm: "cornice-leggenda" },
+    { nome: "Argento", da: 10, ico: "🥈", premio: { monete: piuMonete(150) } },
+    { nome: "Oro", da: 30, ico: "🥇", premio: { monete: piuMonete(300), bustine: { normale: 1 } } },
+    { nome: "Platino", da: 70, ico: "💠", premio: { monete: piuMonete(500), bustine: { epica: 1 } }, cosm: "cc-diamante" },
+    { nome: "Diamante", da: 130, ico: "💎", premio: { monete: piuMonete(800), bustine: { epica: 2 } }, cosm: "cornice-diamante" },
+    { nome: "Leggenda", da: 220, ico: "👑", premio: { monete: piuMonete(1200), bustine: { leggendaria: 1 } }, cosm: "cornice-leggenda" },
   ];
   const indice = p => { let i = 0; GRADI.forEach((g, k) => { if (p >= g.da) i = k; }); return i; };
   const nome = p => `${GRADI[indice(p)].ico} ${GRADI[indice(p)].nome}`;
-  const mieiPunti = () => { const r = typeof classificaDati !== "undefined" && classificaDati ? classificaDati.find(x => x.id === Archivio.uid) : null; return r ? num(r.punti) : 0; };
-  // tiene il grado più alto visto nella stagione; quando cambia stagione propone il premio
+  const mieiPunti = () => num(Gara.mia().corone);
+  // tiene il grado più alto della settimana; quando cambia settimana quello raggiunto diventa un premio da riscuotere (una volta sola).
+  // v: 2 = contato a settimane (30 dic 2026). Chi aveva un grado nella vecchia stagione del mese lo trova tra i premi.
   function controlla() {
-    if (!attivoExtra() || typeof albo === "undefined") return;
-    if (!albo && !controlla.chiesto && typeof socialeAttivo === "function" && socialeAttivo()) { controlla.chiesto = true; caricaAlbo(); }   // la data d'inizio della stagione
-    if (!albo) return;
-    const stagione = albo.dal || "inizio";   // prima del primo azzeramento la stagione non ha una data
-    let g = S.gradi && typeof S.gradi === "object" ? S.gradi : null;
-    if (!g) { S.gradi = { stagione, max: indice(mieiPunti()), premi: [] }; return; }
-    // 29 nov 2026: rimedio al premio ridato a ogni accesso (vedi caricaAlbo). Una stagione dà il premio solo se è
-    // davvero finita, cioè se è nell'albo d'oro (le stagioni azzerate dall'admin), e una volta sola.
-    // I premi finti non ancora presi spariscono; le monete già prese restano (non tolgo niente a nessuno), e quelli finti
-    // della stagione in corso non bloccano il premio vero che arriverà quando finisce.
-    const finita = st => (albo.storico || []).some(x => x && (st === "inizio" ? !x.dal : x.dal === st));
-    const visti = new Set(), puliti = (g.premi || []).filter(p => { if (!p || p.stagione === stagione || visti.has(p.stagione) || (!p.preso && !finita(p.stagione))) return false; visti.add(p.stagione); return true; });
-    if (puliti.length !== (g.premi || []).length) { g = S.gradi = Object.assign({}, g, { premi: puliti }); salva(); }
-    if (g.stagione !== stagione) {   // nuova stagione: il grado della vecchia si può riscuotere (una volta sola)
-      const gia = (g.premi || []).some(p => p.stagione === g.stagione);
-      const premi = (g.premi || []).concat(g.max > 0 && !gia && finita(g.stagione) ? [{ stagione: g.stagione, grado: g.max, preso: false }] : []);
-      S.gradi = { stagione, max: 0, premi }; salva(); return;
-    }
-    const ora = indice(mieiPunti());
-    if (ora > g.max) { S.gradi = Object.assign({}, g, { max: ora }); salva(); setTimeout(() => mostraAvviso(`Nuovo grado: ${GRADI[ora].ico} ${GRADI[ora].nome}! A fine stagione riscuoti il premio.`), 800); }
+    if (!attivoExtra()) return; const se = Gara.settimana; if (!se) return;
+    const g = S.gradi && typeof S.gradi === "object" ? S.gradi : { premi: [] }, ora = indice(mieiPunti()), pronti = (g.premi || []).filter(p => p && !p.preso);
+    if (g.v !== 2 || g.stagione !== se) { S.gradi = { v: 2, stagione: se, max: ora, premi: pronti.concat(g.max > 0 ? [{ stagione: g.stagione, grado: Math.min(GRADI.length - 1, g.max), preso: false }] : []) }; salva(); return; }
+    if (ora > g.max) { S.gradi = Object.assign({}, g, { max: ora }); salva(); setTimeout(() => mostraAvviso(`Nuovo grado: ${GRADI[ora].ico} ${GRADI[ora].nome}! Lunedì riscuoti il premio.`), 800); }
   }
   const daRiscuotere = () => ((S.gradi && S.gradi.premi) || []).filter(p => !p.preso);
   function riscuoti() {
@@ -404,7 +389,7 @@ const Gradi = (() => {
     const parti = [];
     for (const p of lista) { const G = GRADI[p.grado]; if (G.premio) { daiPremio(JSON.parse(JSON.stringify(G.premio))); parti.push(`${G.nome}: ${testoPremio(G.premio)}`); } if (G.cosm) Cosmetici.sblocca(G.cosm); p.preso = true; }
     S.gradi = Object.assign({}, S.gradi, { premi: S.gradi.premi.slice() }); salva(); aggiornaTesta(); disegna();
-    mostraAvviso(`Premio di fine stagione · ${parti.join(" · ")}`);
+    mostraAvviso(`Premio del grado · ${parti.join(" · ")}`);
   }
   return { GRADI, indice, nome, mieiPunti, controlla, riscuoti, daRiscuotere };
 })();
@@ -584,7 +569,7 @@ const Progressi = (() => {
       { fuori: true, ico: "📋", nome: "Missioni di oggi", valore: Missioni.pronte() ? `${Missioni.pronte()} ${Missioni.pronte() === 1 ? "pronta" : "pronte"}` : "In corso", sotto: "Le trovi qui sotto", pronti: Missioni.pronte(), azione: "vai-missioni" },
       { ico: "★", nome: "Maestria", valore: `${st} ★`, barra: stelleMax ? st / stelleMax * 100 : 0, sotto: `su ${stelleMax} possibili`, pronti: 0, azione: "vai-album" },
       { fuori: true, gioca: true, ico: "⚔", nome: "Arena", valore: !a ? "Libera" : a.finita ? "Finita!" : `${a.vinte} V · ${a.perse} S`, sotto: !a ? `Ingresso ${Arena.INGRESSO} monete` : a.finita ? "Riscuoti il premio" : a.scelte.length < 12 ? "Scelta in corso" : "Partita in corso", pronti: a && a.finita ? 1 : 0, azione: "vai-sfida" },
-      { ico: G.ico, nome: "Grado della stagione", valore: G.nome, sotto: Gradi.GRADI[gr + 1] ? `${Gradi.GRADI[gr + 1].nome} a ${Gradi.GRADI[gr + 1].da} punti` : "Grado massimo", pronti: Gradi.daRiscuotere().length, azione: "vai-classifica" },
+      { ico: G.ico, nome: "Grado della settimana", valore: G.nome, sotto: Gradi.GRADI[gr + 1] ? `${Gradi.GRADI[gr + 1].nome} a ${Gradi.GRADI[gr + 1].da} corone` : "Grado massimo", pronti: Gradi.daRiscuotere().length, azione: "vai-classifica" },
       { ico: "🏆", nome: "Trofei", valore: Trofei.pronti() ? `${Trofei.pronti()} ${Trofei.pronti() === 1 ? "pronto" : "pronti"}` : "Collezione", sotto: "Nell'album, scheda Trofei", pronti: Trofei.pronti(), azione: "vai-trofei" },
       { ico: "📖", nome: "Album", valore: `${mie}/${CARTE.length}`, barra: mie / CARTE.length * 100, sotto: `◈ ${Frammenti.quanti()} frammenti`, pronti: 0, azione: "vai-album" },
     ];
@@ -596,8 +581,10 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-album";
+  const VERSIONE = "2026-12-corone";
   const NUOVE = [
+    { ico: "👑", titolo: "La classifica si fa da soli", testo: "In Gioca c'è la Classificata: batti i mazzi dei tuoi amici, guidati dal computer, e vinci corone. Più vittorie fai di fila più ne prendi, fino a ×5. Ogni lunedì a mezzanotte si riparte da zero e i primi tre ricevono i premi." },
+    { ico: "🎆", titolo: "Tante bustine insieme", testo: "Adesso le vedi tutte: girano, si caricano e scoppiano insieme, poi le carte si girano davanti a te. Le migliori per ultime." },
     { ico: "📒", titolo: "L'album è nuovo", testo: "Le serie sono divise per argomento, e ognuna ha la sua pagina. In alto cerchi una carta o una serie e vedi solo quelle da finire, da potenziare, olografiche o Ultra. Rifatti anche i trofei e gli scambi." },
     { ico: "✨", titolo: "Il riepilogo te lo scrive", testo: "Se in una bustina c'è una Ultra o un'olografica lo leggi in grande, con il nome della carta." },
     { ico: "👤", titolo: "Il profilo è una vetrina", testo: "Mostra tre carte grandi, il titolo e la medaglia del livello. Gli amici vedono la stessa pagina. Nome, avatar e colori si cambiano in Personalizza." },
