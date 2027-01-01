@@ -3902,6 +3902,68 @@ body.in-zone { overflow: hidden; } body.in-zone #chat-tasto { display: none; }
 @media (max-width: 760px) { .zp-fila { grid-template-columns: repeat(6, 1fr); gap: 16px 13px; } .zm-slot { gap: 17px 14px; }  .zm-filtri { padding: 14px 12px; } .zm-cerca { grid-template-columns: 1fr; } .zf { font-size: .92rem; } .f-ab { font-size: .82rem; gap: 5px; padding: 0 6px; } .zp-nav button { padding-left: 6px; padding-right: 6px; } }
 @media (max-width: 380px) { .zb-chi b { font-size: .72rem; } .zb-b { padding: 0 12px; font-size: 1rem; } .zb-b.ritiro { min-width: 102px; } .zb-b.fine { min-width: 132px; } .zb-posta { width: 84px; } .zb-posta svg { left: 12px; } }
 @media (prefers-reduced-motion: reduce) { .zb *, .zb, .zv, .zv * { animation-duration: .01s !important; } .zb-num, .zb-chiave { animation-duration: 1.4s !important; } .zb-ultra, .zb-ultra * { animation-duration: .3s !important; animation-iteration-count: 1 !important; } }
+/* ============================================================
+   TASTI «REATTORE», colori Aurora (1 gen 2027, scelti da Lorenzo): vetro scuro con gli angoli tagliati,
+   la luce che corre sul bordo, e quando premi l'energia esplode dal dito (tasti.js ci mette .tt-en e .tt-on).
+   Ogni tasto ha due strati: ::before la cornice accesa, ::after il vetro dentro. I colori sono --k1, --k2 e --luce.
+   ============================================================ */
+:root { --au1: #7a35ff; --au2: #ff3da8; --au-luce: #5ff0ff; --au-cornice: linear-gradient(100deg, #8f55ff, #ff5ab6); }
+@property --gira { syntax: "<angle>"; inherits: false; initial-value: 125deg; }
+@keyframes tt-gira { to { --gira: 485deg; } }
+.btn, .lb-gioca, .lb-modo, .lb-nome button, .zb-b, .sg-gioca, .lb-ico, #chat-tasto, #modale-chiudi, .lb-pannello > header button {
+  --k1: #5350c8; --k2: #34318c; --luce: var(--au-luce); --dentro: linear-gradient(#211e58, #100e32);
+  --tg: polygon(11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%, 0 11px);
+  isolation: isolate; overflow: visible; clip-path: none; border: 0; border-radius: 17px 0; background: none; color: #fff; box-shadow: none;
+  transition: transform .16s cubic-bezier(.2, .9, .3, 1.4), box-shadow .2s, filter .15s;
+}
+.btn::before, .lb-gioca::before, .lb-modo::before, .lb-nome button::before, .zb-b::before, .sg-gioca::before, .lb-ico::before, #chat-tasto::before, #modale-chiudi::before, .lb-pannello > header button::before { content: ""; position: absolute; z-index: -3; inset: 0; width: auto; height: auto; transform: none; animation: none; pointer-events: none; clip-path: var(--tg); background: linear-gradient(120deg, color-mix(in srgb, var(--k1) 85%, #fff), var(--k2)); }
+.btn::after, .lb-gioca::after, .lb-modo::after, .lb-nome button::after, .zb-b::after, .sg-gioca::after, .lb-ico::after, #chat-tasto::after, #modale-chiudi::after, .lb-pannello > header button::after { content: ""; position: absolute; z-index: -2; inset: 2px; width: auto; height: auto; transform: none; animation: none; pointer-events: none; clip-path: var(--tg); background: var(--dentro); }
+/* i principali: viola e fucsia, con il punto di luce sul bordo */
+.btn.primario, .lb-gioca, .sg-gioca, .zb-b.fine, .lb-t.acceso .lb-ico, .lb-pannello > header button { --k1: var(--au1); --k2: var(--au2); --dentro: radial-gradient(95% 130% at 50% 118%, rgba(255, 61, 168, .92), transparent 74%), linear-gradient(100deg, #6a2ee0, #3a1a8c); box-shadow: 0 2px 20px -1px rgba(150, 62, 255, .75); }
+.btn.primario::before, .lb-gioca::before, .sg-gioca::before, .zb-b.fine::before, .lb-t.acceso .lb-ico::before { background: conic-gradient(from var(--gira), transparent 0 64%, var(--luce) 80%, #fff 85%, transparent 88%), linear-gradient(120deg, #9a63ff, #ff5ab6); }
+.lb-gioca::before, .sg-gioca::before, .btn.primario.grande::before, .azioni > .btn.primario::before, .zb-b.fine:not(:disabled)::before { animation: tt-gira 3.4s linear infinite; }
+.btn.oro { --k1: #ffe08a; --k2: #ff9a3d; --luce: #ffe9a8; --dentro: radial-gradient(95% 130% at 50% 118%, rgba(255, 138, 61, .8), transparent 76%), linear-gradient(#4a2608, #2a1206); color: #ffe08a; box-shadow: 0 2px 16px rgba(255, 176, 60, .5); }
+.btn.btn-pot { --k1: #a6ffc9; --k2: #28c874; --luce: #d5ffe6; --dentro: radial-gradient(95% 130% at 50% 118%, rgba(40, 200, 116, .8), transparent 76%), linear-gradient(#0d4428, #072616); color: #c9ffde; }
+.btn.piccolo, .lb-nome button, #modale-chiudi { --tg: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); border-radius: 12px 0; }
+.btn.piccolo.link { --dentro: none; } .btn.piccolo.link::before, .btn.piccolo.link::after { display: none; }
+.btn:hover:not(:disabled) { transform: none; filter: brightness(1.16); background: none; box-shadow: 0 0 18px -2px var(--k1); } .btn.primario:hover:not(:disabled) { background: none; box-shadow: 0 2px 26px rgba(170, 72, 255, .95); }
+.btn:disabled, .potenzia-riga .btn[disabled] { opacity: .55; filter: grayscale(.85); box-shadow: none; animation: none; }
+.btn s { color: inherit; opacity: .7; }
+/* premuto, e poi lo scarico di energia */
+.tt-giu.tt-giu { transform: scale(.955); } .tt-giu.tt-giu:not(.lb-ico) { filter: brightness(1.1); }
+.tt-en { position: absolute; z-index: -1; inset: 2px; overflow: hidden; clip-path: var(--tg); pointer-events: none; }
+.tt-en::after { content: ""; position: absolute; left: var(--px, 50%); top: var(--py, 50%); width: 260px; height: 260px; margin: -130px; border-radius: 50%; background: radial-gradient(circle, #fff, var(--luce) 30%, transparent 68%); transform: scale(.1); opacity: 0; animation: tt-carica .3s ease-out forwards; }
+.tt-via .tt-en::after { animation: tt-scarica .5s ease-out forwards; }
+.tt-on { position: absolute; z-index: -4; inset: 0; border: 2px solid var(--luce); border-radius: inherit; opacity: 0; pointer-events: none; } .tt-via .tt-on { animation: tt-onda .5s ease-out; }
+@keyframes tt-carica { to { transform: scale(.55); opacity: .72; } }
+@keyframes tt-scarica { 0% { transform: scale(.5); opacity: .85; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes tt-onda { 0% { opacity: .9; } 100% { opacity: 0; transform: scale(1.1, 1.34); } }
+/* home */
+.lb-gioca, .sg-gioca { --tg: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); border-radius: 21px 0; } .lb-gioca small { color: #f6e2ff; } .sg-gioca { text-shadow: 0 2px 10px rgba(40, 0, 90, .7); } .sg-alone { filter: drop-shadow(0 0 18px rgba(150, 62, 255, .8)); }
+.lb-modo, .lb-nome button, .zb-b { position: relative; } .lb-modo { --dentro: linear-gradient(rgba(33, 30, 88, .95), rgba(16, 14, 50, .95)); }
+.lb-gioca:hover, .lb-modo:hover, .sg-gioca:hover { filter: brightness(1.12); } .lb-gioca:active, .lb-modo:active, .sg-gioca:active, .lb-t:active { transform: none; }
+.lb-ico { --tg: polygon(50% 0, 97% 25%, 97% 75%, 50% 100%, 3% 75%, 3% 25%); width: 54px; height: 58px; } .lb-ico, .lb-t.acceso .lb-ico { border-radius: 50%; color: #fff; } .lb-t.acceso .lb-ico { box-shadow: 0 0 20px -2px rgba(170, 72, 255, .9); } .lb-ico em { top: -3px; right: -4px; } .lb-ico .tt-on { border-radius: 50%; }
+.lb-nome button { width: 44px; height: 44px; }
+#chat-tasto { --dentro: linear-gradient(#2a2668, #131038); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); } #chat-tasto.ha-nuovi { --k1: var(--au1); --k2: var(--au2); }
+@media (min-width: 860px) { .lb-ico { width: 52px; height: 56px; } .lb-lato .lb-t:hover .lb-ico { filter: brightness(1.2); } }
+@media (max-height: 620px) and (max-width: 859px) { .lb-ico { width: 46px; height: 49px; } }
+@media (max-height: 480px) and (min-width: 560px) { .lb-ico { width: 38px; height: 41px; } .lb-nome button { width: 34px; height: 30px; } }
+/* battaglia: «Fine turno» viola, d'oro quando hai finito le mosse; «Ritirati» spento, così non si preme per sbaglio */
+.zb-b.ritiro { --k1: #b8486e; --k2: #6e2244; --luce: #ff9abf; --dentro: linear-gradient(#521a38, #2a0c1e); background: none; }
+.zb-b.fine, .zb-b.fine:disabled { background: none; } .zb-b.fine:disabled { --k1: #55528e; --k2: #34315e; --dentro: linear-gradient(#262350, #15132e); box-shadow: none; color: #cfcdf0; } .zb-b.fine:disabled::before { background: linear-gradient(120deg, var(--k1), var(--k2)); }
+.zb-b.fine.pronta { --k1: #ffe08a; --k2: #ff9a3d; --luce: #fff; --dentro: linear-gradient(#ffdc70, #f28a1c); background: none; color: #2a1200; } .zb-b.fine.pronta::before { background: conic-gradient(from var(--gira), transparent 0 64%, #fff 84%, transparent 88%), linear-gradient(120deg, #ffe9a8, #ff9a3d); }
+.zb-b.indietro { border-radius: 12px 0; --tg: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); } .zb-b:active { transform: none; }
+/* quello che è scelto: stesso viola e fucsia dappertutto (prima era rosso in basso, blu nelle schede, ancora rosso nelle scelte) */
+.nx-schede button[aria-selected=true], .seg.sel, .st-b[aria-pressed=true], .al-vai:hover { color: #fff; background: linear-gradient(100deg, #7a35ff, #c738c8); box-shadow: inset 0 -3px 0 var(--au-luce); }
+.dett3 .dett-schede button[aria-selected="true"] { background: linear-gradient(100deg, #7a35ff, #c738c8); } .chip:not(.chip-pot):not([style*="--c"])[aria-pressed="true"] { border-color: #b86bff; background: rgba(122, 53, 255, .34); color: #fff; } .tg-tit span { background: linear-gradient(90deg, #8f55ff, #ff5ab6) top / 100% 3px no-repeat, linear-gradient(#3a2a7a, #17245c 60%, #0e1740); }
+.nx-schede button, .sotto-nav button { color: #b9b6f2; } .sotto-nav button:hover { color: #fff; }
+.sotto-nav button[aria-current="page"] { background: radial-gradient(60% 90% at 50% 100%, rgba(150, 62, 255, .62), transparent); } .sotto-nav button[aria-current="page"]::after { background: linear-gradient(90deg, #8f55ff, #ff5ab6); box-shadow: 0 0 12px 1px rgba(170, 72, 255, .9); }
+.nav button[aria-current="page"] { background: linear-gradient(180deg, rgba(122, 53, 255, .6), rgba(255, 61, 168, .3)); } .nav button[aria-current="page"]::after { background: var(--au-cornice); box-shadow: 0 0 10px #a848ff; } .nav button[aria-current="page"] .nav-ico { color: #fff; }
+@media (max-width: 760px) {
+  .nav button[aria-current="page"] { background: none; } .nav button[aria-current="page"] .nav-ico { filter: drop-shadow(0 0 7px #c9a6ff); }
+  .nav button[aria-current="page"]::before { background: linear-gradient(90deg, #9a63ff, #5ff0ff 50%, #ff5ab6) top / 100% 3px no-repeat, radial-gradient(90% 70% at 50% 108%, rgba(255, 61, 168, .8), transparent), linear-gradient(#6a2ee0, #2a1470); }
+}
+@media (prefers-reduced-motion: reduce) { :is(.btn, .lb-gioca, .sg-gioca, .zb-b)::before, .tt-en::after, .tt-via .tt-on { animation: none !important; } .tt-giu.tt-giu { transform: none; } }
 </style>
 <script>
 // 29 dic 2026: se il dispositivo chiede meno animazioni il gioco le riduce, ma dal profilo si possono riaccendere (nv-moto = 1)
@@ -3989,6 +4051,7 @@ if (window.MOTO_CHIESTO && !window.MOTO_RIDOTTO) for (const f of document.styleS
 <script src="minigiochi.js"></script>
 <script src="zone.js"></script>
 <script src="chat.js"></script>
+<script src="tasti.js"></script>
 <script src="soglia.js"></script>
 <script src="app.js"></script>
 <script>

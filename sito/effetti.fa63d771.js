@@ -150,7 +150,7 @@ const FX = (() => {
       case "carica": anello(x, y, "#3fd8ff", 90); anello(x, y, "#3fd8ff", 50); riavvia(el, "fx-carica"); break; // carica energia
       case "gelatina": riavvia(el, "fx-gelatina"); break;                                              // filtri
       case "scuoti": riavvia(el, "fx-scuoti"); break;                                                  // abbandona
-      case "spinta": riavvia(el, "fx-spinta"); esplosione(x, y, { n: 10, colori: ["#ff2e46", "#ffffff"], velocita: 4, dimensione: 2.5 }); break; // sfide
+      case "spinta": riavvia(el, "fx-spinta"); esplosione(x, y, { n: 10, colori: ["#5ff0ff", "#ff5ab6", "#ffffff"], velocita: 4, dimensione: 2.5 }); break; // sfide
       case "stelle": riavvia(el, "fx-gira"); esplosione(x, y, { n: 14, forma: "stella", colori: ["#f2c14e", "#fff3c4"], velocita: 5, dimensione: 6, gravita: .12 }); break; // squadra
       case "salto": riavvia(el, "fx-salto"); break;                                                   // navigazione
       case "coriandoli": riavvia(el, "fx-schiaccia"); esplosione(x, y, { n: 40, forma: "coriandolo", colori: ["#ff2e46", "#f2c14e", "#3fd8ff", "#b866ff"], velocita: 7, dimensione: 5, gravita: .22, attrito: .97, durata: 1400 }); break; // riscuoti
