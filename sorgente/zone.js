@@ -187,7 +187,7 @@ const Zone = (() => {
     stato().visto = 1;
     apriModale(`<div class="modo-regole zr-regole"><span class="codice-tag">La battaglia</span><h2>Come si gioca</h2><ol>
       <li>Ci sono <b>3 zone</b> e <b>6 turni</b>. Alla fine vince chi ha <b>più potenza in almeno 2 zone</b>.</li>
-      <li>Al turno 1 hai 1 energia, al turno 2 ne hai 2, e così via. Ogni carta <b class="zv-c">costa</b> energia (il numero nel portale blu) e porta <b class="zv-p">potenza</b> (il numero nello scudo rosso). In ogni zona ci stanno al massimo 4 carte tue.</li>
+      <li>Al turno 1 hai 1 energia, al turno 2 ne hai 2, e così via. Ogni carta <b class="zv-c">costa</b> energia (il numero nell’esagono blu) e porta <b class="zv-p">potenza</b> (il numero nella gemma fucsia). In ogni zona ci stanno al massimo 4 carte tue.</li>
       <li>Tu e l'avversario giocate <b>insieme e di nascosto</b>. Poi si girano prima tutte le carte di <b>chi sta vincendo</b>, poi quelle dell'altro. In alto si vede subito a chi tocca: la sua <b>icona è illuminata</b>.<br><small>Esempio: hai una carta che distrugge la nemica più forte. Se si gira prima la tua, quella che il nemico ha giocato adesso è ancora coperta e si salva. Se invece stai perdendo ti giri dopo, e la colpisci.</small></li>
       <li>Le zone si aprono una per turno, nei primi 3 turni, e ognuna ha una <b>regola</b>. Puoi giocare anche in una zona ancora chiusa, ma è un azzardo.</li>
       <li><b>Tocca</b> una carta per vederla grande con tutto quello che fa, <b>trascinala</b> in una zona per giocarla. Anche i quadri delle zone si toccano.</li>

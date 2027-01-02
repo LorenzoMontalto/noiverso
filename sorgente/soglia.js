@@ -16,7 +16,7 @@ const Soglia = (() => {
   let attiva = false, girando = null, timer = null;
   const el = () => $s("#soglia");
 
-  function retro() { return `<span class="sg-c-dietro"><b>N</b></span>`; }
+  function retro() { return `<span class="sg-c-dietro rt rt-noi"></span>`; }
   // le carte dell'anello: prima il mazzo in uso, poi le più forti che hai; se mancano restano coperte
   function scelte() {
     try {

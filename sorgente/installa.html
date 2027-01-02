@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070812">
+<meta name="theme-color" content="#0a0822">
 <title>Installa Noiverso</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icone/favicon.png">
 <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@800&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --neon: #ff2e46; --azzurro: #3fd8ff; --testo: #f4ece8; --spento: #a99ca6; --linea: #3a2c36; }
+  :root { --neon: #ff3da8; --azzurro: #8ff2ff; --testo: #f4f0ff; --spento: #b9b4e6; --linea: #4a4290; --forma: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 80% at 50% 0%, #3a1426, #070812 60%); color: var(--testo); font-family: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif; font-size: 17px; line-height: 1.45; padding: max(24px, env(safe-area-inset-top)) 18px 40px; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(120% 80% at 50% 0%, #4a1cb0, #0a0822 62%); color: var(--testo); font-family: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif; font-size: 17px; line-height: 1.45; padding: max(24px, env(safe-area-inset-top)) 18px 40px; }
   main { max-width: 620px; margin: 0 auto; display: grid; gap: 18px; }
   .testa { display: grid; justify-items: center; gap: 10px; text-align: center; padding-top: 8px; }
-  .testa img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 0 40px rgba(255, 46, 70, .45); }
-  h1 { margin: 0; font-family: "Bungee", Impact, sans-serif; font-weight: 400; font-size: 2.6rem; color: #fff; text-shadow: 0 0 8px var(--neon), 0 0 22px var(--neon); }
+  .testa img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 0 40px rgba(168, 77, 255, .6); }
+  h1 { margin: 0; font-family: "Oxanium", "Arial Black", sans-serif; font-weight: 800; font-size: 2.6rem; color: #fff; text-shadow: 0 0 22px #a84dff; }
   .sotto { margin: 0; color: var(--spento); }
-  .riquadro { background: rgba(23, 18, 26, .92); border: 1px solid var(--linea); border-radius: 18px; padding: 18px; display: grid; gap: 12px; }
-  .riquadro.tuo { border-color: var(--neon); box-shadow: 0 0 30px rgba(255, 46, 70, .2); }
+  .riquadro { background: rgba(21, 18, 63, .92); border: 1px solid var(--linea); border-radius: 18px; padding: 18px; display: grid; gap: 12px; }
+  .riquadro.tuo { border-color: var(--neon); box-shadow: 0 0 30px rgba(168, 77, 255, .35); }
   h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
   h2 small { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--neon); border: 1px solid var(--neon); border-radius: 999px; padding: 1px 8px; }
   ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
@@ -36,6 +36,8 @@
   .icona-ios::after { content: "↑"; position: absolute; top: -9px; left: 2px; color: var(--azzurro); font-weight: 700; }
   .altri h2 { font-size: 1.05rem; }
   .mac-dmg { margin-top: 10px; } .mac-dmg summary { cursor: pointer; font-weight: 700; }
+  .riquadro, .riquadro.tuo { border: 0; border-radius: 0; clip-path: var(--forma); box-shadow: none; border-top: 2px solid #7c66f0; } .riquadro.tuo { border-top-color: var(--neon); }
+  .btn { border-radius: 0; clip-path: var(--forma); background: linear-gradient(95deg, #7a35ff, #c23ae0 55%, #ff3da8); box-shadow: none; } .btn.secondario { background: #2b2574; border: 0; }
 </style>
 </head>
 <body>

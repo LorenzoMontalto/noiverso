@@ -5,7 +5,7 @@
 //  La carta è 500 × 700 con gli angoli tagliati; il disegno sborda di 20 per lato (alone, ali, corone).
 // ============================================================
 const Telai = (() => {
-  const W = 500, H = 700, C1 = 40, C2 = 22;   // angoli tagliati: grandi in alto a sinistra e in basso a destra
+  const W = 500, H = 700, C1 = 56, C2 = 14;   // angoli tagliati come i tasti: grandi in alto a sinistra e in basso a destra, appena accennati negli altri due
   const n1 = x => Math.round(x * 10) / 10;
   function punti(d) { const q = .586 * d, a = Math.max(3, C1 - q), b = Math.max(3, C2 - q), x = W - d, y = H - d; return [[d + a, d], [x - b, d], [x, d + b], [x, y - a], [x - a, y], [d + b, y], [d, y - b], [d, d + a]]; }
   const via = P => "M" + P.map(p => p.map(n1).join(" ")).join("L") + "Z";
@@ -39,19 +39,41 @@ const Telai = (() => {
   }
   const fine = (defs, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 540 740" width="540" height="740" preserveAspectRatio="none"><defs>${defs}</defs>${s}</svg>`;
 
-  // ---------- cornici della rarità ----------
-  const RAR = {
-    comune: () => fine(sfuma("m", ["#5b6a8c", "#1c2238", "#7c8db3", "#1c2238", "#49577a"]), corpo("m", 0, "#a9bbdf", 13) + quattro("#8ea0c6", 56, 30)),
-    rara: () => fine(sfuma("m", ["#2e6be0", "#0d1a44", "#3f86ff", "#0b1538", "#2456c4"]), corpo("m", 0, "#4fa8ff") + quattro("#5fb0ff", 88, 46) + tacche("#8fd0ff", 210, 5) + base("#1d4db8", "#a9dcff")),
-    epica: () => fine(sfuma("m", ["#8a3dff", "#1c0a40", "#c06bff", "#1a083a", "#7a2fe0"]) + sfuma("n", ["#e3b4ff", "#8a3dff"]), corpo("m", 0, "#c77bff") + quattro("url(#n)", 112, 60) + ala("#5a1fb0", "#f0d2ff") + tacche("#e3b4ff", 188, 6) + cresta("#6a26c8", "#f0d2ff", 62) + base("#6a26c8", "#f0d2ff")),
-    leggendaria: () => fine(sfuma("m", ["#fff0b8", "#b9791a", "#3a2204", "#ffd766", "#3a2204", "#c98a22", "#fff0b8"]) + sfuma("n", ["#fff6d2", "#f2b634", "#a8660c"], [0, 0, 0, 1]), corpo("m", 0, "#ffc83d", 17) + tratto(via(punti(23)), "#ffe9a3", 1.8, { "stroke-opacity": .75 }) + quattro("url(#n)", 138, 76) + ala("#b9791a", "#fff3c4", 350, 92) + tacche("#ffe08a", 176, 7) + cresta("url(#n)", "#5a3204", 92) + rombo(250, -3, 15, "#ff4a2a", "#ffd2a0") + base("url(#n)", "#5a3204", 78)
-      + angoli(tratto("M58 26L96 26M26 58L26 96", "#fff3c4", 2.4), "03")),
-    jolly: () => fine(sfuma("m", ["#ffffff", "#9fb0d8", "#ffffff", "#8a94c8", "#ffffff", "#b6c4ea", "#ffffff"]) + sfuma("n", ["#ff8ad8", "#ffffff", "#7fe4ff"]), corpo("m", 0, "#f1f6ff", 16) + tratto(via(punti(22)), "url(#n)", 2.6) + quattro("#ffffff", 110, 62) + ala("#aebbe4", "#ffffff") + cresta("#dfe8ff", "#5a6aa8", 70) + base("#dfe8ff", "#5a6aa8")),
-    ultra: () => fine(sfuma("m", ["#2a2418", "#060504", "#3a3020", "#060504", "#241d10"]) + sfuma("n", ["#fff8dc", "#e8b84a", "#8a5a10", "#ffe9a8", "#c9902a"]), alone(via(punti(1)), "#ffd76a", 1.5) + pieno(anello(0, 21), "url(#m)") + tratto(via(punti(1.5)), "url(#n)", 4.5) + tratto(via(punti(10)), "url(#n)", 2) + tratto(via(punti(20)), "url(#n)", 4) + tratto(via(punti(20)), "#ffffff", 1, { "stroke-opacity": .8 })
-      + quattro("url(#n)", 160, 90) + ala("#0b0906", "#ffe9a8", 350, 118) + lati(tratto(P([2, 232], [-11, 258], [-11, 442], [2, 468], [12, 448], [12, 252]), "url(#n)", 2.4)) + tacche("#ffe9a8", 152, 7) + cresta("url(#n)", "#0b0906", 112) + rombo(250, -2, 17, "#fff3c4", "#ffffff") + base("url(#n)", "#0b0906", 96) + angoli(tratto("M62 31L128 31M31 62L31 128", "url(#n)", 2.6), "03")),
-    retro: () => fine(sfuma("m", ["#ff4c62", "#2a0a24", "#1a1e4a", "#2a0a24", "#ff4c62"]), corpo("m", 0, "#ff4c62", 16) + tratto(via(punti(23)), "#35d6ff", 2) + quattro("#ff6a7c", 110, 62) + ala("#5a1030", "#35d6ff") + base("#5a1030", "#35d6ff")),
-    vuota: () => fine(sfuma("m", ["#232a4c", "#10142b", "#232a4c"]), pieno(anello(0, 12), "url(#m)") + tratto(via(punti(11)), "#3a4679", 2.4) + quattro("#2f3a68", 56, 30)),
+  // ---------- il segno di Noiverso (2 gen 2027): le lettere hanno gli angoli tagliati come i tasti e le carte. Alte 100; y verso il basso ----------
+  const LETTERE = {
+    N: [92, "M12 0H32L66 56V0H92V88L80 100H60L26 44V100H0V12Z"], O: [92, "M14 0H92V86L78 100H0V14ZM33 25L26 32V75H59L66 68V25Z"], I: [26, "M9 0H26V91L17 100H0V9Z"], V: [98, "M0 0H28L49 64L70 0H98L65 100H33Z"],
+    E: [80, "M14 0H80V23H26V39H72V61H26V77H80V88L68 100H0V14Z"], R: [90, "M14 0H90V52L79 64L91 100H63L52 67H26V100H0V14ZM26 23V44H58L64 38V23Z"], S: [84, "M14 0H84V23H26V39H84V86L70 100H0V77H58V61H0V14Z"],
   };
+  // una scritta fatta con quelle lettere: alta h, centrata in x, con la riga superiore in y
+  function scritta(testo, x, y, h, c, altro = {}) { const k = h / 100, larg = [...testo].reduce((s, l) => s + LETTERE[l][0] + 14, -14); let p = -larg / 2; return `<g transform="translate(${n1(x)} ${n1(y)}) scale(${k})">${[...testo].map(l => { const o = pieno(LETTERE[l][1], c, { transform: `translate(${n1(p)} 0)`, ...altro }); p += LETTERE[l][0] + 14; return o; }).join("")}</g>`; }
+  // l'emblema: la N dentro l'esagono. c1 = bordo, c2 = filo e ombra della lettera, f = fondo, n = riempimento della lettera
+  const esag = q => "M" + [-90, -30, 30, 90, 150, 210].map(a => `${n1(q * Math.cos(a * Math.PI / 180))} ${n1(q * Math.sin(a * Math.PI / 180))}`).join("L") + "Z";
+  const emblema = (x, y, k, c1, c2, f = "#0c0930", n = "#ffffff") => `<g transform="translate(${x} ${y}) scale(${k})">${pieno(esag(160), f)}${tratto(esag(150), c1, 15)}${tratto(esag(126), c2, 4, { "stroke-opacity": .8 })}${pieno(LETTERE.N[1], c2, { transform: "translate(-64.400 -70) scale(1.4)", stroke: c2, "stroke-width": 9, "stroke-linejoin": "round" })}${pieno(LETTERE.N[1], n, { transform: "translate(-64.400 -70) scale(1.4)" })}</g>`;
+
+  // ---------- cornici della rarità (2 gen 2027): una lama di luce, vetro scuro, un filo interno; il taglio grande ha la sua barra accesa ----------
+  // g = quanto è ricca: 0 comune, 1 rara, 2 epica, 3 leggendaria, 4 ultra
+  const taglio = (d1, d2) => { const a = punti(d1), b = punti(d2); return P(a[0], a[7], b[7], b[0]) + P(a[4], a[3], b[3], b[4]); };   // la striscia lungo i due tagli grandi
+  function lama(cols, luce, g, dir) {
+    const barre = (n, x0 = 92) => Array.from({ length: n }, (_, i) => { const x = x0 + i * 20, o = { opacity: n1(1 - i * .14) }; return pieno(P([x + 7, 3.5], [x + 19, 3.5], [x + 12, 13], [x, 13]), luce, o) + pieno(P([3.5, x + 7], [3.5, x + 19], [13, x + 12], [13, x]), luce, o); }).join("");
+    const due = s => s + `<g transform="translate(${W} ${H}) scale(-1 -1)">${s}</g>`;
+    return fine(sfuma("m", cols, dir) + sfuma("v", ["#1b1552", "#08061f", "#1b1552"]),
+      alone(via(punti(2)), luce, .7 + g * .12) + pieno(anello(0, 17), "url(#v)") + pieno(anello(0, 8), "url(#m)") + tratto(via(punti(1)), "#ffffff", 1.4, { "stroke-opacity": .55 })
+      + tratto(via(punti(15.5)), "url(#m)", 3) + pieno(taglio(8, 15.5), "url(#m)") + tratto(via(punti(17.5)), "#06041a", 2, { "stroke-opacity": .8 })
+      + (g ? due(barre(g + 1)) : "") + (g > 1 ? pieno(taglio(23, 27), luce) + lati(pieno(P([0, 300], [9, 312], [9, 388], [0, 400]), "url(#m)") + tratto("M15.500 318V382", "#ffffff", 3)) : "")
+      + (g > 2 ? pieno(taglio(32, 34.5), "#ffffff", { opacity: .85 }) + pieno(P([190, 0], [310, 0], [296, 11], [204, 11]), "url(#m)") + pieno(P([204, H - 11], [296, H - 11], [310, H], [190, H]), "url(#m)") + rombo(250, 2, 13, luce, "#ffffff") : ""));
+  }
+  const RAR = {
+    comune: () => lama(["#e4e0ff", "#8d88c4", "#5a548c", "#8d88c4", "#d5d0ff"], "#b9b4e6", 0),
+    rara: () => lama(["#c8f4ff", "#3fb4ff", "#3350f0", "#3fb4ff", "#c8f4ff"], "#54bcff", 1),
+    epica: () => lama(["#f4d2ff", "#b455ff", "#6a22ee", "#d94cf5", "#ffc4f4"], "#c368ff", 2),
+    leggendaria: () => lama(["#fff6cc", "#ffc23a", "#e07a12", "#ffc23a", "#fff3b8"], "#ffc53d", 3),
+    jolly: () => lama(["#8ff2ff", "#8a4dff", "#ff3da8", "#8a4dff", "#8ff2ff"], "#e48cff", 2),
+    ultra: () => lama(["#8ff2ff", "#8a6bff", "#ff5ad0", "#ffd25a", "#7dffb0", "#6fd8ff", "#c98cff"], "#ffffff", 4),
+    retro: () => lama(["#6ff0ff", "#7a35ff", "#ff3da8"], "#a86bff", 2),
+    vuota: () => fine(sfuma("m", ["#332c70", "#171240", "#332c70"]), pieno(anello(0, 13), "#0c0930") + pieno(anello(0, 5), "url(#m)") + tratto(via(punti(14)), "#332c70", 2)),
+  };
+  // la Ultra in gioco: l'arcobaleno gira (CSS), qui c'è solo quello che ci sta sopra
+  const ULTRA_SOPRA = (() => { const due = s => s + `<g transform="translate(${W} ${H}) scale(-1 -1)">${s}</g>`; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700" width="500" height="700" preserveAspectRatio="none">${pieno(anello(7.5, 13), "#08061f")}${tratto(via(punti(1.4)), "#ffffff", 2, { "stroke-opacity": .8 })}${tratto(via(punti(18)), "#06041a", 3)}${due([0, 1, 2, 3, 4].map(i => { const x = 92 + i * 20; return pieno(P([x + 7, 3.5], [x + 19, 3.5], [x + 12, 13], [x, 13]), "#ffffff") + pieno(P([3.5, x + 7], [3.5, x + 19], [13, x + 12], [13, x]), "#ffffff"); }).join(""))}</svg>`; })();
 
   // ---------- cornici da collezione: colori + un tema disegnato ----------
   const lampo = (x, y, k, c) => pieno(P([x, y], [x + 20 * k, y], [x + 10 * k, y + 22 * k], [x + 24 * k, y + 20 * k], [x - 6 * k, y + 58 * k], [x + 2 * k, y + 31 * k], [x - 10 * k, y + 33 * k]), c);
@@ -102,29 +124,35 @@ const Telai = (() => {
     if (memoria[id]) return memoria[id];
     const x = CC[id]; return (memoria[id] = RAR[id] ? RAR[id]() : x ? fine(sfuma("m", x[0]) + (x[3] || ""), corpo("m", 0, x[1], 16) + x[2]()) : "");
   }
-  // ---------- la bustina: busta metallica con i bordi a zigzag. Il colore è currentColor, così un disegno vale per tutti i tipi ----------
+  // ---------- la bustina (2 gen 2027): involucro scuro coi bordi zigrinati, lame di luce in diagonale e il reattore al centro.
+  // Il colore è currentColor, così un disegno vale per tutti i tipi; il simbolo del tipo lo scrive chi la usa ----------
   const BUSTA = (() => {
-    const z = (y, s) => Array.from({ length: 21 }, (_, i) => [i * 25, y + (i % 2 ? s : 0)]), sag = P(...z(10, -10), ...z(690, 10).reverse());
-    let esa = ""; for (let q = 0; q < 9; q++) for (let t = 0; t < 14; t++) { const x = q * 62 + (t % 2 ? 31 : 0), y = 40 + t * 48; esa += "M" + [0, 1, 2, 3, 4, 5].map(k => `${n1(x + 26 * Math.cos(Math.PI / 6 + k * Math.PI / 3))} ${n1(y + 26 * Math.sin(Math.PI / 6 + k * Math.PI / 3))}`).join("L") + "Z"; }
+    const z = (y, s) => Array.from({ length: 21 }, (_, i) => [i * 25, y + (i % 2 ? s : 0)]), sag = P(...z(10, -10), ...z(690, 10).reverse()), c = "currentColor";
     const righe = (y0, y1) => Array.from({ length: 50 }, (_, i) => `M${5 + i * 10} ${y0}V${y1}`).join("");
-    const defs = sfuma("bA", ["#1c2150", "#0a0c1e", "#161a40"]) + el("linearGradient", { id: "bB", x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, .55], [.10, 0], [.22, .0], [.5, .06], [.8, 0], [1, .6]].map(([o, a], i) => el("stop", { offset: o, "stop-color": i === 3 ? "#fff" : "#000", "stop-opacity": a })).join("")) + el("linearGradient", { id: "bC", x1: 0, y1: 0, x2: 0, y2: 1 }, el("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": .75 }) + el("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 })) + `<clipPath id="bT"><path d="${sag}"/></clipPath>`;
-    const c = "currentColor";
-    return defs + `<g clip-path="url(#bT)">${pieno("M0 0H500V700H0Z", "url(#bA)")}
-      ${pieno(P([0, 470], [500, 190], [500, 330], [0, 610]), c, { opacity: .85 })}${pieno(P([0, 640], [500, 360], [500, 392], [0, 672]), c, { opacity: .5 })}${pieno(P([0, 422], [500, 142], [500, 160], [0, 440]), "#fff", { opacity: .5 })}${pieno(P([330, 0], [500, 0], [500, 120]), c, { opacity: .7 })}${pieno(P([0, 560], [0, 700], [190, 700]), c, { opacity: .55 })}
-      <path d="${esa}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".13"/>
-      ${tondo(250, 262, 138, "#070918", .82)}<g fill="none"><circle cx="250" cy="262" r="138" stroke="${c}" stroke-width="7"/><circle cx="250" cy="262" r="122" stroke="#fff" stroke-width="2" opacity=".55" stroke-dasharray="6 9"/><path d="M118 186A152 152 0 0 1 250 110M382 338A152 152 0 0 1 250 414" stroke="#fff" stroke-width="7"/></g>
-      ${tratto("M34 74V300L20 320V520M466 74V210L480 230V626", c, 5)}${tratto("M34 74V300L20 320V520M466 74V210L480 230V626", "#fff", 1.6)}
-      ${pieno(P([78, 566], [440, 566], [422, 640], [60, 640]), "#070918", { opacity: .9 })}${tratto(P([78, 566], [440, 566], [422, 640], [60, 640]), c, 4)}
-      ${pieno("M0 0H500V52H0Z", "#0a0c1e", { opacity: .55 })}${pieno("M0 660H500V700H0Z", "#0a0c1e", { opacity: .55 })}<path d="${righe(0, 52)}${righe(660, 700)}" stroke="#fff" stroke-width="2" opacity=".28"/><path d="M0 54H500M0 658H500" stroke="${c}" stroke-width="5"/>
-      ${pieno(P([54, 0], [150, 0], [60, 700], [18, 700]), "url(#bC)", { opacity: .30 })}${pieno(P([172, 0], [196, 0], [96, 700], [82, 700]), "url(#bC)", { opacity: .26 })}${pieno("M0 0H500V700H0Z", "url(#bB)")}${pieno(P([0, 14], [500, 14], [500, 20], [0, 20]), "#fff", { opacity: .35 })}</g>`;
+    const stop = (o, col, a = 1) => el("stop", { offset: o, "stop-color": col, "stop-opacity": a });
+    const defs = sfuma("bA", ["#2a2080", "#120d40", "#08061f", "#1d1560"]) + el("linearGradient", { id: "bB", x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, "#000", .55], [.10, "#000", 0], [.22, "#000", 0], [.5, "#fff", .06], [.8, "#000", 0], [1, "#000", .6]].map(a => stop(...a)).join("")) + el("linearGradient", { id: "bC", x1: 0, y1: 0, x2: 0, y2: 1 }, stop(0, "#fff", .75) + stop(1, "#fff", 0))
+      + el("radialGradient", { id: "bD" }, stop(0, "#fff", .8) + stop(.5, "#fff", .3) + stop(1, "#fff", 0)) + `<mask id="bM"><circle cx="250" cy="262" r="250" fill="url(#bD)"/></mask>` + el("linearGradient", { id: "bE", x1: 0, y1: 0, x2: 1, y2: 1 }, stop(0, "#eafcff", .9) + stop(.34, "#fff", 0) + stop(.72, "#fff", 0) + stop(1, "#ffe0f6", .7)) + `<clipPath id="bT"><path d="${sag}"/></clipPath>`;
+    const dia = (y, h, col, o) => pieno(P([0, y], [500, y - 290], [500, y - 290 + h], [0, y + h]), col, { opacity: o });
+    const quadro = (d, k) => P([24 + d + k, 74 + d], [476 - d, 74 + d], [476 - d, 626 - d - k], [476 - d - k, 626 - d], [24 + d, 626 - d], [24 + d, 74 + d + k]);
+    const lu = f => f(c) + f("url(#bE)");   // due passate: il colore del tipo e il riflesso
+    return defs + `<g clip-path="url(#bT)">${pieno("M0 0H500V700H0Z", "url(#bA)")}${dia(470, 150, c, .6)}${dia(452, 9, "#ffffff", .7)}${pieno(P([300, 0], [500, 0], [500, 150]), c, { opacity: .5 })}${pieno(P([0, 560], [0, 700], [200, 700]), c, { opacity: .4 })}${dia(636, 26, c, .9)}${dia(672, 7, c, .6)}${dia(330, 16, c, .5)}
+      ${el("circle", { cx: 250, cy: 262, r: 250, fill: c, mask: "url(#bM)" })}
+      ${lu(q => tratto(quadro(0, 62), q, 6))}${tratto(quadro(13, 57), c, 2, { "stroke-opacity": .6 })}${lu(q => pieno(P([24, 148], [98, 74], [116, 74], [24, 166]), q) + pieno(P([476, 552], [402, 626], [384, 626], [476, 534]), q))}
+      <g transform="translate(250 262)">${pieno(esag(158), "#0b0829", { opacity: .9 })}${lu(q => tratto(esag(150), q, 13))}${tratto(esag(126), c, 3.5, { "stroke-opacity": .8 })}${tratto(esag(176), c, 3, { "stroke-dasharray": "58 30", "stroke-opacity": .8 })}</g>
+      ${pieno(P([96, 562], [440, 562], [440, 624], [418, 646], [60, 646], [60, 598]), "#0b0829", { opacity: .94 })}${lu(q => tratto(P([96, 562], [440, 562], [440, 624], [418, 646], [60, 646], [60, 598]), q, 4.5))}
+      ${pieno("M0 0H500V50H0Z", "#0b0829", { opacity: .6 })}${pieno("M0 662H500V700H0Z", "#0b0829", { opacity: .6 })}<path d="${righe(0, 50)}${righe(662, 700)}" stroke="#fff" stroke-width="2" opacity=".24"/><path d="M0 52H500M0 660H500" stroke="${c}" stroke-width="5"/>
+      ${pieno(P([54, 0], [150, 0], [60, 700], [18, 700]), "url(#bC)", { opacity: .26 })}${pieno(P([172, 0], [196, 0], [96, 700], [82, 700]), "url(#bC)", { opacity: .22 })}${pieno("M0 0H500V700H0Z", "url(#bB)")}${pieno(P([0, 14], [500, 14], [500, 20], [0, 20]), "#fff", { opacity: .35 })}</g>`;
   })();
-  const metti = () => document.body && document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bst" viewBox="0 0 500 700">${BUSTA}</symbol></svg>`);
+  // la scritta NOIVERSO (per l'intestazione, le bustine e i dorsi): un simbolo solo, del colore di chi lo usa
+  const MARCHIO = scritta("NOIVERSO", 384, 0, 100, "currentColor");
+  const immScritta = (colore = "#ffffff", w = 768) => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 100" width="${w}" height="${Math.round(w * 100 / 768)}" color="${colore}">${MARCHIO}</svg>`); });
+  const metti = () => document.body && document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bst" viewBox="0 0 500 700">${BUSTA}</symbol><symbol id="marchio" viewBox="0 0 768 100">${MARCHIO}</symbol><symbol id="emblema" viewBox="-164 -164 328 328">${sfuma("emB", ["#6ff0ff", "#8a4dff", "#ff3da8"])}${sfuma("emN", ["#ffffff", "#e9d8ff", "#ff9ad8"], [0, 0, 0, 1])}${emblema(0, 0, 1, "url(#emB)", "#a84dff", "#0c0930", "url(#emN)")}</symbol></svg>`);
   if (document.body) metti(); else document.addEventListener && document.addEventListener("DOMContentLoaded", metti);
   const immBusta = colore => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700" width="500" height="700" color="${colore}">${BUSTA}</svg>`); });
   const url = id => "data:image/svg+xml," + encodeURIComponent(svg(id)).replace(/%20/g, " ").replace(/%3D/g, "=").replace(/%3A/g, ":").replace(/%2F/g, "/").replace(/%2C/g, ",");
   // regole CSS: una per cornice, scritte una volta sola
   const st = document.createElement("style");
-  st.textContent = `:root { --sagoma: polygon(${sagoma}); }\n` + Object.keys(RAR).map(k => `.tl-${k}{background-image:url("${url(k)}")}`).join("\n") + "\n" + Object.keys(CC).map(k => `.cc-telaio.${k}{background-image:url("${url(k)}")}`).join("\n");
+  st.textContent = `:root { --sagoma: polygon(${sagoma}); --ultra-sopra: url("data:image/svg+xml,${encodeURIComponent(ULTRA_SOPRA)}"); --tl-comune: url("${url("comune")}"); --anello: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700" width="500" height="700" preserveAspectRatio="none">${pieno(anello(0, 17), "#000")}</svg>`)}"); --marchio: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 100" width="768" height="100" color="#000">${MARCHIO}</svg>`)}"); }\n` + Object.keys(RAR).map(k => `.tl-${k}, .zc-bordo.b-${k}::before{background-image:url("${url(k)}")}`).join("\n") + "\n" + Object.keys(CC).map(k => `.cc-telaio.${k}{background-image:url("${url(k)}")}`).join("\n");
   document.head.appendChild(st);
   // cornici «Firma» (stili.js): solo di una carta, nei colori della sua serie, con lo stemma della serie in basso. Tre gradi sempre più ricchi.
   // La regola CSS di ogni coppia serie+grado si scrive la prima volta che serve.
@@ -142,5 +170,5 @@ const Telai = (() => {
   // la stessa cornice come immagine, per disegnarla sulle carte 3D
   const imm = {};
   const immagine = id => imm[id] || (imm[id] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url(id); }));
-  return { svg, url, classeFirma, immagine, immBusta, ha: id => !!(RAR[id] || CC[id]), colore: id => (CC[id] || [])[1], punti: punti(0), elenco: () => [...Object.keys(RAR), ...Object.keys(CC)] };
+  return { svg, url, classeFirma, immagine, immBusta, immScritta, LETTERE, emblema, scritta, sfuma, sagoma: d => via(punti(d)), ha: id => !!(RAR[id] || CC[id]), colore: id => (CC[id] || [])[1], punti: punti(0), elenco: () => [...Object.keys(RAR), ...Object.keys(CC)] };
 })();

@@ -28,8 +28,8 @@ const TIPI_BUSTINA = {
   ultra:       { nome: "Bustina Ultra",        carte: 5, ultima: { leggendaria: 100 }, versioneUltra: true, desc: "5 carte, l'ultima è la versione Ultra di una carta: cornice nera e oro e +10% in battaglia." },
 };
 // Bustine del negozio: classiche, mega, una per ogni serie e una per ogni stile (prezzi in monete)
-Object.assign(TIPI_BUSTINA.benvenuto, { colore: "#ff6b7d" });
-Object.assign(TIPI_BUSTINA.normale, { prezzo: PREZZO_BUSTINA, gruppo: "classiche", colore: "#ff2e46" });
+Object.assign(TIPI_BUSTINA.benvenuto, { colore: "#8a5cff" });
+Object.assign(TIPI_BUSTINA.normale, { prezzo: PREZZO_BUSTINA, gruppo: "classiche", colore: "#ff3da8" });
 Object.assign(TIPI_BUSTINA.epica, { prezzo: 300, gruppo: "classiche", colore: "#b866ff" });
 Object.assign(TIPI_BUSTINA.leggendaria, { prezzo: 900, gruppo: "classiche", colore: "#f2c14e" });
 Object.assign(TIPI_BUSTINA.ultra, { prezzo: 3000, gruppo: "classiche", colore: "#ffe9a8" });
@@ -1068,7 +1068,7 @@ function apriComeSiGioca() {
     ])}
     ${gruppo("La battaglia", [
       ["In breve", "Un mazzo da <b>12 carte</b>, <b>3 zone</b>, <b>6 turni</b>. Vince chi ha più potenza in almeno 2 zone. <button class=\"btn piccolo\" data-zona=\"regole\">Le regole complete</button>"],
-      ["Le carte", "Ogni carta ha un <b>costo</b> in energia (il portale blu), una <b>potenza</b> (lo scudo rosso) e quasi sempre un'<b>abilità</b>. Toccala per leggerla in grande."],
+      ["Le carte", "Ogni carta ha un <b>costo</b> in energia (l’esagono blu), una <b>potenza</b> (la gemma fucsia) e quasi sempre un'<b>abilità</b>. Toccala per leggerla in grande."],
       ["Il mazzo", "Ne prepari fino a 3 in Carte › Mazzi. Con 4 carte della stessa serie, quelle carte partono con +1. Se mancano carte, «Completa da solo» sceglie per te."],
     ])}
     ${gruppo("Le carte", [
@@ -1103,7 +1103,7 @@ function apriComeSiGioca() {
 // ---------- BUSTINE ----------
 function htmlBustina(t, spenta) {
   const T = TIPI_BUSTINA[t];
-  return `<div class="bustina-3d b-${t}${spenta ? " spenta" : ""}" style="--c:${T.colore || "var(--neon)"}" data-inclina><div class="bustina-faccia"><svg class="bst" aria-hidden="true"><use href="#bst"/></svg><i class="bustina-simbolo${/^[A-Z]{3}$/.test(T.simbolo || "") ? " sigla" : ""}">${T.simbolo || "N"}</i><span>NOIVERSO</span><small>${T.carte} carte</small></div></div>`;
+  return `<div class="bustina-3d b-${t}${spenta ? " spenta" : ""}" style="--c:${T.colore || "var(--neon)"}" data-inclina><div class="bustina-faccia"><svg class="bst" aria-hidden="true"><use href="#bst"/></svg><i class="bustina-simbolo${/^[A-Z]{3}$/.test(T.simbolo || "") ? " sigla" : ""}">${T.simbolo || "N"}</i><svg class="bst-n" aria-hidden="true"><use href="#marchio"/></svg><small>${T.carte} carte</small></div></div>`;
 }
 // 2 gen 2027: una riga sola per dire cosa c'è di speciale dentro
 const breveBustina = t => ({ benvenuto: "Le prime del tuo mazzo", normale: "L'ultima almeno Rara", epica: "L'ultima almeno Epica", mega: "8 carte, l'ultima almeno Epica", leggendaria: "Una Leggendaria sicura", ultra: "Una carta Ultra sicura" })[t] || (TIPI_BUSTINA[t].serie ? `Solo carte ${SERIE[TIPI_BUSTINA[t].serie].nome}` : TIPI_BUSTINA[t].desc);
@@ -1558,7 +1558,7 @@ function mostraApertura2D(esiti) {
       <div class="apertura-carte">
         ${esiti.map((e, i) => ({ e, i, v: e.ultra ? 4 : rangoRarita(PER_ID[e.id].rarita) })).sort((a, b) => a.v - b.v || a.i - b.i).map(({ e, i }) => `
           <button class="gira r-${PER_ID[e.id].rarita}" data-i="${i}" aria-label="Gira la carta ${i + 1}">
-            <div class="faccia retro"><span class="neon">NV</span></div>
+            <div class="faccia retro rt rt-noi"></div>
             <div class="faccia fronte">
               ${htmlCarta(PER_ID[e.id], { liv: e.liv, lode: e.lode, olo: e.olo, ultra: e.ultra, piena: true })}
               <span class="etichetta ${e.ultra ? "ultra-tag" : e.olo ? "olo-tag" : ""}">${e.ultra ? "ULTRA!" : e.olo ? "Olografica!" : e.pieta ? "Garantita!" : e.nuova ? "Nuova!" : e.pot ? `+${e.pot} potenziatori` : e.extra ? `+${e.extra} monete${e.framm ? ` · +${e.framm} ◈` : ""}` : ""}</span>

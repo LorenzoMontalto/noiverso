@@ -43,7 +43,7 @@ const Scena3D = (() => {
   }
   let fontPronto = null;
   function font() {
-    if (!fontPronto) fontPronto = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('40px "Bungee"'), document.fonts.load('600 20px "Barlow Semi Condensed"')]).catch(() => {}) : Promise.resolve();
+    if (!fontPronto) fontPronto = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('800 40px "Oxanium"'), document.fonts.load('600 20px "Barlow Semi Condensed"')]).catch(() => {}) : Promise.resolve();
     return fontPronto;
   }
 
@@ -79,15 +79,15 @@ const Scena3D = (() => {
     const conTelaio = !!cc && Telai.ha(cc), chi = conTelaio ? cc : ultra ? "ultra" : Telai.ha(c.rarita) ? c.rarita : "comune";
     const telaio = await Telai.immagine(chi), sx = W / 500, sy = H / 700;
     if (telaio) g.drawImage(telaio, -20 * sx, -20 * sy, 540 * sx, 740 * sy);
-    if (cc === "cc-maestro") { g.save(); g.fillStyle = "#fff0b8"; g.fillRect(W / 2 - 84, H - 30, 168, 26); g.fillStyle = "#4a2c04"; g.font = '20px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.fillText("MAESTRO", W / 2, H - 10); g.restore(); }
+    if (cc === "cc-maestro") { g.save(); g.fillStyle = "#fff0b8"; g.fillRect(W / 2 - 84, H - 30, 168, 26); g.fillStyle = "#4a2c04"; g.font = '800 20px "Oxanium", Impact, sans-serif'; g.textAlign = "center"; g.fillText("MAESTRO", W / 2, H - 10); g.restore(); }
     if (ultra) {   // la scritta ULTRA sta a sinistra, in verticale, sotto il tipo, come nella carta dell'album
       const go = g.createLinearGradient(0, 82, 0, 232); go.addColorStop(0, "#fff3c4"); go.addColorStop(.5, "#e8b84a"); go.addColorStop(1, "#fff3c4");
       g.save(); g.fillStyle = "#0b0a08"; g.fillRect(21, 92, 36, 150); g.lineWidth = 2; g.strokeStyle = go; g.strokeRect(21, 92, 36, 150);
-      g.translate(39, 167); g.rotate(Math.PI / 2); g.fillStyle = go; g.font = '26px "Bungee", Impact, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ULTRA", 0, 1); g.restore();
+      g.translate(39, 167); g.rotate(Math.PI / 2); g.fillStyle = go; g.font = '800 26px "Oxanium", Impact, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ULTRA", 0, 1); g.restore();
     }
     // nome e ruolo
-    g.font = '40px "Bungee", Impact, sans-serif';
-    let fs = 40; while (g.measureText(c.nome).width > W - 70 && fs > 14) { fs -= 2; g.font = `${fs}px "Bungee", Impact, sans-serif`; }
+    g.font = '800 40px "Oxanium", Impact, sans-serif';
+    let fs = 40; while (g.measureText(c.nome).width > W - 70 && fs > 14) { fs -= 2; g.font = `800 ${fs}px "Oxanium", Impact, sans-serif`; }
     if (olo) {   // olografica: nome arcobaleno e scritta sopra, come nella carta dell'album
       const lw = g.measureText(c.nome).width, arc = g.createLinearGradient(34, 0, 34 + lw, 0);
       ["#ff7a9a", "#ffd25a", "#6fffb8", "#6ccaff", "#d08cff"].forEach((col, i, a) => arc.addColorStop(i / (a.length - 1), col));
@@ -136,15 +136,8 @@ const Scena3D = (() => {
     return (cacheFronte[k] = tf);
   }
 
-  // retro della carta: esagoni, cerchi di luce e il logo
-  function dipingiRetro(g, W, H) {
-    const f = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * .62); f.addColorStop(0, "#3a1f6e"); f.addColorStop(.45, "#1a1642"); f.addColorStop(1, "#070812"); g.fillStyle = f; g.fillRect(0, 0, W, H);
-    g.lineWidth = 2; for (let r = 0; r < 17; r++) for (let q = 0; q < 9; q++) { const x = q * 66 + (r % 2 ? 33 : 0), y = r * 57 * .8, d = Math.hypot(x - W / 2, y - H / 2) / H; g.strokeStyle = `rgba(120, 150, 255, ${Math.max(.03, .3 - d * .5)})`; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g[k ? "lineTo" : "moveTo"](x + 27 * Math.cos(a), y + 27 * Math.sin(a)); } g.closePath(); g.stroke(); }
-    g.save(); g.translate(W / 2, H / 2); g.shadowBlur = 22;
-    for (const [r, c, w, da, a] of [[178, "#35d6ff", 5, .2, 2.7], [178, "#ff4c62", 5, 3.35, 5.9], [196, "#9b6bff", 2.5, 0, 6.3], [150, "rgba(255,255,255,.5)", 1.5, 0, 6.3]]) { g.shadowColor = g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, da, a); g.stroke(); }
-    g.shadowColor = "#ff2e46"; g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = '130px "Bungee", Impact, sans-serif'; g.fillText("NV", 0, 4); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = "#ff4c62"; g.strokeText("NV", 0, 4);
-    g.font = '26px "Bungee", Impact, sans-serif'; g.fillStyle = "#cfe0ff"; g.fillText("NOIVERSO", 0, 238); g.restore();
-  }
+  // retro della carta: lo stesso dorso di Noiverso che si vede in battaglia (stili.js)
+  function dipingiRetro(g, W, H) { const f = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * .62); f.addColorStop(0, "#5a2ad8"); f.addColorStop(.45, "#241264"); f.addColorStop(1, "#0b0829"); g.fillStyle = f; g.fillRect(0, 0, W, H); }
   let cacheRetro = null;
   function texRetro() {
     if (cacheRetro) return cacheRetro;
@@ -152,19 +145,19 @@ const Scena3D = (() => {
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
     dipingiRetro(g, W, H); cacheRetro = tieni(nuovaTexture(cv)); const tx = cacheRetro;
-    font().then(() => Telai.immagine("retro")).then(im => { dipingiRetro(g, W, H); if (im) g.drawImage(im, -20 * W / 500, -20 * H / 700, 540 * W / 500, 740 * H / 700); tx.needsUpdate = true; });
+    const im = new Image(); im.onload = () => { g.drawImage(im, 0, 0, W, H); tx.needsUpdate = true; }; im.src = Stili.urlRetro("rt-noi");
     return cacheRetro;
   }
 
   // la bustina: lo stesso disegno del negozio (telaio.js) con le scritte sopra
   function texBustina(tipo) {
     const W = 512, H = 716, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const g = cv.getContext("2d"), B = typeof TIPI_BUSTINA !== "undefined" ? TIPI_BUSTINA[tipo] : null, c = (B && B.colore) || "#ff2e46", tx = nuovaTexture(cv);
-    Promise.all([font(), Telai.immBusta(c)]).then(([, im]) => {
+    const g = cv.getContext("2d"), B = typeof TIPI_BUSTINA !== "undefined" ? TIPI_BUSTINA[tipo] : null, c = (B && B.colore) || "#ff3da8", tx = nuovaTexture(cv);
+    Promise.all([font(), Telai.immBusta(c), Telai.immScritta("#ddd6f6", 800)]).then(([, im, scr]) => {
       g.clearRect(0, 0, W, H); if (im) g.drawImage(im, 0, 0, W, H);
       g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffffff"; g.shadowColor = c; g.shadowBlur = 26;
-      const sim = (B && B.simbolo) || "N"; g.font = `${sim.length > 2 ? 92 : 150}px "Bungee", Impact, sans-serif`; g.fillText(sim, W / 2, H * .378);
-      g.shadowBlur = 18; g.font = '66px "Bungee", Impact, sans-serif'; g.lineWidth = 10; g.strokeStyle = "#070918"; g.strokeText("NOIVERSO", W / 2, H * .695); g.fillText("NOIVERSO", W / 2, H * .695);
+      const sim = (B && B.simbolo) || "N"; g.font = `800 ${sim.length > 2 ? 98 : 172}px "Oxanium", Impact, sans-serif`; g.fillText(sim, W / 2, H * .382);
+      if (scr) { g.shadowColor = "#070418"; g.shadowBlur = 14; g.drawImage(scr, W * .11, H * .695 - 26, W * .78, W * .78 * 100 / 768); }
       g.shadowBlur = 0; let q = 34; const t = `${((B && B.nome) || "Bustina").replace(/^Bustina\s*/, "").toUpperCase() || "BUSTINA"} · ${B ? B.carte : 4} CARTE`; do g.font = `700 ${q}px "Barlow Semi Condensed", sans-serif`; while (g.measureText(t).width > 320 && --q > 16); g.fillText(t, W / 2, H * .862);
       tx.needsUpdate = true;
     });
@@ -174,10 +167,10 @@ const Scena3D = (() => {
   function texTesto(testo, colore, dim = 64) {
     const cv = document.createElement("canvas");
     const g = cv.getContext("2d");
-    g.font = `${dim}px "Bungee", Impact, sans-serif`;
+    g.font = `800 ${dim}px "Oxanium", Impact, sans-serif`;
     const w = Math.ceil(g.measureText(testo).width) + 40;
     cv.width = w; cv.height = dim + 40;
-    g.font = `${dim}px "Bungee", Impact, sans-serif`;
+    g.font = `800 ${dim}px "Oxanium", Impact, sans-serif`;
     g.textAlign = "center"; g.textBaseline = "middle";
     g.lineWidth = 8; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(testo, w / 2, cv.height / 2);
     g.shadowColor = colore; g.shadowBlur = 18; g.fillStyle = colore; g.fillText(testo, w / 2, cv.height / 2);

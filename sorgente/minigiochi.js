@@ -257,7 +257,7 @@ const Minigiochi = (() => {
     const facce = pool.length >= 8 ? pool.slice(0, 8).map(c => ({ k: c.id, img: imgCarta(c.id) })) : simboli.map(s => ({ k: s, emo: s }));
     mem = { premiata, carte: mescola([...facce, ...facce]), girate: [], prese: 0, mosse: 0, blocco: false, fila: 0 };
     finestra("memory", `<div class="mg-contatori"><span><small>Mosse</small><b class="mem-mosse">0</b></span><span><small>Coppie</small><b class="mem-coppie">0/8</b></span><span><small>Record</small><b>${stato().rec.memory ?? "–"}</b></span></div>
-      <div class="mem-griglia">${mem.carte.map((f, i) => `<button class="mem-carta" style="--i:${i}" data-mini-mem="${i}" aria-label="Carta coperta"><span class="mem-dorso"><i>N</i></span><span class="mem-faccia">${f.img ? `<img src="${f.img}" alt="">` : `<b>${f.emo}</b>`}</span></button>`).join("")}</div>`);
+      <div class="mem-griglia">${mem.carte.map((f, i) => `<button class="mem-carta" style="--i:${i}" data-mini-mem="${i}" aria-label="Carta coperta"><span class="mem-dorso"><svg aria-hidden="true"><use href="#emblema"/></svg></span><span class="mem-faccia">${f.img ? `<img src="${f.img}" alt="">` : `<b>${f.emo}</b>`}</span></button>`).join("")}</div>`);
     aggiornaPremi("memory");
   }
   async function giraMemory(i) {

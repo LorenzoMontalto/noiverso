@@ -581,8 +581,9 @@ const Progressi = (() => {
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2027-01-grafica";
+  const VERSIONE = "2027-01-stile";
   const NUOVE = [
+    { ico: "✨", titolo: "Logo, carte e apertura nuovi", testo: "Nuovo simbolo, nuova icona, nuova schermata d'apertura. Le carte hanno gli angoli tagliati come i bottoni, e la cornice è più ricca se la carta è più rara. Il costo resta nell'esagono blu, la potenza adesso sta nella gemma fucsia. Rifatti anche dorsi, bustine e Noidoku." },
     { ico: "🎨", titolo: "Noiverso cambia look", testo: "Scritte e bottoni nuovi, riquadri di vetro con il bordo acceso e un posto diverso per ogni sezione: il mercato al neon per il negozio, il caveau per le carte, lo stadio per giocare." },
     { ico: "🧭", titolo: "Dove sono finite le cose", testo: "Il Pass si apre dalla Home, a destra. In Carte trovi tutto in fila: Album, Mazzi, Bustine, Trofei e Scambi. In Amici, oltre alla classifica, vedi chi è online." },
     { ico: "🔎", titolo: "Prima le carte, poi i filtri", testo: "Nell'Album e nei Mazzi le carte si vedono subito. I filtri si aprono con il tasto Filtri, e il numero ti dice quanti ne hai accesi. Il triangolo verde mostra solo le carte da potenziare." },
@@ -610,7 +611,7 @@ const Novita = (() => {
     { ico: "🌟", titolo: "Lo stile delle leggendarie", testo: "Una carta al livello 30 e leggendaria continua a salire, da stile 1 a 10. Sblocchi finiture, effetti e cornici che ha solo lei, e li combini come vuoi. Li trovi toccando la carta, scheda Stile." },
     { ico: "🂠", titolo: "Dorsi e icone dei mazzi", testo: "Ogni mazzo ha la sua icona e il suo dorso, quello che si vede quando le carte sono coperte. I dorsi si comprano nel negozio o si sbloccano con i livelli e i traguardi. Mai nelle bustine." },
     { ico: "🖼", titolo: "Le cornici si vedono dappertutto", testo: "Quelle che hai comprato o vinto adesso ci sono anche nei mazzi e in battaglia." },
-    { ico: "⚔️", titolo: "Costo e potenza in 3D", testo: "Sulle carte il costo adesso è un portale blu e la potenza uno scudo rosso con le spade. Numero verde: la carta è più forte del normale. Scudo grigio: le hanno tolto potenza." },
+    { ico: "⚔️", titolo: "Costo e potenza in 3D", testo: "Sulle carte il costo adesso è un esagono blu e la potenza una gemma fucsia con le spade. Numero verde: la carta è più forte del normale. Scudo grigio: le hanno tolto potenza." },
     { ico: "🗂", titolo: "La Collezione è nuova", testo: "In alto i tuoi mazzi, sotto tutte le carte. Tocca un mazzo per aprirlo: ogni carta ha il suo +. La freccia verde vuol dire che puoi potenziarla." },
     { ico: "✂️", titolo: "Via Forza, Difesa e Velocità", testo: "Non servivano a niente. Le carte e le zone che ne parlavano adesso guardano il costo o l'abilità. Se avevi bustine «per stile», ti sono tornate 150 monete l'una." },
     { ico: "🎬", titolo: "Adesso si capisce chi fa cosa", testo: "Quando le carte si girano, si accende solo quella che sta agendo: sopra vedi il segno della sua abilità, poi il colpo arriva alle carte colpite. Dal profilo scegli il ritmo: calmo, normale o veloce." },

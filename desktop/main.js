@@ -7,7 +7,7 @@ const { url: INDIRIZZO } = require("./indirizzo.json");
 function apri() {
   const fin = new BrowserWindow({
     width: 1366, height: 820, minWidth: 900, minHeight: 560,
-    backgroundColor: "#0d0a0c", title: "Noiverso", autoHideMenuBar: true,
+    backgroundColor: "#0a0822", title: "Noiverso", autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
