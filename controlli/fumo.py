@@ -17,7 +17,9 @@ problemi = []
 
 def controlla(cosa, ok):
     print(("OK   " if ok else "NO   ") + cosa)
-    if not ok: problemi.append(cosa)
+    if not ok:
+        problemi.append(cosa)
+        if os.environ.get("GITHUB_ACTIONS"): print(f"::error title=Controllo non superato::{cosa}")   # così si legge anche dalla pagina pubblica
 
 async def giro(b, nome, w, h, mobile):
     ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mobile, has_touch=mobile)
@@ -195,7 +197,10 @@ async def giro(b, nome, w, h, mobile):
     # si torna all'apertura: «Bentornato», le mie carte nell'anello, e si rientra dal portale
     await J("chiudiModale(); vaiAccesso()"); await pg.wait_for_timeout(1200)
     controlla(f"[{nome}] apertura: bentornato con le mie carte", await J("!!document.querySelector('.sg-gioca') && document.querySelectorAll('.sg-c:not(.coperta)').length > 0"))
-    await J("document.querySelector('.sg-gioca').click()"); await pg.wait_for_timeout(2500)
+    await J("document.querySelector('.sg-gioca').click()")
+    for _ in range(40):   # il volo nel portale dura 2 secondi, ma su un computer lento anche 10
+        await pg.wait_for_timeout(300)
+        if await J("document.querySelector('#soglia').hidden"): break
     controlla(f"[{nome}] apertura: GIOCA porta nella home", await J("vista === 'strada' && document.querySelector('#soglia').hidden && document.querySelector('#accesso').hidden"))
     # Noidoku: si apre con lo stesso account, si vede chi è su Noiverso e la pagina Amici funziona
     nd = await ctx.new_page(); nd.on("pageerror", lambda e: errori.append("noidoku: " + str(e)))
