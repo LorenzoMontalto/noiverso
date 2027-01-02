@@ -583,7 +583,7 @@ const Progressi = (() => {
 const Novita = (() => {
   const VERSIONE = "2027-01-grafica";
   const NUOVE = [
-    { ico: "🎨", titolo: "Noiverso cambia look", testo: "Bottoni nuovi che si accendono dove li premi, la stessa forma dappertutto e un posto diverso per ogni sezione: il mercato al neon per il negozio, il caveau per le carte, lo stadio per giocare." },
+    { ico: "🎨", titolo: "Noiverso cambia look", testo: "Scritte e bottoni nuovi, riquadri di vetro con il bordo acceso e un posto diverso per ogni sezione: il mercato al neon per il negozio, il caveau per le carte, lo stadio per giocare." },
     { ico: "🧭", titolo: "Dove sono finite le cose", testo: "Il Pass si apre dalla Home, a destra. In Carte trovi tutto in fila: Album, Mazzi, Bustine, Trofei e Scambi. In Amici, oltre alla classifica, vedi chi è online." },
     { ico: "🔎", titolo: "Prima le carte, poi i filtri", testo: "Nell'Album e nei Mazzi le carte si vedono subito. I filtri si aprono con il tasto Filtri, e il numero ti dice quanti ne hai accesi. Il triangolo verde mostra solo le carte da potenziare." },
     { ico: "🔴", titolo: "Meno numeri rossi", testo: "Adesso un numero rosso vuol dire una cosa sola: c'è un premio da ritirare, una bustina da aprire o uno scambio a cui rispondere." },
