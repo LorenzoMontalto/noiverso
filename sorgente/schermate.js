@@ -20,6 +20,16 @@ const Premi3D = (() => {
   return { img, medaglia, premio };
 })();
 
+// 2 gen 2027: i filtri stanno chiusi dietro un tasto, così le carte si vedono subito. Lo usano l'Album e i Mazzi.
+// Il numero sul tasto dice quanti filtri sono accesi anche quando sono chiusi.
+const Filtri = (() => {
+  const aperti = new Set(), cifra = n => n ? `<em>${n}</em>` : "";
+  const tasto = (k, n) => `<button class="btn piccolo fl-apri${n ? " primario" : ""}" data-fl-apri="${k}" aria-expanded="${aperti.has(k)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg><span>Filtri</span>${cifra(n)}</button>`;
+  const conta = (k, n) => { const b = document.querySelector(`[data-fl-apri="${k}"]`); if (b) b.outerHTML = tasto(k, n); };
+  addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fl-apri]"); if (!b) return; const k = b.dataset.flApri, su = !aperti.has(k); su ? aperti.add(k) : aperti.delete(k); b.setAttribute("aria-expanded", su); b.closest(".fl").classList.toggle("chiusa", !su); });
+  return { tasto, conta, classe: k => aperti.has(k) ? "" : " chiusa" };
+})();
+
 const Schermate = (() => {
   const n = v => Number(v || 0).toLocaleString("it-IT"), prc = (a, b) => b ? Math.round(a / b * 100) : 0;
   const elencoNomi = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1];
@@ -42,10 +52,6 @@ const Schermate = (() => {
   let quante = 60, yIndice = 0;
   const rarOra = c => S.carte[c.id] ? rarCarta(c.id) : c.rarita;
   const perValore = (a, b) => (!!b.ultra - !!a.ultra) || rangoRarita(rarOra(b)) - rangoRarita(rarOra(a)) || a.nome.localeCompare(b.nome);   // la carta con l'Ultra per prima, anche se non ce l'hai
-  function schedeAlbum() {
-    const q = { trofei: Trofei.pronti(), scambi: Scambi.inArrivo };
-    return `<div class="nx-schede" role="tablist">${[["carte", "Carte"], ["trofei", "Trofei"], ["scambi", "Scambi"]].map(([k, t]) => `<button role="tab" aria-selected="${albumScheda === k}" data-scheda-album="${k}">${t}${q[k] ? `<span class="badge">${q[k]}</span>` : ""}</button>`).join("")}</div>`;
-  }
   const facce = id => statSerie(id).carte.slice().sort((a, b) => (S.carte[b.id] ? 1 : 0) - (S.carte[a.id] ? 1 : 0) || perValore(a, b)).slice(0, 3).map(c => S.carte[c.id] ? `<img src="${imgMini(c.id)}" alt="" loading="lazy" draggable="false">` : `<i>?</i>`).join("");
   function tessera(id) {
     const se = SERIE[id], st = statSerie(id), fatta = st.mie === st.tot;
@@ -67,9 +73,10 @@ const Schermate = (() => {
   const passa = c => { const f = filtri.album, v = f.vedi, id = c.id; return S.carte[id] && passaFiltri(c, f) && (v !== "pot" || infoCarta(id).pronta) && (v !== "olo" || haOlo(id)) && (v !== "ultra" || haUltra(id)) && (v !== "lode" || haLode(id)); };
   function barra() {
     const f = filtri.album, su = possedute().filter(c => infoCarta(c.id).pronta).length;
-    return `<div class="fl"><div class="fl-r su"><input type="search" class="fl-cerca" data-cerca="album" value="${esc(f.cerca)}" placeholder="Cerca una carta, una persona o una serie" autocomplete="off" aria-label="Cerca nell'album"></div>
-      <div class="fl-r al-v">${VEDI.map(([k, t]) => `<button class="fl-b${k === "pot" ? " f-su" : ""}" data-al-vedi="${k}" aria-pressed="${(f.vedi || "") === k}">${t}${k === "pot" && su ? ` <b>${su}</b>` : ""}</button>`).join("")}</div>
-      <div class="fl-r al-ab"><span>Abilità</span><label class="fl-s${f.ruolo ? " si" : ""}"><select data-filtra-ruolo="album" aria-label="Filtra per abilità"><option value="">Tutte le abilità</option>${Object.entries(Zone.PAROLE).map(([k, r]) => `<option value="${k}"${f.ruolo === k ? " selected" : ""}>${esc(r.n)}</option>`).join("")}</select></label></div></div>`;
+    const scelti = (f.ruolo ? 1 : 0) + (f.vedi && f.vedi !== "pot" ? 1 : 0);
+    return `<div class="fl${Filtri.classe("album")}"><div class="fl-r su"><input type="search" class="fl-cerca" data-cerca="album" value="${esc(f.cerca)}" placeholder="Cerca carta, persona o serie" autocomplete="off" aria-label="Cerca nell'album">${Filtri.tasto("album", scelti)}<button class="fl-b f-su" data-al-vedi="${f.vedi === "pot" ? "" : "pot"}" aria-pressed="${f.vedi === "pot"}" aria-label="Da potenziare: ${su}" title="Da potenziare">▲ <b>${su}</b></button></div>
+      <div class="fl-altro"><div><div class="fl-r al-v">${VEDI.filter(([k]) => k !== "pot").map(([k, t]) => `<button class="fl-b" data-al-vedi="${k}" aria-pressed="${(f.vedi || "") === k}">${t}</button>`).join("")}</div>
+      <div class="fl-r al-ab"><span>Abilità</span><label class="fl-s${f.ruolo ? " si" : ""}"><select data-filtra-ruolo="album" aria-label="Filtra per abilità"><option value="">Tutte le abilità</option>${Object.entries(Zone.PAROLE).map(([k, r]) => `<option value="${k}"${f.ruolo === k ? " selected" : ""}>${esc(r.n)}</option>`).join("")}</select></label></div></div></div></div>`;
   }
   function eroe() {
     const mie = possedute().length, tot = CARTE.length, p = prc(mie, tot), conta = f => possedute().filter(c => f(c.id)).length, fatte = ORDINE_SERIE.filter(k => { const s = statSerie(k); return s.mie === s.tot; }).length;
@@ -106,9 +113,9 @@ const Schermate = (() => {
       ? `<button class="mv-carta" data-dettaglio="${c.id}" style="--c:${SERIE[c.serie].colore}" title="${esc(SERIE[c.serie].nome)}"><img src="${imgMini(c.id)}" alt="" loading="lazy"><span>${esc(c.nome)}</span></button>` : `<span class="mv-carta buia" style="--c:${SERIE[c.serie].colore}" title="Da trovare (${esc(SERIE[c.serie].nome)})"><i>?</i><span>${esc(SERIE[c.serie].nome)}</span></span>`).join("")}</div></div>`).join("")}</div></details>`;
   }
   function album() {
-    if (albumScheda !== "carte") return `<section class="al">${schedeAlbum()}${albumScheda === "trofei" ? Trofei.html() : Scambi.html()}</section>`;
+    if (albumScheda !== "carte") return `<section class="al">${albumScheda === "trofei" ? Trofei.html() : Scambi.html()}</section>`;
     if (filtroAlbum && !SERIE[filtroAlbum]) filtroAlbum = "";
-    return `<section class="al">${htmlConfrontoAlbum()}${filtroAlbum ? paginaSerie(filtroAlbum) : schedeAlbum() + eroe() + barra() + `<div class="al-corpo">${indice()}</div>`}</section>`;
+    return `<section class="al">${htmlConfrontoAlbum()}${filtroAlbum ? paginaSerie(filtroAlbum) : eroe() + barra() + `<div class="al-corpo">${indice()}</div>`}</section>`;
   }
   // aprire una serie porta in cima alla sua pagina; tornando indietro ritrovi il punto dell'elenco
   function apriSerie(k) { if (!filtroAlbum) yIndice = scrollY; filtroAlbum = k; disegna(); scrollTo(0, k ? 0 : yIndice); }

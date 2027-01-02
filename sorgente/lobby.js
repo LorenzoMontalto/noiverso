@@ -73,8 +73,8 @@ const Lobby = (() => {
   }
 
   // ---------- i tasti attorno ----------
-  function tasto(id, icona, nome, sotto, n = 0, barra) {
-    return `<button class="lb-t ${n ? "acceso" : ""}" ${id === "pass" ? 'data-azione="vai-pass"' : `data-lobby="apri:${id}"`} data-fx="salto"><span class="lb-ico">${ico(icona)}${n ? `<em>${n > 99 ? "99+" : n}</em>` : ""}</span><span class="lb-testo"><b>${nome}</b><small>${sotto}</small>${barra === undefined ? "" : `<i class="lb-barra"><i style="--p:${Math.max(0, Math.min(100, Math.round(barra)))}%"></i></i>`}</span></button>`;
+  function tasto(id, icona, nome, sotto, n = 0, barra, zitto) {   // zitto: acceso ma senza numero rosso (non è un premio)
+    return `<button class="lb-t ${n ? "acceso" : ""}" ${id === "pass" ? 'data-azione="vai-pass"' : `data-lobby="apri:${id}"`} data-fx="salto"><span class="lb-ico">${ico(icona)}${n && !zitto ? `<em>${n > 99 ? "99+" : n}</em>` : ""}</span><span class="lb-testo"><b>${nome}</b><small>${sotto}</small>${barra === undefined ? "" : `<i class="lb-barra"><i style="--p:${Math.max(0, Math.min(100, Math.round(barra)))}%"></i></i>`}</span></button>`;
   }
   function tasti() {
     const fare = coseDaFare(), mi = S.admin ? 0 : Missioni.pronte(), acc = !S.admin && Missioni.accesso().pronto ? 1 : 0, lv = !S.admin && S.lv ? Livello.info() : null;
@@ -82,14 +82,14 @@ const Lobby = (() => {
     let grado = ""; try { grado = Gradi.GRADI[Gradi.indice(Gradi.mieiPunti())].nome; } catch (e) {}
     const lvP = Math.min(PASS.livelli, livelloPass()), maxP = lvP >= PASS.livelli, on = socialeAttivo() ? Online.quantiOnline() : 0;
     const sx = [
-      tasto("fare", "fare", "Da fare", fare.length ? `${fare.length} ${fare.length === 1 ? "cosa pronta" : "cose pronte"}` : "Tutto fatto", fare.length),
+      tasto("fare", "fare", "Da fare", fare.length ? `${fare.length} ${fare.length === 1 ? "cosa pronta" : "cose pronte"}` : "Tutto fatto", fare.length, undefined, true),
       S.admin ? "" : tasto("missioni", "missioni", "Missioni", acc ? "Premio di oggi pronto" : mi ? `${mi} da riscuotere` : missioni(), mi + acc),
       S.admin ? "" : tasto("progressi", "progressi", "Progressi", lv ? `Livello ${lv.liv}${grado ? " · " + esc(grado) : ""}` : "Livello e trofei", lv ? Livello.daRiscuotere().length : 0, lv ? (lv.max ? 100 : lv.dentro / lv.serve * 100) : undefined),
     ].join("");
     const dx = [
       tasto("pass", "pass", "Pass", `${esc(PASS.nome)} · Lv ${lvP}`, daRiscuotere(), maxP ? 100 : (S.pass.xp % PASS.xpLivello) / PASS.xpLivello * 100),
       tasto("eventi", "eventi", "Eventi", `Settimana ${esc(SERIE[Settimana.serie()].nome)}`),
-      S.admin || !socialeAttivo() ? "" : tasto("amici", "amici", "Amici", on ? `${on} online adesso` : "Nessuno online", on),
+      S.admin || !socialeAttivo() ? "" : tasto("amici", "amici", "Amici", on ? `${on} online adesso` : "Nessuno online", on, undefined, true),
     ].join("");
     return [sx, dx];
   }
@@ -120,10 +120,19 @@ const Lobby = (() => {
 
   function html() { const [sx, dx] = tasti(); return `<div class="lobby"><nav class="lb-lato sx" aria-label="Cose da fare">${sx}</nav>${htmlEroe()}<nav class="lb-lato dx" aria-label="Pass, eventi e amici">${dx}</nav>${htmlGioca()}${laterale() ? cartellone() : ""}</div><div id="lb-pannello">${htmlPannello()}</div>`; }
 
-  // ---------- lo sfondo: nitido nella home, sfocato e scuro nelle altre pagine ----------
+  // ---------- lo sfondo: la home ha il suo, ogni altra sezione ha il suo posto (2 gen 2027) ----------
+  // il negozio è il mercato al neon, le carte stanno nel caveau, si gioca nello stadio, gli amici sulla terrazza di notte.
+  // Le modalità usano il luogo della loro copertina. L'immagine si scarica solo la prima volta che ci vai.
+  const POSTI = { negozio: "mercato", carte: "caveau", sfida: "stadio", amici: "notte" }; let quale = "";
+  function posto() {
+    const g = VISTA_NAV(vista), m = /^modo-(.+)/.exec(vista), n = vista === "pass" ? "soglia" : vista === "strada" ? "" : m ? (LUOGO_MODO[m[1] === "zone" ? "computer" : m[1]] || LUOGO_MODO.storia)[0] : vista === "storia" ? LUOGO_MODO.storia[0] : vista === "leggenda" ? LUOGO_MODO.leggenda[0] : POSTI[g] || "";
+    const f = innerWidth / innerHeight >= 1 ? "largo" : "alto", nome = n && Ambienti.ha(n + "-" + f) ? n + "-" + f : ""; if (nome === quale) return; quale = nome;
+    if (!nome) { fondale.querySelectorAll(".fd-sez").forEach(e => { e.classList.remove("su"); setTimeout(() => e.classList.contains("su") || e.remove(), 500); }); return; }
+    Ambienti.carica(nome).then(() => { if (quale !== nome) return; const e = document.createElement("div"); e.className = "fd-sez"; e.style.backgroundImage = `url(${Ambienti.url(nome)})`; fondale.querySelector(".fd-luce").before(e); const vecchi = [...fondale.querySelectorAll(".fd-sez")].filter(x => x !== e); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add("su"))); setTimeout(() => vecchi.forEach(x => x.remove()), 600); }).catch(() => { if (quale === nome) quale = ""; });
+  }
   function sfondo() {
     if (!fondale) { fondale = document.createElement("div"); fondale.id = "fondale"; fondale.setAttribute("aria-hidden", "true"); fondale.innerHTML = '<div class="fd-sfoc"></div><div class="fd-img"></div><div class="fd-vivo"></div><div class="fd-luce"></div>'; document.body.prepend(fondale); if (Ambienti.ha("lobby-sfoc")) fondale.querySelector(".fd-sfoc").style.backgroundImage = `url(${Ambienti.url("lobby-sfoc")})`; }
-    const qui = vista === "strada"; document.body.classList.toggle("in-lobby", qui); if (qui) allinea(); else pannello = "";
+    const qui = vista === "strada"; posto(); document.body.classList.toggle("in-lobby", qui); if (qui) allinea(); else pannello = "";
   }
   // le luci che corrono sull'immagine (sfondi.js): seguono la sua posizione, anche quando si sposta col mouse
   let vivo = null; const dove = [0, 0, 1, 1];
@@ -144,7 +153,7 @@ const Lobby = (() => {
     e.style.setProperty("--y", base + "px"); e.style.setProperty("--h", alt + "px"); e.style.setProperty("--r", r + "px");
   }
   function dopo() { sfondo(); }
-  addEventListener("resize", () => { if (!document.body.classList.contains("in-lobby")) return; const l = document.querySelector(".lobby"), c = l && l.querySelector(".lb-noidoku"); if (c) { if (laterale()) { if (c.parentNode !== l) l.append(c); } else { const g = l.querySelector(".lb-giu"); if (c.parentNode !== g) g.prepend(c); } } allinea(); });
+  addEventListener("resize", () => { if (fondale && vista !== "strada") posto(); if (!document.body.classList.contains("in-lobby")) return; const l = document.querySelector(".lobby"), c = l && l.querySelector(".lb-noidoku"); if (c) { if (laterale()) { if (c.parentNode !== l) l.append(c); } else { const g = l.querySelector(".lb-giu"); if (c.parentNode !== g) g.prepend(c); } } allinea(); });
   // sul computer lo sfondo segue appena il mouse
   if (!window.MOTO_RIDOTTO && matchMedia("(hover: hover)").matches) addEventListener("pointermove", e => { if (fondale && document.body.classList.contains("in-lobby")) { fondale.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); fondale.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); } }, { passive: true });
   document.addEventListener("click", e => {

@@ -79,7 +79,7 @@ const Minigiochi = (() => {
   const banner = () => { stato(); const r = rimastiTot();
     return `<button class="mini-banner" data-fx="spinta" data-vista="minigiochi"><span class="mb-luci" aria-hidden="true">${"<i></i>".repeat(16)}</span>
       <span class="mb-icone" aria-hidden="true"><i>🎰</i><i>🎡</i><i>🧠</i></span><span class="mb-testo"><b>Minigiochi</b><small>6 giochi veloci per monete e XP${r ? ` · ${r} premi da prendere oggi` : " · premi di oggi presi"}</small></span>
-      <span class="mb-vai">Gioca ›</span>${r ? `<span class="badge">${r}</span>` : ""}</button>`; };
+      <span class="mb-vai">Gioca ›</span></button>`; };
 
   // ---------------- la finestra a schermo intero ----------------
   // sfondo animato diverso per ogni gioco, barra in alto (indietro, nome, premi, monete), il gioco al centro

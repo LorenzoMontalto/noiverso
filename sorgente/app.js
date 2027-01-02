@@ -401,9 +401,10 @@ function aggiornaTesta() {
   Trofei.controlla();
   const pallino = (g, q) => { const el = $(`.nav [data-vista="${g}"] .badge`); if (el) { el.textContent = q; el.hidden = !q; } };
   pallino("strada", S.admin ? Missioni.pronte() + Livello.daRiscuotere().length : Progressi.totale());
-  try { pallino("sfida", scrigniPronti() + tessereGioca().filter(t => t.id !== "storia" && t.id !== "boss").reduce((n, t) => n + (t.n || 0), 0) + (Boss.stato && (Boss.stato.da_riscuotere || []).length ? 1 : 0)); } catch (e) { /* prima che il gioco sia pronto */ }
-  pallino("carte", bustineTotali() + potenziabili() + Trofei.pronti() + Scambi.inArrivo);
-  pallino("amici", daRiscuotere());
+  // 2 gen 2027: i numeri rossi contano solo quello che si ritira o si apre, non i promemoria (partite rimaste, carte da potenziare)
+  try { pallino("sfida", scrigniPronti() + (storiaFinita() ? scrigniPronti(true) : 0) + (!S.admin && attivoExtra() && (Arena.stato() || {}).finita ? 1 : 0) + (Boss.stato && (Boss.stato.da_riscuotere || []).length ? 1 : 0)); } catch (e) { /* prima che il gioco sia pronto */ }
+  pallino("carte", bustineTotali() + Trofei.pronti() + Scambi.inArrivo);
+  pallino("amici", 0);
 }
 
 function bustinaDelGiorno() {
@@ -886,8 +887,9 @@ const Riepilogo = {
 // nov 2026: il menu ha 5 sezioni (Home, Gioca, Carte, Negozio, Amici). Le pagine restano quelle di prima, ma ognuna sta
 // dentro una sezione: «Gioca» è la griglia delle modalità, e ogni modalità ha la sua pagina (modo-…) con «‹ Tutte le modalità».
 const MODI_PAGINA = ["modo-gara", "modo-coppa", "modo-zone", "modo-storia", "modo-leggenda", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-enigma", "modo-amici", "modo-vivo"];
-const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "admin", "minigiochi", ...MODI_PAGINA];
-const GRUPPI = { strada: ["strada"], sfida: ["sfida", "storia", "leggenda", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "pass"], admin: ["admin"] };
+const VISTE = ["strada", "storia", "leggenda", "bustine", "negozio", "album", "squadra", "sfida", "pass", "classifica", "online", "admin", "minigiochi", ...MODI_PAGINA];
+// 2 gen 2027: il Pass si apre dalla Home (prima stava dentro «Amici»); in Amici ci sono la classifica e chi è online
+const GRUPPI = { strada: ["strada", "pass"], sfida: ["sfida", "storia", "leggenda", "minigiochi", ...MODI_PAGINA], carte: ["bustine", "album", "squadra"], negozio: ["negozio"], amici: ["classifica", "online"], admin: ["admin"] };
 const VISTA_NAV = v => Object.keys(GRUPPI).find(g => GRUPPI[g].includes(v)) || v;
 const ultimaDelGruppo = {};
 // toccando «Carte» o «Amici» si torna alla pagina dove eri rimasto (Carte apre le Bustine se ce n'è qualcuna da aprire)
@@ -896,13 +898,18 @@ function primaDelGruppo(g) {
   if (g === "amici") return ultimaDelGruppo.amici || "classifica";
   return g;
 }
-// sopra le pagine di Carte e Amici: le sotto-schede; sopra le pagine delle modalità: il ritorno alla griglia
+// sopra ogni pagina la stessa targa con il nome della sezione e, se serve, una fila sola di schede (2 gen 2027)
 function testaGruppo(v) {
-  const g = VISTA_NAV(v), num = n => n ? `<span class="badge">${n}</span>` : "";
-  const schede = voci => `<h2 class="tg-tit"><span>${g === "carte" ? "Collezione" : "Amici"}</span></h2><div class="sotto-nav" role="tablist">${voci.map(([id, t, n]) => `<button role="tab" data-vista="${id}" data-fx="salto" aria-current="${id === v ? "page" : "false"}">${t}${num(n)}</button>`).join("")}</div>`;
-  if (g === "carte") return schede([["bustine", "Bustine", bustineTotali()], ["album", "Album", potenziabili() + Trofei.pronti() + Scambi.inArrivo], ["squadra", "Mazzi", 0]]);
-  if (g === "amici") return schede([["classifica", "Classifica", 0], ["pass", "Pass", daRiscuotere()]]);
-  if (g === "sfida" && v !== "sfida") return `<button class="torna-gioca" data-vista="sfida" data-fx="salto">‹ Tutte le modalità</button>`;
+  const g = VISTA_NAV(v), num = n => n ? `<span class="badge">${n}</span>` : "", conta = n => n ? `<i class="sn-n">${n}</i>` : "";
+  const targa = (t, da) => `<h2 class="tg-tit">${da ? `<button class="md-ind tg-ind" data-vista="${da}" aria-label="Torna indietro">‹</button>` : ""}<span>${t}</span></h2>`;
+  const schede = voci => `<div class="sotto-nav" role="tablist">${voci.filter(Boolean).map(([attr, t, si, segno]) => `<button role="tab" ${attr} data-fx="salto" aria-current="${si ? "page" : "false"}">${t}${segno || ""}</button>`).join("")}</div>`;
+  if (g === "carte") { const a = v === "album" ? albumScheda : "", s = (k, t, n) => [`data-scheda-album="${k}"`, t, a === k, n];
+    return targa("Carte") + schede([s("carte", "Album"), ['data-vista="squadra"', "Mazzi", v === "squadra"], ['data-vista="bustine"', "Bustine", v === "bustine", conta(bustineTotali())], s("trofei", "Trofei", num(Trofei.pronti())), s("scambi", "Scambi", num(Scambi.inArrivo))]); }
+  if (g === "amici") { const soc = socialeAttivo() && !S.admin; return targa("Amici") + (soc ? schede([['data-vista="classifica"', "Classifica", v === "classifica"], ['data-vista="online"', "Online", v === "online", conta(Online.quantiOnline())]]) : ""); }
+  if (g === "negozio") return targa("Negozio") + schede(SCHEDE_NEGOZIO.map(([k, t]) => [`data-negozio-scheda="${k}"`, t, k === negozioScheda]));
+  if (v === "pass") return targa("Pass", "strada");
+  if (v === "sfida") return targa("Gioca");
+  if (g === "sfida") return `<button class="torna-gioca" data-vista="sfida" data-fx="salto">‹ Tutte le modalità</button>`;
   return "";
 }
 const htmlVista = v => testaGruppo(v) + FUNZIONI_VISTE()[v]();
@@ -999,7 +1006,7 @@ function spostaIndicatore() {
   if (b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, negozio: vistaNegozio, album: vistaAlbum, squadra: vistaSquadra, sfida: vistaSfida, pass: vistaPass, classifica: vistaClassifica, admin: vistaAdmin, storia: vistaStoria, minigiochi: () => Minigiochi.html(), leggenda: () => vistaStoria(true), ...Object.fromEntries(MODI_PAGINA.map(v => [v, () => vistaModo(v.slice(5))])) });
+const FUNZIONI_VISTE = () => ({ strada: vistaStrada, bustine: vistaBustine, negozio: vistaNegozio, album: vistaAlbum, squadra: vistaSquadra, sfida: vistaSfida, pass: vistaPass, classifica: vistaClassifica, online: () => `<section>${Pannelli.amici() || vuoto("Qui vedi gli amici collegati quando giochi con il tuo account.", "Vai alla classifica", "vai-classifica")}</section>`, admin: vistaAdmin, storia: vistaStoria, minigiochi: () => Minigiochi.html(), leggenda: () => vistaStoria(true), ...Object.fromEntries(MODI_PAGINA.map(v => [v, () => vistaModo(v.slice(5))])) });
 let ultimaVistaDisegnata = "";
 function disegna() {
   aggiornaTesta();
@@ -1055,9 +1062,9 @@ function apriComeSiGioca() {
     ${gruppo("Il menu", [
       ["🏠 Home", "La tua carta sulla pedana, GIOCA per ripartire dall'ultima modalità e, ai lati, le cose da fare, le missioni, i progressi, il pass, gli eventi e gli amici online"],
       ["⚔️ Gioca", "Tutte le modalità: tocca un riquadro per vedere come funziona e iniziare"],
-      ["🎴 Carte", "Le <b>Bustine</b> da aprire, l'<b>Album</b> (carte, trofei e scambi) e i tuoi <b>Mazzi</b>."],
+      ["🎴 Carte", "L'<b>Album</b>, i tuoi <b>Mazzi</b>, le <b>Bustine</b> da aprire, i <b>Trofei</b> e gli <b>Scambi</b>."],
       ["🛒 Negozio", "Bustine, tavoli, animazioni di vittoria, dorsi e cornici"],
-      ["🏆 Amici", "La <b>Classifica</b> del gruppo e il <b>Pass</b>"],
+      ["🏆 Amici", "La <b>Classifica</b> del gruppo e chi è <b>Online</b> adesso"],
     ])}
     ${gruppo("La battaglia", [
       ["In breve", "Un mazzo da <b>12 carte</b>, <b>3 zone</b>, <b>6 turni</b>. Vince chi ha più potenza in almeno 2 zone. <button class=\"btn piccolo\" data-zona=\"regole\">Le regole complete</button>"],
@@ -1086,7 +1093,7 @@ function apriComeSiGioca() {
       ["Classifica", "Si sale con le corone, che vinci nella <b>Classificata</b> (Gioca): zone vinte per la tua serie di vittorie, e la posta le raddoppia. Ogni settimana lì valgono solo 10 serie. C'è anche la <b>Coppa</b>: cinque partite uguali per tutti. Le corone danno anche un grado, da Bronzo a Leggenda. Ogni lunedì a mezzanotte si riparte da zero e arrivano i premi."],
       ["Pass", "Le sfide del pass (3 al giorno, 4 alla settimana) danno tanta esperienza; battaglie e bustine ne danno un po'. Ogni livello del pass sblocca un premio."],
       ["Livello giocatore", "Sale con tutto quello che fai e non finisce mai. Ogni livello ha un premio, alcuni anche un titolo o un cosmetico."],
-      ["Trofei e titoli", "Nell'Album, scheda Trofei: ognuno dà monete e un titolo da mostrare sotto il tuo nome."],
+      ["Trofei e titoli", "In Carte, scheda Trofei: ognuno dà monete e un titolo da mostrare sotto il tuo nome."],
     ])}
     <div class="azioni centro"><button class="btn piccolo" data-fx="salto" data-azione="rifai-tutorial">Rifai il tutorial</button>${S.admin ? "" : `<button class="btn piccolo" data-azione="novita-rivedi">Le novità</button>`}</div>
   </section>
@@ -1098,24 +1105,24 @@ function htmlBustina(t, spenta) {
   const T = TIPI_BUSTINA[t];
   return `<div class="bustina-3d b-${t}${spenta ? " spenta" : ""}" style="--c:${T.colore || "var(--neon)"}" data-inclina><div class="bustina-faccia"><svg class="bst" aria-hidden="true"><use href="#bst"/></svg><i class="bustina-simbolo${/^[A-Z]{3}$/.test(T.simbolo || "") ? " sigla" : ""}">${T.simbolo || "N"}</i><span>NOIVERSO</span><small>${T.carte} carte</small></div></div>`;
 }
+// 2 gen 2027: una riga sola per dire cosa c'è di speciale dentro
+const breveBustina = t => ({ benvenuto: "Le prime del tuo mazzo", normale: "L'ultima almeno Rara", epica: "L'ultima almeno Epica", mega: "8 carte, l'ultima almeno Epica", leggendaria: "Una Leggendaria sicura", ultra: "Una carta Ultra sicura" })[t] || (TIPI_BUSTINA[t].serie ? `Solo carte ${SERIE[TIPI_BUSTINA[t].serie].nome}` : TIPI_BUSTINA[t].desc);
 function vistaBustine() {
   const disponibili = ORDINE_BUSTINE.filter(t => S.inventario[t] > 0);
-  const tot = disponibili.reduce((a, t) => a + S.inventario[t], 0);
   return `
   <section>
-    <div class="titolo-riga"><h2>Le tue bustine</h2><p class="nota">${tot ? `Ne hai ${tot} da aprire. Ogni bustina aperta dà ${XP_BUSTINA} XP al pass.` : "Non hai bustine da aprire."}</p>
-      <button class="btn oro" data-fx="salto" data-azione="vai-negozio" data-scheda="bustine">Vai al negozio</button></div>
     ${htmlPieta()}
     ${disponibili.length ? `<div class="scaffale">
       ${disponibili.map(t => `
-        <div class="bustina-box">
+        <div class="bustina-box" style="--c:${TIPI_BUSTINA[t].colore || "var(--neon)"}">${S.inventario[t] > 1 ? `<span class="bb-n">×${S.inventario[t]}</span>` : ""}
           ${htmlBustina(t)}
           <b>${esc(TIPI_BUSTINA[t].nome)}</b>
-          <span class="nota">${esc(TIPI_BUSTINA[t].desc)}</span>
-          <button class="btn primario" data-fx="onda" data-apri="${t}">Apri${S.inventario[t] > 1 ? ` · ne hai ${S.inventario[t]}` : ""}</button>
-          ${S.inventario[t] > 1 ? `<button class="btn oro" data-fx="coriandoli" data-apri-blocco="${t}">Apri ${quanteInBlocco(t)} insieme</button>` : ""}
+          <span class="nota">${esc(breveBustina(t))}</span>
+          <button class="btn primario" data-fx="onda" data-apri="${t}">Apri</button>
+          ${S.inventario[t] > 1 ? `<button class="btn oro" data-fx="coriandoli" data-apri-blocco="${t}">Aprine ${quanteInBlocco(t)} insieme</button>` : ""}
         </div>`).join("")}
-    </div>` : `<div class="vuoto-bustine">
+    </div>
+    <div class="azioni centro"><button class="btn" data-fx="salto" data-azione="vai-negozio" data-scheda="bustine">Comprane altre</button></div>` : `<div class="vuoto-bustine">
       ${htmlBustina("normale", true)}
       <p>Ogni giorno ne ricevi una gratis. Le altre le trovi nel negozio, nel pass e negli scrigni della storia.</p>
       <button class="btn primario" data-fx="onda" data-azione="vai-negozio" data-scheda="bustine">Compra bustine</button>
@@ -1133,25 +1140,18 @@ function offertaDelGiorno() {
 // nov 2026: il pacco da 5 bustine costa il 15% in meno (arrotondato alle decine), anche sopra lo sconto della serie della settimana
 const SCONTO_PACCO5 = .15;
 const prezzoPacco5 = t => Math.round(Settimana.prezzo(t) * 5 * (1 - SCONTO_PACCO5) / 10) * 10;
-function htmlProdotto(t, compatta) {
-  const T = TIPI_BUSTINA[t], n = S.inventario[t] || 0, ev = Settimana.inEvidenza(t), prezzo = Settimana.prezzo(t);
-  // riga compatta: bustina piccola, nome, prezzi (la descrizione è nel titolo del gruppo)
-  if (compatta) return `<div class="prodotto riga ${ev ? "in-evidenza" : ""}" style="--c:${T.colore}">
+// 2 gen 2027: bustina grande, una riga, e il prezzo ben visibile. Le serie mostrano anche quante carte hai già
+function htmlProdotto(t, serie) {
+  const T = TIPI_BUSTINA[t], n = S.inventario[t] || 0, ev = Settimana.inEvidenza(t), prezzo = Settimana.prezzo(t), cinque = prezzoPacco5(t), num = x => x.toLocaleString("it-IT"), moneta = `<i class="moneta-ico"></i>`;
+  const l = serie ? CARTE.filter(c => c.serie === T.serie) : [], mie = l.filter(c => S.carte[c.id]).length;
+  return `<div class="prodotto pb${serie ? " pb-s" : ""}${ev ? " in-evidenza" : ""}" style="--c:${T.colore}">
+    ${ev ? `<span class="ev-etichetta">−${Math.round(Settimana.SCONTO * 100)}%<u> questa settimana</u></span>` : ""}${n ? `<button type="button" class="pb-hai" data-fx="spinta" data-apri="${t}" aria-label="Ne hai ${n}: aprine una">Apri ×${n}</button>` : ""}
     ${htmlBustina(t)}
-    <div class="pr-testo"><b>${esc(T.nome.replace(/^Bustina /, ""))}</b>${ev ? `<span class="ev-mini">Serie della settimana −${Math.round(Settimana.SCONTO * 100)}%</span>` : ""}${n ? `<button type="button" class="btn piccolo oro apri-subito" data-fx="spinta" data-apri="${t}">Ne hai ${n}: apri</button>` : ""}</div>
+    <b>${esc(serie ? SERIE[T.serie].nome : T.nome)}</b>
+    <span class="nota">${serie ? mie === l.length ? "Completa ✓" : `${mie} di ${l.length} carte` : esc(breveBustina(t))}</span>
     <div class="prodotto-prezzi">
-      <button class="btn primario" data-fx="monete" data-compra="${t}:1" ${S.admin || S.monete >= prezzo ? "" : "disabled"}>${ev ? `<s>${T.prezzo}</s> ` : ""}${prezzo} <i class="moneta-ico"></i></button>
-      <button class="btn pacco5" data-fx="monete" data-compra="${t}:5" ${S.admin || S.monete >= prezzoPacco5(t) ? "" : "disabled"} title="5 bustine scontate del ${Math.round(SCONTO_PACCO5 * 100)}%">×5 · ${prezzoPacco5(t)} <em>−${Math.round(SCONTO_PACCO5 * 100)}%</em></button>
-    </div></div>`;
-  return `<div class="prodotto ${ev ? "in-evidenza" : ""}" style="--c:${T.colore}">
-    ${ev ? `<span class="ev-etichetta">Serie della settimana · −${Math.round(Settimana.SCONTO * 100)}%</span>` : ""}
-    ${htmlBustina(t)}
-    <b>${esc(T.nome)}</b>
-    <span class="nota">${esc(T.desc)}</span>
-    ${n ? `<span class="ne-hai">Ne hai ${n}</span><button type="button" class="btn piccolo oro apri-subito" data-fx="spinta" data-apri="${t}">Apri subito</button>` : ""}
-    <div class="prodotto-prezzi">
-      ${ev ? `<s class="nota">${T.prezzo}</s>` : ""}<button class="btn primario" data-fx="monete" data-compra="${t}:1" ${S.admin || S.monete >= prezzo ? "" : "disabled"}>${prezzo} <i class="moneta-ico"></i></button>
-      <button class="btn pacco5" data-fx="monete" data-compra="${t}:5" ${S.admin || S.monete >= prezzoPacco5(t) ? "" : "disabled"} title="5 bustine scontate del ${Math.round(SCONTO_PACCO5 * 100)}%">×5 · <s>${prezzo * 5}</s> ${prezzoPacco5(t)} <em>−${Math.round(SCONTO_PACCO5 * 100)}%</em></button>
+      <button class="btn primario" data-fx="monete" data-compra="${t}:1" aria-label="Compra per ${prezzo} monete" ${S.admin || S.monete >= prezzo ? "" : "disabled"}>${ev ? `<s>${T.prezzo}</s> ` : ""}${num(prezzo)} ${moneta}</button>
+      <button class="btn piccolo pacco5" data-fx="monete" data-compra="${t}:5" ${S.admin || S.monete >= cinque ? "" : "disabled"} title="5 bustine: ${num(cinque)} monete invece di ${num(prezzo * 5)}">×5 · ${num(cinque)}</button>
     </div>
   </div>`;
 }
@@ -1162,27 +1162,28 @@ function vistaNegozio() {
   const off = offertaDelGiorno(), TO = TIPI_BUSTINA[off.t];
   const peso = ORDINE_RARITA.reduce((a, r) => a + RARITA[r].peso, 0);
   // classiche: schede grandi; per serie e per stile: righe compatte (la descrizione è la stessa per tutte, la dico una volta)
-  const gruppo = (g, titolo, nota, compatta) => `<div class="titolo-riga piccola"><h3>${titolo}</h3><p class="nota">${nota}</p></div>
-    <div class="vetrina${compatta ? " compatta" : ""}">${ORDINE_BUSTINE.filter(t => TIPI_BUSTINA[t].gruppo === g).map(t => htmlProdotto(t, compatta)).join("")}</div>`;
+  // le serie: prima quella della settimana, poi quelle da completare, in fondo quelle finite
+  const finita = t => { const s = TIPI_BUSTINA[t].serie; return s && CARTE.every(c => c.serie !== s || S.carte[c.id]) ? 1 : 0; };
+  const gruppo = (g, titolo, nota, serie) => `<div class="titolo-riga piccola"><h3>${titolo}</h3><p class="nota">${nota}</p></div>
+    <div class="vetrina ${serie ? "v-serie" : "v-classiche"}">${ORDINE_BUSTINE.filter(t => TIPI_BUSTINA[t].gruppo === g).sort((a, b) => (Settimana.inEvidenza(b) ? 1 : 0) - (Settimana.inEvidenza(a) ? 1 : 0) || finita(a) - finita(b)).map(t => htmlProdotto(t, serie)).join("")}</div>`;
   const segreti = (S.codici || []).filter(x => x.titolo);
   const sch = SCHEDE_NEGOZIO.some(([k]) => k === negozioScheda) ? negozioScheda : "offerte";
   let corpo = "";
   if (sch === "offerte") corpo = `
     <div class="offerta" style="--c:${TO.colore}">
-      <div class="offerta-etichetta">Offerta del giorno · −${Math.round(SCONTO_OFFERTA * 100)}%</div>
       ${htmlBustina(off.t, off.presa)}
       <div class="offerta-info">
-        <b>${esc(TO.nome)}</b><span class="nota">${esc(TO.desc)}</span>
-        <div class="prodotto-prezzi">${off.presa ? `<span class="nota">Presa! Domani arriva un'altra offerta.</span>`
-          : `<s>${TO.prezzo}</s><button class="btn oro" data-fx="monete" data-compra="${off.t}:offerta" ${S.admin || S.monete >= off.prezzo ? "" : "disabled"}>${off.prezzo} <i class="moneta-ico"></i></button><small class="nota">una sola al giorno</small>`}</div>
-      </div>
+        <span class="offerta-etichetta">Solo oggi <b>−${Math.round(SCONTO_OFFERTA * 100)}%</b></span>
+        <b>${esc(TO.nome)}</b><span class="nota">${esc(breveBustina(off.t))}</span>
+        ${off.presa ? `<span class="nota">Presa! Domani ne arriva un'altra.</span>`
+          : `<button class="btn oro grande" data-fx="monete" data-compra="${off.t}:offerta" ${S.admin || S.monete >= off.prezzo ? "" : "disabled"}><s>${TO.prezzo}</s> ${off.prezzo} <i class="moneta-ico"></i></button>`}
+      </div><strong class="offerta-pc" aria-hidden="true">−${Math.round(SCONTO_OFFERTA * 100)}%</strong>
     </div>
     ${Offerte.html()}
     ${Stili.htmlPotenziatori()}
     ${Arredi.htmlLusso()}
     <div class="codice-box">
       <h3>Codice promozionale</h3>
-      <p class="nota">Hai un codice? Scrivilo qui. Alcuni nascondono delle sorprese…</p>
       <form id="form-codice-promo" class="codice-riga" autocomplete="off">
         <input id="codice-input" maxlength="40" placeholder="Scrivi il codice" autocapitalize="characters" spellcheck="false">
         <button class="btn primario" data-fx="onda" type="submit">Usa</button>
@@ -1191,22 +1192,20 @@ function vistaNegozio() {
       ${segreti.length ? `<div class="segreti"><span class="nota">Sorprese trovate:</span> ${segreti.map(x => `<button class="chip" data-fx="gelatina" data-riapri-codice="${esc(x.codice)}">${esc(x.titolo)}</button>`).join(" ")}</div>` : ""}
     </div>`;
   else if (sch === "bustine") corpo = `
-    ${gruppo("classiche", "Classiche", "Da tutte le serie.")}
-    ${gruppo("serie", "Per serie", `4 carte solo di quella serie, l'ultima almeno Rara: per completare l'album. Il pacco da 5 costa il ${Math.round(SCONTO_PACCO5 * 100)}% in meno.`, true)}
+    ${gruppo("classiche", "Classiche", `Con ×5 risparmi il ${Math.round(SCONTO_PACCO5 * 100)}%`)}
+    ${gruppo("serie", "Per serie", "Per completare l'album", true)}
     ${htmlPieta()}
-    <table class="probabilita">
+    <details class="nx-info"><summary>Le probabilità</summary><table class="probabilita">
       <caption>Probabilità per carta nella bustina classica</caption>
       <thead><tr><th>Rarità</th><th>Prime carte</th><th>Ultima carta</th></tr></thead>
       <tbody>${ORDINE_RARITA.map(r => `<tr><td><span class="pallino r-${r}"></span>${RARITA[r].nome}</td><td>${(RARITA[r].peso / peso * (1 - PROB_JOLLY) * 100).toFixed(1)}%</td><td>${RARITA[r].peso4}%</td></tr>`).join("")}
         <tr><td><span class="pallino r-jolly"></span>Jolly</td><td>${(PROB_JOLLY * 100).toFixed(1)}%</td><td>0%</td></tr></tbody>
     </table>
-    <p class="nota piccola">I Jolly escono solo nelle bustine classiche (non in quelle di una serie o nella Ultra) e mai come ultima carta: circa 1 bustina normale su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 3)))} e 1 Mega bustina su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 7)))}.</p>`;
+    <p class="nota piccola">I Jolly escono solo nelle bustine classiche (non in quelle di una serie o nella Ultra) e mai come ultima carta: circa 1 bustina normale su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 3)))} e 1 Mega bustina su ${Math.round(1 / (1 - Math.pow(1 - PROB_JOLLY, 7)))}.</p></details>`;
   else if (sch === "battaglia") corpo = Arredi.htmlNegozio();
   else corpo = Cosmetici.htmlNegozio();
   return `
   <section class="negozio">
-    <div class="titolo-riga"><h2>Negozio</h2><p class="nota">Hai <b>${S.admin ? "∞" : S.monete}</b> monete. Le bustine che compri finiscono in <b>Carte › Bustine</b>, pronte da aprire.</p></div>
-    <div class="sotto-nav negozio-schede" role="tablist">${SCHEDE_NEGOZIO.map(([k, t]) => `<button role="tab" data-negozio-scheda="${k}" data-fx="salto" aria-current="${k === sch ? "page" : "false"}">${t}</button>`).join("")}</div>
     ${corpo}
   </section>`;
 }
@@ -1655,7 +1654,7 @@ function vuoto(testo, bottone, azione) {
 function tessereGioca() {
   const t = [], soc = socialeAttivo(), ingr = n => `Ingresso ${n} monete`;
   { const g = Gara.stato, p = Gara.posto(); t.push({ g: "gara", id: "gara", ico: "👑", nome: "Classificata", desc: "Batti i mazzi dei tuoi amici, guidati dal computer, e scala la classifica della settimana", stato: !g ? "Riparte ogni lunedì" : p ? `${p}° posto · ${Gara.corone(Gara.mia().corone)}` : "Vinci la prima corona", vista: "modo-gara" }); }
-  if (soc && !S.admin) { const f = Coppa.fatte(); t.push({ g: "gara", id: "coppa", ico: "🏆", nome: "Coppa della settimana", desc: "Cinque partite a carte uguali per tutti: stesso mazzo, stesse pescate, stesso avversario. Conta solo come giochi", stato: f === null ? "Riparte ogni lunedì" : f >= 5 ? `Finita · ${Coppa.punti()} punti` : `Partita ${f + 1} di 5`, n: f !== null && f < 5 ? 5 - f : 0, vista: "modo-coppa" }); }
+  if (soc && !S.admin) { const f = Coppa.fatte(); t.push({ g: "gara", id: "coppa", ico: "🏆", nome: "Coppa della settimana", desc: "Cinque partite a carte uguali per tutti: stesso mazzo, stesse pescate, stesso avversario. Conta solo come giochi", stato: f === null ? "Riparte ogni lunedì" : f >= 5 ? `Finita · ${Coppa.punti()} punti` : `Partita ${f + 1} di 5`, vista: "modo-coppa" }); }
   // per iniziare
   const p = prossimaTappa(), sc = scrigniPronti();
   t.push({ g: "inizia", id: "storia", ico: "📖", nome: "Storia", desc: "Il racconto a capitoli: batti i nemici tappa dopo tappa", stato: p ? `Capitolo ${p.k + 1} di ${STORIA.length}` : "Completata!", n: sc, vista: "modo-storia" });
@@ -1670,10 +1669,10 @@ function tessereGioca() {
   const se = SERIE[Settimana.serie()];
   t.push({ g: "eventi", id: "settimana", ico: se ? se.simbolo : "📅", nome: "Sfide della settimana", desc: "3 sfide speciali sulla serie della settimana", stato: se ? `Serie: ${se.nome}` : "", vista: "modo-settimana" });
   if (soc) { const b = Boss.stato, colpi = b ? b.colpi_oggi || 0 : 0, pr = b && (b.da_riscuotere || []).length;
-    t.push({ g: "eventi", id: "boss", ico: "👹", nome: "Boss della settimana", desc: "Un boss gigante che tutto il gruppo colpisce insieme", stato: !b ? "…" : pr ? "Premio da riscuotere" : `Boss n° ${b.numero || 1} · attacchi oggi ${colpi} di 3`, n: b && !S.admin && (pr || colpi < 3) ? (pr ? 1 : 3 - colpi) : 0, vista: "modo-boss" }); }
+    t.push({ g: "eventi", id: "boss", ico: "👹", nome: "Boss della settimana", desc: "Un boss gigante che tutto il gruppo colpisce insieme", stato: !b ? "…" : pr ? "Premio da riscuotere" : `Boss n° ${b.numero || 1} · attacchi oggi ${colpi} di 3`, n: !S.admin && pr ? 1 : 0, vista: "modo-boss" }); }
   const bg = BossGiorno.sbloccato();
   t.push({ g: "eventi", id: "bossgiorno", ico: "☠️", nome: "Boss del giorno", desc: "Un boss diverso ogni giorno, molto forte", stato: !bg ? "🔒 Si sblocca finendo la storia" : BossGiorno.battutoOggi() ? "Battuto oggi ✓" : "Nuovo oggi", chiusa: !bg, vista: "modo-bossgiorno" });
-  { const m = Enigma.mio(); t.push({ g: "eventi", id: "enigma", ico: "🧩", nome: "Enigma del giorno", desc: "La stessa battaglia per tutti: vinci con più vantaggio che puoi", stato: m && m.migliore ? `Il tuo migliore oggi: +${Enigma.vantaggio(m.migliore)}` : "Nuovo oggi", n: !S.admin && !(m && m.migliore) ? 1 : 0, vista: "modo-enigma" }); }
+  { const m = Enigma.mio(); t.push({ g: "eventi", id: "enigma", ico: "🧩", nome: "Enigma del giorno", desc: "La stessa battaglia per tutti: vinci con più vantaggio che puoi", stato: m && m.migliore ? `Il tuo migliore oggi: +${Enigma.vantaggio(m.migliore)}` : "Nuovo oggi", vista: "modo-enigma" }); }
   // con gli amici
   if (soc) {
     const on = Online.quantiOnline();
@@ -1691,7 +1690,6 @@ function vistaSfida() {
       <span class="cop-sfondo" aria-hidden="true">${decoroModo(x.id)}</span>
       <span class="t-ico" aria-hidden="true">${emblemaModo(x.id)}</span><span class="t-testo"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${x.stato ? `<em>${esc(x.stato)}</em>` : ""}</span>${x.n ? `<span class="badge">${x.n}</span>` : ""}</button>`;
   return `<section class="gioca">
-    <div class="titolo-riga"><h2>Gioca</h2></div>
     ${Zone.htmlScelta()}
     ${GR.map(([g, tit, nota]) => { const l = t.filter(x => x.g === g); return l.length ? `<h3 class="gioca-gruppo">${tit}</h3>${nota ? `<p class="nota gioca-nota">${nota}</p>` : ""}<div class="tessere">${l.map(tessera).join("")}</div>${g === "inizia" ? Minigiochi.banner() : ""}` : ""; }).join("")}
   </section>`;
@@ -3216,7 +3214,7 @@ document.addEventListener("click", e => {
   if (t.dataset.tappaVia) { const [k, i] = t.dataset.tappaVia.split(":").map(Number); schermoIntero(true); avviaStoria(k, i); return; }
   if (t.dataset.scrigno) { const [k, id] = t.dataset.scrigno.split(":"); riscuotiScrigno(+k, id, t); return; }
   if (t.dataset.edFiltro) { edFiltro = t.dataset.edFiltro; aggiornaEditor(true); return; }
-  if (t.dataset.negozioScheda) { negozioScheda = t.dataset.negozioScheda; disegna(); return; }
+  if (t.dataset.negozioScheda) { negozioScheda = t.dataset.negozioScheda; disegna(); scrollTo(0, 0); return; }
   if (t.dataset.albumAmico) { Vetrina.apriAlbumAmico(t.dataset.albumAmico); return; }
   if (t.dataset.vista) { if (B) return; vai(t.dataset.vista); return; }
   if (t.dataset.filtro !== undefined) { Schermate.apriSerie(t.dataset.filtro); return; }
@@ -3235,7 +3233,7 @@ document.addEventListener("click", e => {
   if (t.dataset.sfidaSettimana !== undefined) { Settimana.avvia(+t.dataset.sfidaSettimana); return; }
   if (t.dataset.riscuotiSettimana) { Settimana.riscuoti(t.dataset.riscuotiSettimana); return; }
   if (t.dataset.adminEvidenza !== undefined) { Settimana.salvaAdmin(t.dataset.adminEvidenza); return; }
-  if (t.dataset.schedaAlbum) { albumScheda = t.dataset.schedaAlbum; if (albumScheda === "scambi") Scambi.carica(); disegna(); return; }
+  if (t.dataset.schedaAlbum) { const era = albumScheda; albumScheda = t.dataset.schedaAlbum; if (albumScheda === "scambi") Scambi.carica(); if (vista !== "album") vai("album"); else { if (era === albumScheda) Schermate.da(); disegna(); } scrollTo(0, 0); return; }
   if (t.dataset.trofeo) { Trofei.riscuoti(t.dataset.trofeo, t); return; }
   if (t.dataset.titolo !== undefined) { Trofei.scegliTitolo(t.dataset.titolo); return; }
   if (t.dataset.titoloProfilo !== undefined) {

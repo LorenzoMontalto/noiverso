@@ -73,7 +73,7 @@ async def giro(b, nome, w, h, mobile):
     controlla(f"[{nome}] podio: tutto al centro del gradino", await J("[...document.querySelectorAll('#prova-podio .cl-p')].length === 3 && [...document.querySelectorAll('#prova-podio .cl-p')].every(p => { const q = p.getBoundingClientRect(), m = q.left + q.width / 2; return q.width > 40 && [...p.children].every(x => { const y = x.getBoundingClientRect(); return Math.abs(y.left + y.width / 2 - m) < 2 && y.width <= q.width + 1; }); })"))
     await J("document.querySelector('#prova-podio')?.remove()")
     # le pagine principali
-    for v in ["squadra", "album", "negozio", "sfida", "pass", "storia", "classifica", "strada",
+    for v in ["squadra", "album", "negozio", "sfida", "pass", "storia", "classifica", "online", "strada",
               "modo-storia", "modo-leggenda", "leggenda", "modo-zone", "modo-arena", "modo-settimana", "modo-boss", "modo-bossgiorno", "modo-vivo", "modo-amici"]:
         await J(f"chiudiModale(); vai('{v}')"); await pg.wait_for_timeout(700)
         controlla(f"[{nome}] pagina {v}", await J(f"vista === '{v}' && document.querySelector('#vista').innerText.length > 40"))
@@ -94,10 +94,11 @@ async def giro(b, nome, w, h, mobile):
     await tocca(".pf-lista [data-pf-metti]", "profilo: la carta va in vetrina", "Vetrina.lista().length === 1 && document.querySelectorAll('.pf-v .zc-arte').length === 1")
     await tocca("#modale-chiudi", "profilo: si chiude", "document.querySelector('#modale').hidden")
     await J("vai('squadra')"); await pg.wait_for_timeout(500)
+    await tocca("[data-fl-apri=mazzi]", "mazzi: i filtri si aprono", "!document.querySelector('#zona-filtri').classList.contains('chiusa')")
     await tocca('.fl-b[data-f=rar][data-k=comune]', "mazzi: filtro per rarità sopra la lista", "document.querySelector('.fl-b[data-f=rar][data-k=comune]').getAttribute('aria-pressed') === 'true'")
     await J("document.querySelector('[data-zona=f-via]')?.click()")
     # nov 2026: il menu a 5 sezioni e le schede del negozio
-    for g, attesa in [("sfida", "sfida"), ("carte", "bustine|album|squadra"), ("negozio", "negozio"), ("amici", "classifica|pass"), ("strada", "strada")]:
+    for g, attesa in [("sfida", "sfida"), ("carte", "bustine|album|squadra"), ("negozio", "negozio"), ("amici", "classifica|online"), ("strada", "strada")]:
         await J(f"chiudiModale(); document.querySelector('.nav [data-vista=\"{g}\"]').click()"); await pg.wait_for_timeout(700)
         controlla(f"[{nome}] menu: {g}", await J(f"/^({attesa})$/.test(vista)"))
     await J("vai('negozio')"); await pg.wait_for_timeout(500)

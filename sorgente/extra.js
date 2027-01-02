@@ -187,8 +187,8 @@ const Cosmetici = (() => {
     const profilo = Object.keys(CAT).filter(id => CAT[id].prezzo && TIPI[CAT[id].tipo]);
     const zc = (cc) => `<div class="zc cc-prova">${Zone.htmlCartaZ(prova.id, { subito: 1, st: { c: cc } })}</div>`;
     const anteprima = id => CAT[id].tipo === "cornice" ? avatar(S.profilo.avatar, id, "grande") : CAT[id].tipo === "nome" ? `<b class="cosm-prova-nome ${classeNome(id)}">${esc(S.profilo.nome || "Nome")}</b>` : `<i class="cosm-prova-sfondo ${classeSfondo(id)}"></i>`;
-    return `<div class="titolo-riga piccola"><h3>Dorsi delle carte</h3><p class="nota">Il disegno dietro le carte coperte: lo vede anche l'avversario. «Usa» lo mette sul mazzo in uso; per gli altri apri il mazzo in Carte › Mazzi.</p></div>${htmlRetri()}
-      <div class="titolo-riga piccola"><h3>Cornici delle carte</h3><p class="nota">Le compri una volta e le metti su tutte le carte che vuoi, dal dettaglio della carta. Le vedono anche gli amici, in classifica e in battaglia. Non cambiano la forza.</p></div>
+    return `<div class="titolo-riga piccola"><h3>Dorsi delle carte</h3><p class="nota">Li vede anche l'avversario</p></div>${htmlRetri()}
+      <div class="titolo-riga piccola"><h3>Cornici delle carte</h3><p class="nota">Una volta tue, vanno su tutte le carte</p></div>
       <div class="vetrina cc-vetrina">${inVendita.map(id => `<div class="prodotto cc-prodotto ${ha(id) ? "cc-mia" : ""}">
           ${zc(id)}
           <b>${esc(NOMI_CARTA[id])}</b><span class="nota">${esc(CAT[id].desc || "")}</span>
@@ -197,7 +197,7 @@ const Cosmetici = (() => {
         ${altre.map(id => `<div class="prodotto cc-prodotto ${ha(id) ? "cc-mia" : "cc-chiusa"}">${zc(id)}<b>${esc(NOMI_CARTA[id])}</b><span class="nota">${ha(id) ? "✓ Già tua" : "🔒 " + esc(CAT[id].da)}</span></div>`).join("")}
         <div class="prodotto cc-prodotto cc-chiusa">${zc(MAESTRO)}<b>Maestro</b><span class="nota">🔒 Solo sulla carta che arriva a 5 stelle di maestria (una per carta)</span></div>
       </div></details>
-      <div class="titolo-riga piccola"><h3>Per il tuo profilo</h3><p class="nota">Cornice dell'avatar, colore del nome e sfondo della vetrina: li scegli dal tuo profilo e li vedono tutti in classifica.</p></div>
+      <div class="titolo-riga piccola"><h3>Per il tuo profilo</h3><p class="nota">Li vedono tutti in classifica</p></div>
       <div class="vetrina cosm-vetrina">${profilo.map(id => `<div class="prodotto cosm-prodotto ${ha(id) ? "cc-mia" : ""}">
           <div class="cosm-prova">${anteprima(id)}</div><b>${esc(CAT[id].nome)}</b><span class="nota">${TIPI[CAT[id].tipo]}</span>
           <div class="prodotto-prezzi">${bottone(id)}</div></div>`).join("")}</div>`;
@@ -525,7 +525,7 @@ const Offerte = (() => {
   function html() {
     if (!attivoExtra()) return "";
     const l = elenco(); if (!l.length) return "";
-    return `<div class="titolo-riga piccola"><h3>Offerte speciali di oggi</h3><p class="nota">Cambiano ogni giorno e sono diverse per ognuno. Le bustine restano qui sotto come sempre.</p></div>
+    return `<div class="titolo-riga piccola"><h3>Solo oggi, solo per te</h3><p class="nota">Domani cambiano</p></div>
       <div class="offerte-speciali">${l.map(o => `<div class="off-sp ${preso(o.k) ? "presa" : ""}">
         ${o.k === "carta" ? htmlCarta(PER_ID[o.id], { piccola: true, coperta: !preso(o.k) }) : o.k === "pot" ? htmlCarta(PER_ID[o.id], { piccola: true }) : ["carta", "retro"].includes(Cosmetici.CAT[o.id].tipo) ? Cosmetici.CAT[o.id].tipo === "retro" ? Stili.htmlRetro(o.id) : `<div class="zc cc-prova">${Zone.htmlCartaZ((possedute()[0] || CARTE[0]).id, { subito: 1, st: { c: o.id } })}</div>` : `<div class="off-cosm"><span class="cornice-avatar ${Cosmetici.classeCornice(o.id)}">${htmlAvatar(S.profilo.avatar)}</span><b class="${Cosmetici.classeNome(o.id)}">${esc(S.profilo.nome || "")}</b></div>`}
         <b>${esc(o.titolo)}</b><span class="nota">${esc(o.desc)}</span>
@@ -570,19 +570,23 @@ const Progressi = (() => {
       { ico: "★", nome: "Maestria", valore: `${st} ★`, barra: stelleMax ? st / stelleMax * 100 : 0, sotto: `su ${stelleMax} possibili`, pronti: 0, azione: "vai-album" },
       { fuori: true, gioca: true, ico: "⚔", nome: "Arena", valore: !a ? "Libera" : a.finita ? "Finita!" : `${a.vinte} V · ${a.perse} S`, sotto: !a ? `Ingresso ${Arena.INGRESSO} monete` : a.finita ? "Riscuoti il premio" : a.scelte.length < 12 ? "Scelta in corso" : "Partita in corso", pronti: a && a.finita ? 1 : 0, azione: "vai-sfida" },
       { ico: G.ico, nome: "Grado della settimana", valore: G.nome, sotto: Gradi.GRADI[gr + 1] ? `${Gradi.GRADI[gr + 1].nome} a ${Gradi.GRADI[gr + 1].da} corone` : "Grado massimo", pronti: Gradi.daRiscuotere().length, azione: "vai-classifica" },
-      { ico: "🏆", nome: "Trofei", valore: Trofei.pronti() ? `${Trofei.pronti()} ${Trofei.pronti() === 1 ? "pronto" : "pronti"}` : "Collezione", sotto: "Nell'album, scheda Trofei", pronti: Trofei.pronti(), azione: "vai-trofei" },
+      { fuori2: true, ico: "🏆", nome: "Trofei", valore: Trofei.pronti() ? `${Trofei.pronti()} ${Trofei.pronti() === 1 ? "pronto" : "pronti"}` : "Collezione", sotto: "In Carte, scheda Trofei", pronti: Trofei.pronti(), azione: "vai-trofei" },
       { ico: "📖", nome: "Album", valore: `${mie}/${CARTE.length}`, barra: mie / CARTE.length * 100, sotto: `◈ ${Frammenti.quanti()} frammenti`, pronti: 0, azione: "vai-album" },
     ];
   }
-  // il pallino di Home conta anche le missioni (sono in home); l'Arena conta nel pallino di Gioca
-  const totale = () => attivoExtra() ? voci().filter(v => !v.gioca).reduce((n, v) => n + (v.pronti || 0), 0) : 0;
+  // il pallino di Home conta anche le missioni (sono in home); l'Arena conta in quello di Gioca, i trofei in quello di Carte
+  const totale = () => attivoExtra() ? voci().filter(v => !v.gioca && !v.fuori2).reduce((n, v) => n + (v.pronti || 0), 0) : 0;
   return { totale, voci };
 })();
 
 // ---------------- Novità (una volta sola per ogni aggiornamento) ----------------
 const Novita = (() => {
-  const VERSIONE = "2026-12-gara";
+  const VERSIONE = "2027-01-grafica";
   const NUOVE = [
+    { ico: "🎨", titolo: "Noiverso cambia look", testo: "Bottoni nuovi che si accendono dove li premi, la stessa forma dappertutto e un posto diverso per ogni sezione: il mercato al neon per il negozio, il caveau per le carte, lo stadio per giocare." },
+    { ico: "🧭", titolo: "Dove sono finite le cose", testo: "Il Pass si apre dalla Home, a destra. In Carte trovi tutto in fila: Album, Mazzi, Bustine, Trofei e Scambi. In Amici, oltre alla classifica, vedi chi è online." },
+    { ico: "🔎", titolo: "Prima le carte, poi i filtri", testo: "Nell'Album e nei Mazzi le carte si vedono subito. I filtri si aprono con il tasto Filtri, e il numero ti dice quanti ne hai accesi. Il triangolo verde mostra solo le carte da potenziare." },
+    { ico: "🔴", titolo: "Meno numeri rossi", testo: "Adesso un numero rosso vuol dire una cosa sola: c'è un premio da ritirare, una bustina da aprire o uno scambio a cui rispondere." },
     { ico: "🔗", titolo: "Le combo adesso contano", testo: "125 carte hanno un'abilità nuova. Alcune reagiscono a quello che fa il tuo mazzo: quando distruggi, scarti, sposti, riprendi una carta o metti una pedina. Altre costano meno se segui il loro tema. Un mazzo pensato bene batte molto più spesso uno messo insieme a caso." },
     { ico: "💥", titolo: "Finali più grossi", testo: "Le carte da 6 di costo sono passate da 9 a 44 e quelle da 5 da 34 a oltre 50: gli ultimi due turni ribaltano le partite. Qualche mazzo che avevi fatto può essere da rivedere." },
     { ico: "💎", titolo: "La posta nella Classificata", testo: "Tocca il cristallo e raddoppi le corone in palio. Esempio con la serie a ×3: due zone passano da 6 a 12 corone, ma se perdi ne lasci 3. Se va male puoi ritirarti: la serie scende di uno solo." },

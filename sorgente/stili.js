@@ -75,7 +75,7 @@ const Stili = (() => {
 
   // ---------- potenziatori ✪ nel negozio ----------
   const PACCHI = [[20, 600], [100, 2800], [400, 10000]];
-  const htmlPotenziatori = () => S.admin ? "" : `<div class="titolo-riga piccola" id="neg-pot"><h3>Potenziatori universali</h3><p class="nota">Valgono per qualsiasi carta: per farla salire di livello o per i suoi stili. Adesso ne hai <b>${Math.max(0, Math.floor(S.jolly || 0))} ✪</b>.</p></div>
+  const htmlPotenziatori = () => S.admin ? "" : `<div class="titolo-riga piccola" id="neg-pot"><h3>Potenziatori universali</h3><p class="nota">Valgono per qualsiasi carta. Ne hai <b>${Math.max(0, Math.floor(S.jolly || 0))} ✪</b>.</p></div>
     <div class="pp-lista">${PACCHI.map(([n, p], i) => `<button class="pp-voce" data-fx="monete" data-pot-pacco="${i}" ${S.monete >= p ? "" : "disabled"}><i class="pp-ico p${i}">${"<b>✪</b>".repeat(i + 1)}</i><span><b>${n} ✪</b>${i ? `<small>−${Math.round((1 - p / n / (PACCHI[0][1] / PACCHI[0][0])) * 100)}%</small>` : ""}</span><em>${p.toLocaleString("it-IT")} <i class="moneta-ico"></i></em></button>`).join("")}</div>`;
   addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-pot-pacco]"); if (!t || t.disabled || S.admin) return; const [n, p] = PACCHI[t.dataset.potPacco] || []; if (!n || S.monete < p) return; S.monete -= p; S.jolly = Math.max(0, Math.floor(S.jolly || 0)) + n; salva(); aggiornaTesta(); disegnaQuieto(); mostraAvviso(`+${n} potenziatori universali ✪`, "pot-comprati"); });
 

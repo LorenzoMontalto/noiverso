@@ -62,7 +62,7 @@ h1, h2 { font-family: var(--display); font-weight: 400; letter-spacing: .02em; t
 h2 { font-size: 1.35rem; }
 :focus-visible { outline: 2px solid var(--oro); outline-offset: 3px; }
 
-#app { max-width: 1080px; margin: 0 auto; padding: 0 16px 48px; }
+#app { max-width: calc(var(--mz) * 2); margin: 0 auto; padding: 0 16px 48px; }
 
 /* ---------- Barra in alto ---------- */
 .testa { display: flex; align-items: center; gap: 12px; padding: 14px 0 10px; flex-wrap: wrap; }
@@ -3574,15 +3574,15 @@ body:has(#apertura:not([hidden])) #chat-tasto, body:has(#modale:not([hidden])) #
 
 /* ---------- COLLEZIONE (29 dic 2026) ---------- */
 /* il titolo nel trapezio, con la linea che continua ai due lati */
-.tg-tit { position: relative; display: flex; justify-content: center; margin: 4px calc(50% - min(50vw, 540px)) 0; height: 50px; font: 400 1.650rem/1 var(--titolo); text-transform: uppercase; color: #fff; } .tg-tit::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--ciano) 18%, var(--ciano) 82%, transparent); }
+.tg-tit { position: relative; display: flex; justify-content: center; margin: 4px calc(50% - min(50vw, var(--mz))) 0; height: 50px; font: 400 1.650rem/1 var(--titolo); text-transform: uppercase; color: #fff; } .tg-tit::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--ciano) 18%, var(--ciano) 82%, transparent); }
 .tg-tit span { position: relative; display: grid; place-items: center; min-width: 262px; padding: 0 46px; background: linear-gradient(#ff2e46 0 3px, transparent 0), linear-gradient(#3a2a7a, #17245c 60%, #0e1740); clip-path: polygon(28px 0, calc(100% - 28px) 0, 100% 100%, 0 100%); text-shadow: 0 3px 0 rgba(0, 0, 0, .55); font-style: italic; }
 /* le schede: scritte grandi e una riga di luce sotto a quella accesa */
 .sotto-nav, .zp-nav { gap: 0; padding: 0; border: 0; border-radius: 0; background: linear-gradient(rgba(8, 10, 28, .86), rgba(8, 10, 28, .5)); border-bottom: 2px solid rgba(110, 140, 255, .22); } .sotto-nav button { border-radius: 0; padding: 15px 4px 14px; font: italic 400 1.060rem/1 var(--titolo); color: #6fd3ff; } .sotto-nav button:hover { color: #c4f0ff; }
 .sotto-nav button[aria-current="page"] { color: #fff; background: radial-gradient(60% 90% at 50% 100%, rgba(74, 130, 255, .5), transparent); box-shadow: none; } .sotto-nav button[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 4px; background: #fff; box-shadow: 0 0 12px 2px #4f9dff; } .sotto-nav .badge { font-style: normal; }
 .col { position: relative; padding-bottom: 20px; } .col::before { content: ""; position: absolute; z-index: -1; inset: -16px calc(50% - 50vw) 0; background: repeating-linear-gradient(118deg, transparent 0 84px, rgba(86, 130, 255, .1) 84px 92px, transparent 92px 150px, rgba(255, 46, 110, .08) 150px 178px, transparent 178px 250px), linear-gradient(rgba(16, 34, 96, .62), rgba(8, 12, 40, .35) 700px); pointer-events: none; }
 /* lo scaffale dei mazzi */
-.tg-tit + .sotto-nav { margin: 0 calc(50% - min(50vw, 540px)) 16px; }
-.md-scaffale { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: -16px calc(50% - min(50vw, 540px)) 14px; padding: 16px max(8px, calc(min(50vw, 540px) - 50% - 6px)) 14px; background: linear-gradient(#090b1c, #131a40); border-bottom: 3px solid rgba(110, 150, 255, .38); } .md-scaffale::-webkit-scrollbar { display: none; }
+.tg-tit + .sotto-nav { margin: 0 calc(50% - min(50vw, var(--mz))) 16px; }
+.md-scaffale { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: -16px calc(50% - min(50vw, var(--mz))) 14px; padding: 16px max(8px, calc(min(50vw, var(--mz)) - 50% - 6px)) 14px; background: linear-gradient(#090b1c, #131a40); border-bottom: 3px solid rgba(110, 150, 255, .38); } .md-scaffale::-webkit-scrollbar { display: none; }
 .md { flex: 1 0 118px; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 0 2px; border: 0; background: none; color: #fff; cursor: pointer; } .md b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 400 1.020rem/1.200 var(--titolo); } .md small { font-size: .88rem; color: #aab8e6; } .md.usa small { color: #7fe6ff; }
 .md-scena { position: relative; width: 112px; height: 106px; perspective: 700px; } .md-base { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 36px; border-radius: 50%; background: radial-gradient(#1a2a80, #0a1030 70%); box-shadow: 0 0 0 2px #35499c, 0 5px 0 1px #1a2560; } .md.usa .md-base { background: radial-gradient(#8fe9ff, #1f6bff 55%, #0b2a9a); box-shadow: 0 0 0 2px #7fe6ff, 0 5px 0 1px #1f5bff, 0 0 24px 4px rgba(50, 130, 255, .85); }
 .md-box { position: absolute; left: 24px; top: 0; width: 60px; height: 84px; transform-style: preserve-3d; transform: rotateX(54deg) rotateZ(-36deg); transition: transform .25s; } .md:hover .md-box { transform: translateY(-7px) rotateX(48deg) rotateZ(-30deg); } .md-box i { position: absolute; } .md-box .su { inset: 0; transform: translateZ(18px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); border-radius: 2px; }
@@ -3591,7 +3591,7 @@ body:has(#apertura:not([hidden])) #chat-tasto, body:has(#modale:not([hidden])) #
 .md-piu { position: absolute; left: 34px; top: 12px; width: 44px; height: 62px; display: grid; place-items: center; border-radius: 6px; background: linear-gradient(rgba(60, 76, 150, .75), rgba(20, 26, 64, .9)); box-shadow: inset 0 0 0 2px rgba(150, 175, 255, .45); font: 400 1.700rem/1 var(--titolo); }
 /* il mazzo aperto */
 .md-testa { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; } .md-testa h3 { flex: 1; margin: 0; font: italic 400 1.300rem/1 var(--titolo); } .md-ind { width: 44px; height: 40px; border: 0; color: #fff; font: 400 1.700rem/1 var(--titolo); background: linear-gradient(#2f86f0, #1650b8); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); cursor: pointer; } .md-n { font: 400 1.150rem/1 var(--titolo); color: #ffcf5e; } .md-n.pieno { color: #9dff5c; }
-.md-aperto { position: sticky; top: 0; z-index: 9; margin: -16px calc(50% - min(50vw, 540px)) 0; padding: 12px max(16px, calc(min(50vw, 540px) - 50%)) 16px; background: linear-gradient(#0b0e26, #131a40); border-bottom: 3px solid rgba(110, 150, 255, .5); box-shadow: 0 10px 24px rgba(0, 0, 0, .5); }
+.md-aperto { position: sticky; top: 0; z-index: 9; margin: -16px calc(50% - min(50vw, var(--mz))) 0; padding: 12px max(16px, calc(min(50vw, var(--mz)) - 50%)) 16px; background: linear-gradient(#0b0e26, #131a40); border-bottom: 3px solid rgba(110, 150, 255, .5); box-shadow: 0 10px 24px rgba(0, 0, 0, .5); }
 .modifica .zm-lato { display: grid; grid-template-columns: 210px minmax(0, 1fr) 270px; align-items: center; gap: 18px; padding: 14px 4px; }
 /* i due tasti in basso e il foglio */
 /* 30 dic 2026: oggetti 3D dei premi e medaglia del livello */
@@ -3964,6 +3964,83 @@ body.in-zone { overflow: hidden; } body.in-zone #chat-tasto { display: none; }
   .nav button[aria-current="page"]::before { background: linear-gradient(90deg, #9a63ff, #5ff0ff 50%, #ff5ab6) top / 100% 3px no-repeat, radial-gradient(90% 70% at 50% 108%, rgba(255, 61, 168, .8), transparent), linear-gradient(#6a2ee0, #2a1470); }
 }
 @media (prefers-reduced-motion: reduce) { :is(.btn, .lb-gioca, .sg-gioca, .zb-b)::before, .tt-en::after, .tt-via .tt-on { animation: none !important; } .tt-giu.tt-giu { transform: none; } }
+/* ============================================================
+   UNA FORMA SOLA (2 gen 2027): gli stessi angoli tagliati, la stessa targa e le stesse schede in tutto il gioco;
+   carte prima dei filtri, negozio con meno testo, pagine larghe sul computer, un posto diverso per ogni sezione
+   ============================================================ */
+:root { --mz: 540px; --sup: linear-gradient(100deg, rgba(40, 44, 122, .9), rgba(22, 24, 72, .92)); --tg12: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); --tg18: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); --sbieco: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+@media (min-width: 1180px) { :root { --mz: min(800px, 47vw); } }
+
+/* lo sfondo delle sezioni: nitido in alto, scuro dove si legge */
+.fd-sez { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .45s; } .fd-sez.su { opacity: 1; }
+#fondale:has(.fd-sez) .fd-luce { background: linear-gradient(rgba(8, 7, 26, .22), rgba(8, 7, 26, .34) 35%, rgba(8, 7, 26, .6)); }
+.in-lobby #fondale .fd-luce { background: linear-gradient(rgba(7, 8, 18, .55), transparent 24%, transparent 62%, rgba(7, 8, 18, .72)); }
+
+/* targa e schede */
+.tg-tit { margin-inline: calc(50% - 50vw); } .tg-tit + .sotto-nav { margin-inline: calc(50% - 50vw); padding-inline: max(0px, calc(50vw - 460px)); }
+.tg-ind { position: absolute; left: max(12px, calc(50vw - var(--mz) + 16px)); top: 3px; z-index: 1; min-width: 0; font-size: 1.5rem; }
+.sotto-nav button { white-space: nowrap; } .sn-n { margin-left: 5px; font: 700 .86rem/1 var(--corpo); font-style: normal; color: #7df0ff; }
+@media (max-width: 760px) { .sotto-nav:has(button:nth-child(5)) button { flex: 1 1 auto; padding-inline: 2px; font-size: .96rem; } .sotto-nav .badge { margin-left: 3px; } }
+.torna-gioca { display: inline-flex; align-items: center; min-height: 40px; margin: 4px 0 12px; padding: 0 20px 0 14px; color: #dcd8ff; font: 400 .95rem/1 var(--titolo); background: rgba(40, 36, 110, .85); clip-path: var(--sbieco); } .torna-gioca:hover { background: #4a3cc0; }
+.titolo-riga.piccola { justify-content: flex-start; align-items: baseline; gap: 4px 12px; margin: 26px 0 12px; } .titolo-riga.piccola h3 { font-size: 1.25rem; } .titolo-riga.piccola .nota { color: #b9b6f2; font-size: 1rem; } .titolo-riga.piccola::after { content: ""; flex: 1 0 20px; height: 2px; align-self: center; background: linear-gradient(90deg, #8f55ff, transparent); }
+
+/* riquadri */
+.modale-scatola { border: 0; border-top: 3px solid #a95cff; border-radius: 0; clip-path: var(--tg18); background: linear-gradient(170deg, #201d5c, #0f0e30 60%); }
+.cap-btn, .scrigno, .mv-persona, .livello, .off-sp, .codice-box, .prodotto, .ruolo-box, .regole, .fi-cambio, .livello-box, .mini-tessera, .pieta-riga, .cm-box, .st-bilancio, .vetrina-profilo, .livello-giocatore, .codice-testo, .modo-box { border: 0; border-radius: 0; clip-path: var(--tg12); }
+.cap-btn, .scrigno, .mv-persona, .livello, .off-sp, .codice-box, .prodotto, .ruolo-box, .livello-box, .pieta-riga, .cm-box, .modo-box { background: var(--sup); }
+.modale-scatola :is(.ruolo-box, .livello-box, .fi-cambio, .codice-testo) { background: rgba(70, 66, 180, .26); }
+.cap-btn.scelto { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 60%, #1a1650), color-mix(in srgb, var(--c) 18%, #14123c)); box-shadow: inset 0 -3px 0 var(--c); }
+.mini-banner, .mini-testa { border-radius: 0; clip-path: var(--tg18); } .mondo { border-radius: 0; clip-path: var(--tg18); } .tappa-info { border-radius: 0; } .dett-schede { border-radius: 0 !important; clip-path: var(--tg12); } .dett-schede button { border-radius: 0 !important; }
+.chip, .codice-tag, .esplorato, .ne-hai { border: 0; border-radius: 0; clip-path: var(--sbieco); } .chip { padding-inline: 18px; background: rgba(60, 56, 150, .55); } .chip:not(.chip-pot):not([style*="--c"])[aria-pressed="true"] { background: linear-gradient(100deg, #7a35ff, #c738c8); } .codice-tag { padding: 5px 18px; color: #2a1200; background: linear-gradient(90deg, #ffd257, #ffa04a); } .esplorato { background: rgba(10, 10, 40, .8); padding-inline: 16px; }
+.codice-riga input, .form-codice input:not([type=checkbox]):not([type=file]) { border: 0; border-bottom: 2px solid #a95cff; border-radius: 0; background: rgba(6, 7, 30, .75); }
+.monete, .framm-testa, .profilo-testa-btn { border: 0 !important; border-radius: 0 !important; clip-path: var(--sbieco); background: rgba(34, 31, 92, .88) !important; } .monete { padding-inline: 14px 16px; } .framm-testa { padding-inline: 14px; } .profilo-testa-btn { clip-path: none; background: none !important; padding: 0; } .profilo-testa-btn .avatar { border-radius: 0; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+.cosm-prova-sfondo, .zc.vuota { border-radius: 0; }
+
+/* avversari: il numero grande, il premio in fondo */
+.livello { padding: 18px 20px 16px; align-content: start; } .livello b { font-size: 1.45rem; } .livello > span:not(.livello-num) { color: #cfd0ff; font-size: 1rem; line-height: 1.35; } .livello small { align-self: end; margin-top: 4px; font-size: 1rem; } .livello-num { color: rgba(190, 150, 255, .5) !important; } .livello:hover { box-shadow: none; filter: brightness(1.2); }
+
+/* album e mazzi: una riga e poi le carte */
+.fl { gap: 0; margin: 12px 0 4px; padding: 10px 12px; clip-path: var(--tg12); background: var(--sup); } .fl-r.su { gap: 9px; } .fl-r.su .fl-cerca { flex: 1; } .fl-r.su .fl-b { height: 46px; background: rgba(20, 90, 50, .5); border-color: #57e08a; }
+.fl-apri { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 15px; font: 400 1rem/1 var(--titolo); } .fl-apri .ico { width: 21px; height: 21px; } .fl-apri em { display: grid; place-items: center; min-width: 20px; height: 20px; font: 700 .9rem/1 var(--corpo); color: #1a0c4a; background: #7df0ff; border-radius: 10px; }
+.fl-altro { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .26s cubic-bezier(.2, .9, .3, 1); } .fl-altro > div { min-height: 0; overflow: hidden; display: grid; gap: 11px; } .fl-altro > div::before { content: ""; height: 1px; } .fl.chiusa .fl-altro { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .22s, visibility 0s .22s; }
+.fl-cerca, .fl-s select { border-bottom-color: #a95cff; } :where(.fl-b) { --f: #a95cff; }
+.al-eroe { gap: 18px; padding: 12px 20px; clip-path: var(--tg12); background: linear-gradient(100deg, #5a2ad8, #3a2aa0 55%, #1a1a58); } .al-eroe:not(.tr-eroe):not(.sc-eroe) > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 34px; } .al-eroe .nx-anello { width: 66px; height: 66px; } .al-eroe .nx-anello > b { font-size: 1.02rem; } .al-eroe h2 { font-size: 1.1rem; } .al-eroe h2 b { font-size: 2rem; } .al-eroe:not(.tr-eroe) dl { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 3px 20px; margin: 0; } .al-eroe:not(.tr-eroe) dl div { display: flex; align-items: baseline; gap: 5px; } .al-eroe:not(.tr-eroe) dt { font-size: 1.05rem; } .al-eroe:not(.tr-eroe) dd { font-size: .98rem; }
+.al-corpo { margin-top: 14px; } .al-corpo > .nx-tit:first-child { margin-top: 0; }
+@media (max-width: 760px) { .al-eroe { gap: 12px; padding: 10px 14px; margin-top: -4px; } .al-eroe .nx-anello { width: 56px; height: 56px; } .al-eroe .nx-anello > b { font-size: .9rem; } .al-eroe h2 b { font-size: 1.6rem; } .al-eroe:not(.tr-eroe) dl { gap: 1px 12px; } .al-eroe:not(.tr-eroe) dd { font-size: .9rem; } .al-eroe:not(.tr-eroe) dt { font-size: .95rem; }
+  .fl { padding: 9px; margin-top: 10px; } .fl-r.su { gap: 7px; } .fl-apri { padding: 0 12px; } .md-scaffale { margin-bottom: 8px; padding-bottom: 8px; } }
+
+/* negozio */
+.negozio { --v: 220px; } .offerta { gap: 34px; margin: 4px 0 8px; padding: 24px 34px; border: 0; border-radius: 0; box-shadow: none; clip-path: var(--tg18); overflow: hidden; background: radial-gradient(60% 130% at 22% 50%, color-mix(in srgb, var(--c) 62%, transparent), transparent), linear-gradient(100deg, #4a22c8, #2a1a80 55%, #151345); } .offerta .bustina-3d { width: 168px; }
+.offerta-info { position: relative; z-index: 1; gap: 8px; justify-items: start; } .offerta-info > b { font: 400 2rem/1.05 var(--titolo); } .offerta-info .nota { margin: 0; color: #e4dcff; font-size: 1.1rem; } .offerta-info .btn { margin-top: 8px; min-width: 210px; } .offerta-etichetta { position: static; padding: 5px 18px; border-radius: 0; clip-path: var(--sbieco); font: 400 .9rem/1.1 var(--titolo); letter-spacing: .02em; text-transform: none; background: linear-gradient(90deg, #ffd257, #ffa04a); } .offerta-pc { margin-left: auto; font: italic 400 clamp(3rem, 9vw, 7.5rem)/1 var(--titolo); color: rgba(255, 255, 255, .9); text-shadow: 0 6px 30px rgba(20, 0, 70, .6); } .offerta-pc .moneta-ico { width: .7em; height: .7em; vertical-align: -.02em; margin-left: .12em; } .offerta-etichetta b { font: inherit; }
+.moneta-ico { width: 1.05em; height: 1.05em; vertical-align: -.17em; margin-left: 3px; }
+.vetrina { gap: 14px; } .v-classiche { grid-template-columns: repeat(5, minmax(0, 1fr)); } .v-serie { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
+.pb { padding: 20px 12px 14px; gap: 4px; background: radial-gradient(80% 46% at 50% 30%, color-mix(in srgb, var(--c) 46%, transparent), transparent), var(--sup); } .pb:hover { transform: none; filter: brightness(1.13); } .pb .bustina-3d { width: 128px; } .pb-s .bustina-3d { width: 104px; } .pb > b { font: 400 1.12rem/1.1 var(--titolo); } .pb .nota { min-height: 1.3em; color: #cfd0ff; font-size: .98rem; line-height: 1.2; }
+.pb .prodotto-prezzi { align-self: end; display: grid; gap: 7px; width: 100%; margin-top: 8px; } .pb .prodotto-prezzi .btn { width: 100%; padding-inline: 6px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; } .pb .prodotto-prezzi .primario { font: 400 1.15rem/1.2 var(--titolo); } .pacco5 { font-size: 1rem !important; }
+.pb { grid-template-rows: auto auto auto 1fr; } .prodotto.in-evidenza { box-shadow: inset 0 0 0 3px var(--c); } .ev-etichetta { top: 0; left: 0; right: 0; transform: none; padding: 5px 4px; border-radius: 0; text-align: center; font: 400 .9rem/1 var(--titolo); z-index: 2; } .ev-etichetta u { text-decoration: none; } .pb.in-evidenza { padding-top: 34px; }
+.pb-hai { position: absolute; z-index: 3; right: 0; top: 10px; min-height: 34px; padding: 0 12px 0 16px; border: 0; cursor: pointer; font: 400 .92rem/1 var(--titolo); color: #06230a; background: #7dff6a; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%); } .pb.in-evidenza .pb-hai { top: 30px; }
+.offerte-speciali { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .off-sp { padding: 14px 10px; align-content: space-between; } .off-sp > b { font: 400 1.02rem/1.15 var(--titolo); } .off-sp .nota { margin: 0; color: #cfd0ff; }
+.bustina-box { position: relative; padding: 22px 16px 18px; background: radial-gradient(80% 46% at 50% 30%, color-mix(in srgb, var(--c) 46%, transparent), transparent), var(--sup); border: 0; } .bustina-box .bustina-3d { width: 150px; } .bustina-box > b { font: 400 1.2rem/1.1 var(--titolo); } .bustina-box .nota { color: #cfd0ff; font-size: 1rem; } .bustina-box .btn { width: 100%; max-width: 230px; } .bb-n { position: absolute; right: 16px; top: 12px; font: italic 400 1.7rem/1 var(--titolo); color: #7df0ff; }
+.pieta-riga { padding: 10px 14px; } .codice-box { padding: 16px 18px; }
+@media (max-width: 1000px) { .v-classiche { grid-template-columns: repeat(6, minmax(0, 1fr)); } .v-classiche > * { grid-column: span 2; } .v-classiche > :nth-child(-n + 2) { grid-column: span 3; } }
+@media (max-width: 760px) { .offerta { flex-direction: row; gap: 14px; padding: 18px 16px; text-align: left; } .offerta .bustina-3d { width: 124px; } .offerta-info { flex: 1; gap: 6px; } .offerta-info > b { font-size: 1.35rem; } .offerta-info .nota { font-size: 1rem; } .offerta-info .btn { min-width: 0; width: 100%; padding-inline: 8px; } .offerta-pc { display: none; } .offerta-etichetta { padding-inline: 12px; font-size: .84rem; }
+  .vetrina { gap: 9px; } .pb { padding: 16px 7px 10px; } .v-classiche .bustina-3d { width: 86px; } .v-classiche > :nth-child(-n + 2) .bustina-3d { width: 108px; } .v-serie { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pb-s .bustina-3d { width: 78px; } .pb > b { font-size: .96rem; } .pb .nota { font-size: .88rem; } .pb .prodotto-prezzi .primario { font-size: 1.02rem; padding-block: 9px; } .pacco5 { font-size: .9rem !important; } .ev-etichetta u { display: none; }
+  .offerte-speciali { gap: 9px; } .off-sp { padding: 10px 6px; } .off-sp .nota { display: none; } .off-sp > b { font-size: .88rem; } .off-sp .btn { padding-inline: 10px; } .scaffale { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .bustina-box { padding: 18px 10px 14px; } .bustina-box .bustina-3d { width: 112px; } .bustina-box:only-child { grid-column: 1 / -1; } }
+
+/* computer: tutta la larghezza */
+@media (min-width: 1000px) { .gioca .tessere { gap: 14px; } .tessere:has(> .tema-gara) { display: grid; grid-template-columns: 1fr 1fr; } .tessera.tema-gara, .tessera.tema-coppa { min-height: 230px; margin: 0; } .gioca .tessera { flex: 1 1 calc((100% - 42px) / 4); min-height: 210px; } .gioca .tessera .t-testo small { font-size: .95rem; } .gioca-gruppo { text-align: left; }
+  .zg { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } .zp-usi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; } .zp-usi .filtri, .zp-usi .nota { margin: 0; } .regole, .nx-info p { max-width: 90ch; } }
+.md-scaffale { margin-inline: calc(50% - 50vw); padding-inline: max(8px, calc(50vw - var(--mz) + 10px)); } .md-aperto { margin-inline: calc(50% - 50vw); padding-inline: max(16px, calc(50vw - var(--mz) + 16px)); }
+.tg-ind, .md-ind { background: linear-gradient(#7a35ff, #4a1fb8); }
+.scaffale { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; } .bustina-box { flex: 0 1 236px; align-content: start; grid-template-rows: auto auto 1fr; }
+@media (max-width: 760px) { .bustina-box { flex: 0 1 calc(50% - 5px); }
+  /* la chat fuori dalla home sta attaccata al bordo, così non copre prezzi e carte */
+  body:not(.in-lobby):not(.in-battaglia) #chat-tasto { right: 0; width: 42px; height: 46px; --tg: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px); } body:not(.in-lobby):not(.in-battaglia) #chat-tasto .chat-ico { font-size: 1.2rem; } }
+@media (min-width: 1000px) { .livello { min-height: 190px; } .dett3 :is(.nota, .olo-nota, .ultra-nota, .prossimo, small) { font-size: .9rem !important; } }
+.pb .prodotto-prezzi { grid-template-columns: 100%; justify-content: stretch; } .off-sp :is(.carta, .rt, .zc) { width: 100%; max-width: 118px; }
+@media (max-width: 760px) { .al-v .fl-b, .al-v .fl-b:nth-child(n) { grid-column: span 4; } }
+.col::before { display: none; } .bb-n { z-index: 2; text-shadow: 0 2px 6px #000, 0 0 2px #000; }
+/* le scritte che stanno direttamente sul fondale */
+#vista :is(.nx-tit, .titolo-riga.piccola, .zg-conta, .zg-et, .gioca-gruppo, .gioca-nota, .ar-voce, .rt-voce, .modo > .nota, .cl-p) { text-shadow: 0 1px 3px #05040f, 0 0 10px #05040f; } .gioca-gruppo { color: #d6d3ff; } .ar-voce small, .rt-voce small { color: #cfcdf5; }
 </style>
 <script>
 // 29 dic 2026: se il dispositivo chiede meno animazioni il gioco le riduce, ma dal profilo si possono riaccendere (nv-moto = 1)
